@@ -1,5 +1,8 @@
 # The camera as a product: what we have, what another project did, and an API (2026-12-04, proposed)
 
+> Written in [dwg7/dorayaki](https://github.com/dwg7/dorayaki) before this repository existed, and moved here with the code's history.
+> Paths such as `demo/src/` and `camera/`, experiment numbers (E031 to E059) and other documents are Dorayaki's. `camera/` is `src/` here.
+
 hfu asked whether Dorayaki's camera can stand on its own and be used elsewhere, starting from how
 [hfu/murorantiles](https://github.com/hfu/murorantiles) implemented its tours. Nothing here is decided or packaged.
 

@@ -1,0 +1,31 @@
+{
+  "name": "michiyuki",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A camera over a map: tours from a plan in screen terms or a shot script, as a function of time, checked before they play.",
+  "license": "CC0-1.0",
+  "repository": "github:dwg7/michiyuki",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./dist/types/index.d.ts", "default": "./dist/michiyuki.js" },
+    "./schema/*": "./schema/*",
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "schema", "src"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test \"build-test/test/**/*.test.js\"",
+    "build": "node scripts/build.mjs dist",
+    "check:dist": "node scripts/build.mjs build-dist && diff -r build-dist dist",
+    "example": "esbuild --servedir=. --serve=127.0.0.1:8021"
+  },
+  "peerDependencies": { "maplibre-gl": ">=6.16.0" },
+  "peerDependenciesMeta": { "maplibre-gl": { "optional": true } },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "esbuild": "0.28.2",
+    "maplibre-gl": "6.16.0",
+    "typescript": "7.0.2"
+  }
+}

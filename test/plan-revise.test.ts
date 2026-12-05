@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compilePlan, type CompileContext, type DirectorPlan } from "../camera/index.js";
-import { parseRevisions, revisePlan } from "../camera/index.js";
-import { buildTimeline, cameraOfMapView, parseShotScript, POI_MAX_PITCH_DEG, sampleTimeline } from "../camera/index.js";
+import { compilePlan, type CompileContext, type DirectorPlan } from "../src/index.js";
+import { parseRevisions, revisePlan } from "../src/index.js";
+import { buildTimeline, cameraOfMapView, parseShotScript, POI_MAX_PITCH_DEG, sampleTimeline } from "../src/index.js";
 
 const H = 800;
 const box = (lng: number, lat: number): Array<[number, number]> => [[lng - 0.003, lat - 0.002], [lng + 0.003, lat - 0.002], [lng + 0.003, lat + 0.002], [lng - 0.003, lat + 0.002]];

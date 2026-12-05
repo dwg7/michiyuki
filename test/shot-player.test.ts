@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { distanceForZoom, zoomForDistance } from "../camera/index.js";
+import { distanceForZoom, zoomForDistance } from "../src/index.js";
 import {
   buildTimeline, cameraOfMapView, describePlayback, ease, mapViewOf, parseShotScript, playShots, sampleTimeline,
   TRACK_TANGENT_HALF_WIDTH_M, type CameraState, type MapView, type PlayerMap, type Shot,
-} from "../camera/index.js";
+} from "../src/index.js";
 
 const H = 600;
 const DEG = Math.PI / 180;
@@ -119,8 +119,8 @@ test("a timeline joins its shots: duration is the sum, the index follows the sho
   assert.ok(near(sampleTimeline(tl, 99).camera.distance, 100));
 });
 
-test("the Sasebo example (demo/shots/sasebo.json) parses and plays: six shots with a planned track (E031, 3.17 km), about 150 s, inside the archive's bounds, one warning (the orbit's pitch)", () => {
-  const script = parseShotScript(JSON.parse(readFileSync(new URL("../../demo/shots/sasebo.json", import.meta.url), "utf8")));
+test("the Sasebo example (test/fixtures/sasebo.json) parses and plays: six shots with a planned track (E031, 3.17 km), about 150 s, inside the archive's bounds, one warning (the orbit's pitch)", () => {
+  const script = parseShotScript(JSON.parse(readFileSync("test/fixtures/sasebo.json", "utf8")));
   assert.deepEqual(script.shots.map((s) => s.type), ["hold", "crane", "traverse", "orbit", "track", "dolly"]);
   assert.equal(script.warnings.length, 1);
   const tl = buildTimeline(script.shots, start, H);
@@ -336,8 +336,8 @@ test("track pois on a planned track (E039): the gaze turns to the point and back
   for (const t of [0, tl.duration]) assert.ok(near(sampleTimeline(tl, t).camera.lat, o.lat, 1e-6), `at ${t} s: along the path`);
 });
 
-test("the shipyards tour (demo/shots/shipyards.json) parses: three planned tracks and a crane, no warnings", () => {
-  const script = parseShotScript(JSON.parse(readFileSync("demo/shots/shipyards.json", "utf8")));
+test("the shipyards tour (test/fixtures/shipyards.json) parses: three planned tracks and a crane, no warnings", () => {
+  const script = parseShotScript(JSON.parse(readFileSync("test/fixtures/shipyards.json", "utf8")));
   assert.deepEqual(script.shots.map((s) => s.type), ["track", "track", "track", "crane"]);
   assert.deepEqual(script.warnings, []);
 });

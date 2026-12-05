@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compileTour, FOLLOW_MAX_GRADIENT, parseShotScript, reviseTour, TourError, type DirectorPlan } from "../camera/index.js";
+import { compileTour, FOLLOW_MAX_GRADIENT, parseShotScript, reviseTour, TourError, type DirectorPlan } from "../src/index.js";
 
 const DEG = Math.PI / 180;
 const M_PER_DEG = 6378137 * DEG;

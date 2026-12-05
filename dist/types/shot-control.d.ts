@@ -1,0 +1,49 @@
+/**
+ * A small MapLibre control that shows what the shot player is doing (playing, finished, stopped by input) with a
+ * progress bar and one button: Stop while playing, Replay afterwards (which plays the script again from its first shot).
+ * While playing, the bar seeks (click or drag), a pause button holds the camera, and a menu sets the playback rate
+ * (negative: backward); the rate chosen is kept for the next play.
+ * The text comes from `describePlayback` (shot-player.ts); this file is only the DOM. Clicks on it are not "manual
+ * input" for the player: the element carries `data-shot-control`, and `isShotControlEvent` tells the player to ignore them.
+ */
+import type { IControl } from "maplibre-gl";
+import { type PlaybackState } from "./shot-player.js";
+export declare const isShotControlEvent: (event: {
+    target: unknown;
+}) => boolean;
+export declare class ShotControl implements IControl {
+    private readonly root;
+    private readonly text;
+    /** A lamp before the text: red while the tour waits for its tiles, green while it plays (describePlayback). */
+    private readonly lamp;
+    private readonly label;
+    private readonly bar;
+    private readonly button;
+    private readonly track;
+    private readonly pause;
+    private readonly rates;
+    private readonly row;
+    private readonly status;
+    private playing;
+    /** Called when the button is pressed (Stop or Replay, as shown). */
+    onButton: () => void;
+    /** Called with the fraction of the tour [0, 1] when the bar is clicked or dragged while playing. */
+    onSeek: (fraction: number) => void;
+    /** Called with the playback rate chosen (the menu, or the pause button: 0 and back). */
+    onRate: (rate: number) => void;
+    /** The rate the menu shows (kept across plays). */
+    rate: number;
+    constructor();
+    /** Shows a playback state. */
+    show(state: PlaybackState): void;
+    /**
+     * Layout C (layout-c.ts): the buttons and the status as two parts, to be placed apart (controls on the left, status in the bottom);
+     * the control is then not added to the map.
+     */
+    parts(): {
+        controls: HTMLElement;
+        display: HTMLElement;
+    };
+    onAdd(): HTMLElement;
+    onRemove(): void;
+}

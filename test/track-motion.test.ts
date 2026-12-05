@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { flightStats, sampleFlight } from "../camera/index.js";
-import { buildTimeline, cameraOfMapView, parseShotScript } from "../camera/index.js";
-import { arcAt, arcLengths, roundCorners, speedProfile, type TrackMotion } from "../camera/index.js";
+import { flightStats, sampleFlight } from "../src/index.js";
+import { buildTimeline, cameraOfMapView, parseShotScript } from "../src/index.js";
+import { arcAt, arcLengths, roundCorners, speedProfile, type TrackMotion } from "../src/index.js";
 
 const M: TrackMotion = { cruise: 40, lateralAccel: 4, accel: 2, headingRate: 15, radius: 40, timeScale: 1 };
 

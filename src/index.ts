@@ -1,9 +1,10 @@
 /**
- * The camera: tours over a map, from a plan in words and screen terms to a camera at every second, checked before it plays.
- * This is the only module to import from outside `camera/`; nothing in `camera/` imports anything outside it (documents/camera-api.md;
- * test/camera-core.test.ts keeps both). Proposed: no package, no version, the names may change.
+ * michiyuki: tours over a map, from a plan in words and screen terms to a camera at every second, checked before it plays.
+ * This is the package entry point; nothing in `src/` imports anything outside it (test/boundary.test.ts).
+ * 0.x: the names may change.
  *
  * `tour.ts` is the short way in (`compileTour`, `reviseTour`); the rest are the layers it is made of.
+ * Comments naming experiments (E053) and decisions (D32) refer to dwg7/dorayaki, where this code was developed.
  */
 export * from "./tour.js";
 export * from "./camera.js";

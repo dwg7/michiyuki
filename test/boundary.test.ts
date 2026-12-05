@@ -3,15 +3,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { test } from "node:test";
 
-import { compileTour, EARTH_CIRCUMFERENCE_METRES, reviseTour, TourError, type DirectorPlan } from "../camera/index.js";
-import { EARTH_CIRCUMFERENCE_METRES as TILE_CIRCUMFERENCE } from "../src/tile-geometry.js";
+import { compileTour, EARTH_CIRCUMFERENCE_METRES, reviseTour, TourError, type DirectorPlan } from "../src/index.js";
 
 const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith(".ts") ? [join(dir, e.name)] : []));
 const imports = (path: string): Array<{ spec: string; typeOnly: boolean }> =>
   [...readFileSync(path, "utf8").matchAll(/(?:^(?:import|export)\s+(type\s+)?[^;]*?\bfrom\s+|\bimport\(\s*)"([^"]+)"/gm)].map((m) => ({ spec: m[2]!, typeOnly: m[1] !== undefined }));
 
-test("the camera core imports nothing outside camera/ (MapLibre's types apart)", () => {
-  const core = files("camera");
+test("the sources import nothing outside src/ (MapLibre's types apart): no runtime dependency", () => {
+  const core = files("src");
   assert.ok(core.length >= 11);
   for (const f of core) for (const { spec, typeOnly } of imports(f)) {
     if (spec === "maplibre-gl") assert.ok(typeOnly, `${f}: only types of maplibre-gl`);
@@ -19,15 +18,15 @@ test("the camera core imports nothing outside camera/ (MapLibre's types apart)",
   }
 });
 
-test("outside camera/ only camera/index.js is imported", () => {
-  for (const f of ["src", "demo/src", "scripts", "test"].flatMap(files)) for (const { spec } of imports(f)) {
+test("tests import only src/index.js", () => {
+  for (const f of files("test")) for (const { spec } of imports(f)) {
     if (!spec.startsWith(".")) continue;
     const target = normalize(join(dirname(f), spec));
-    if (target.startsWith("camera/")) assert.equal(target, "camera/index.js", `${f} imports ${spec}`);
+    if (target.startsWith("src/")) assert.equal(target, "src/index.js", `${f} imports ${spec}`);
   }
 });
 
-test("the core's Earth is the tiles' Earth", () => assert.equal(EARTH_CIRCUMFERENCE_METRES, TILE_CIRCUMFERENCE));
+test("the Earth is Web Mercator's (WGS 84 equatorial radius)", () => assert.ok(Math.abs(EARTH_CIRCUMFERENCE_METRES - 2 * Math.PI * 6378137) < 0.01));
 
 const plan: DirectorPlan = {
   title: "t",

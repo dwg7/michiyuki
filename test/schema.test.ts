@@ -7,10 +7,10 @@ import {
   compilePlan, parseShotScript, shotScriptOf,
   type CameraSpec, type CraneShot, type DirectorPlan, type DollyShot, type EyePose, type EyeShot, type HoldShot, type OrbitShot, type PlanBeat,
   type PlanFramingAt, type PlanLine, type PlanMotion, type PlanPlace, type PlanSubject, type PlanVia, type TrackShot, type TraverseShot,
-} from "../camera/index.js";
+} from "../src/index.js";
 
 type Schema = { [k: string]: unknown; $defs?: Record<string, Schema>; properties?: Record<string, Schema> };
-const load = (name: string): Schema => JSON.parse(readFileSync(`camera/schema/${name}.schema.json`, "utf8")) as Schema;
+const load = (name: string): Schema => JSON.parse(readFileSync(`schema/${name}.schema.json`, "utf8")) as Schema;
 const shotSchema = load("shot-script"), planSchema = load("director-plan");
 
 const KNOWN = new Set(["$schema", "$defs", "$ref", "title", "description", "type", "const", "enum", "properties", "patternProperties", "additionalProperties", "required", "items", "minItems", "maxItems", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "oneOf", "anyOf"]);
@@ -61,16 +61,16 @@ const files = (dir: string): string[] => readdirSync(dir).filter((f) => f.endsWi
 const read = (f: string): unknown => JSON.parse(readFileSync(f, "utf8"));
 
 test("every committed shot script and plan fits its schema", () => {
-  const shots = files("demo/shots").filter((f) => "shots" in (read(f) as object));
-  assert.ok(shots.length >= 10);
+  const shots = [...files("examples/shots"), ...files("test/fixtures")];
+  assert.ok(shots.length >= 7);
   for (const f of shots) assert.deepEqual(errors(shotSchema, shotSchema, read(f)), [], f);
-  const plans = files("demo/plans");
+  const plans = [...files("examples/plans"), ...files("test/fixtures/plans")];
   assert.ok(plans.length >= 5);
   for (const f of plans) assert.deepEqual(errors(planSchema, planSchema, read(f)), [], f);
 });
 
 test("what the compiler writes fits the shot schema", () => {
-  const plans = files("demo/plans").filter((p) => p.includes("muroran"));
+  const plans = files("examples/plans");
   assert.ok(plans.length >= 3);
   for (const f of plans) {
     const plan = read(f) as DirectorPlan;

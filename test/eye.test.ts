@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { cameraAtEye, compileTour, EYE_LIMITS, EYE_LOOK_M, eyeOf, parseShotScript, reviseTour, timelineOnMap, type DirectorPlan, type MapView, type PlayerMap } from "../camera/index.js";
+import { cameraAtEye, compileTour, EYE_LIMITS, EYE_LOOK_M, eyeOf, parseShotScript, reviseTour, timelineOnMap, type DirectorPlan, type MapView, type PlayerMap } from "../src/index.js";
 
 const viewport = { width: 1280, height: 800 };
 const close = (a: number, b: number, tolerance: number, what = ""): void => assert.ok(Math.abs(a - b) <= tolerance, `${what} ${a} against ${b}`);
