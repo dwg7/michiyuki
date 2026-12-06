@@ -33,6 +33,7 @@
  */
 import { distanceForZoom, FOV, zoomForDistance } from "./camera.js";
 import { arcAt, DEFAULT_TRACK_MOTION, roundCorners, speedProfile, type TrackMotion } from "./track-motion.js";
+import { blended, blendOf, type JointBlend } from "./joint-blend.js";
 
 export interface LngLat { lng: number; lat: number }
 
@@ -65,7 +66,12 @@ export function ease(easing: Easing, u: number): number {
 /** How a shot states where the camera stands; any subset (see the file comment for the meaning of each). */
 export interface CameraSpec { zoom?: number; pitch?: number; bearing?: number; alt_m?: number; radius_m?: number; range_m?: number }
 
-interface ShotBase { duration_s: number; easing: Easing }
+/**
+ * `join_s`: the joint with the shot before is made smooth over this many seconds, centred on the joint (limited to half of each shot): the
+ * camera leaves the shot before early and joins this one late along a curve that keeps their positions and speeds, instead of stopping at one
+ * and starting from the other (see `blendJoints`). Not for the first shot.
+ */
+interface ShotBase { duration_s: number; easing: Easing; join_s?: number }
 export interface HoldShot extends ShotBase { type: "hold"; look_at: LngLat; camera: CameraSpec }
 export interface CraneShot extends ShotBase { type: "crane"; look_at: LngLat; from: { alt_m?: number }; to: { alt_m: number } }
 export interface TraverseShot extends ShotBase { type: "traverse"; from_look_at?: LngLat; to_look_at: LngLat; camera: CameraSpec }
@@ -202,7 +208,10 @@ export function parseShotScript(json: unknown): ShotScript {
     if (!(duration_s > 0)) throw new Error(`${where}: duration_s must be positive`);
     const easing = (raw.easing ?? "easeInOut") as Easing;
     if (!(easing in EASINGS)) throw new Error(`${where}: easing must be one of ${Object.keys(EASINGS).join(", ")}`);
-    const base = { duration_s, easing };
+    const join = num(raw, "join_s");
+    if (join !== undefined && !(join > 0)) throw new Error(`${where}: join_s must be positive`);
+    if (join !== undefined && i === 0) warnings.push(`${where}: join_s joins a shot to the one before; the first shot has none`);
+    const base = { duration_s, easing, ...(join !== undefined ? { join_s: join } : {}) };
     switch (raw.type) {
       case "hold":
         return { ...base, type: "hold", look_at: point("look_at", true)!, camera: spec("camera") };
@@ -429,7 +438,11 @@ export interface TimelineSegment {
   /** The camera at shot progress u in [0, 1], before easing (the segment applies the shot's easing). */
   at: (u: number) => CameraState;
 }
-export interface Timeline { segments: TimelineSegment[]; duration: number; start: CameraState; end: CameraState }
+export interface Timeline {
+  segments: TimelineSegment[]; duration: number; start: CameraState; end: CameraState;
+  /** The smooth joints (`join_s`): over each window the camera is a curve between the shots, not either of them. */
+  joints?: JointBlend[];
+}
 
 /** Ground height at a point (metres above sea level), when known. */
 export type GroundAt = (lng: number, lat: number) => number | null | undefined;
@@ -520,7 +533,16 @@ export function buildTimeline(shots: readonly Shot[], start: CameraState, height
     t += shot.duration_s;
     prev = at(1);
   }
-  return { segments, duration: t, start, end: prev };
+  // E067: the smooth joints, from the shots as they are (a window never reaches into the next joint: at most half of each neighbour).
+  const joints: JointBlend[] = [];
+  const raw = (time: number): CameraState => sampleSegments(segments, time, start).camera;
+  for (let i = 1; i < segments.length; i++) {
+    const s = segments[i]!, window = s.shot.join_s;
+    if (window === undefined) continue;
+    const j = blendOf(raw, s.start, window, Math.min(segments[i - 1]!.duration, s.duration) / 2);
+    if (j) joints.push(j);
+  }
+  return { segments, duration: t, start, end: prev, ...(joints.length ? { joints } : {}) };
 }
 
 /**
@@ -664,15 +686,21 @@ function trackCamera(shot: TrackShot, groundAt: GroundAt | undefined, e: (u: num
 
 /** The camera at `time` seconds into the timeline (before the start: the first shot's start; after the end: the last frame). */
 export function sampleTimeline(timeline: Timeline, time: number): { camera: CameraState; index: number } {
-  const { segments } = timeline;
-  if (segments.length === 0) return { camera: timeline.start, index: -1 };
+  const sample = sampleSegments(timeline.segments, time, timeline.start);
+  for (const j of timeline.joints ?? []) if (time > j.from && time < j.to) return { camera: blended(j, time), index: sample.index };
+  return sample;
+}
+
+/** The camera of whichever shot `time` is in, as the shots are, before any joint is smoothed. */
+function sampleSegments(segments: readonly TimelineSegment[], time: number, start: CameraState): { camera: CameraState; index: number } {
+  if (segments.length === 0) return { camera: start, index: -1 };
   for (let i = 0; i < segments.length; i++) {
     const s = segments[i]!;
     if (time < s.start + s.duration || i === segments.length - 1) {
       return { camera: s.at((time - s.start) / s.duration), index: i };
     }
   }
-  return { camera: timeline.end, index: segments.length - 1 };
+  return { camera: segments[segments.length - 1]!.at(1), index: segments.length - 1 };
 }
 
 /** The MapLibre view for a camera on a canvas `heightPx` tall; pitch is kept within [0, maxPitch]. */

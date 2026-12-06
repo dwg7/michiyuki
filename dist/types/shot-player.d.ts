@@ -1,4 +1,5 @@
 import { type TrackMotion } from "./track-motion.js";
+import { type JointBlend } from "./joint-blend.js";
 export interface LngLat {
     lng: number;
     lat: number;
@@ -28,9 +29,15 @@ export interface CameraSpec {
     radius_m?: number;
     range_m?: number;
 }
+/**
+ * `join_s`: the joint with the shot before is made smooth over this many seconds, centred on the joint (limited to half of each shot): the
+ * camera leaves the shot before early and joins this one late along a curve that keeps their positions and speeds, instead of stopping at one
+ * and starting from the other (see `blendJoints`). Not for the first shot.
+ */
 interface ShotBase {
     duration_s: number;
     easing: Easing;
+    join_s?: number;
 }
 export interface HoldShot extends ShotBase {
     type: "hold";
@@ -207,6 +214,8 @@ export interface Timeline {
     duration: number;
     start: CameraState;
     end: CameraState;
+    /** The smooth joints (`join_s`): over each window the camera is a curve between the shots, not either of them. */
+    joints?: JointBlend[];
 }
 /** Ground height at a point (metres above sea level), when known. */
 export type GroundAt = (lng: number, lat: number) => number | null | undefined;

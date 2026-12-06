@@ -329,14 +329,14 @@
    "purpose": "High over Suehirocho, looking down the street.",
    "subject": "suehirocho",
    "framing": {
-    "height_m": 190,
+    "height_m": 170,
     "pitch_deg": 60
    },
    "motion": {
     "type": "eye",
     "at": [
-     139.772214,
-     35.711166
+     139.772133,
+     35.710554
     ],
     "bearing_deg": 186
    },
@@ -348,16 +348,16 @@
    "purpose": "Dive into the street.",
    "subject": "suehirocho",
    "framing": {
-    "pitch_deg": 80.01
+    "height_m": 44,
+    "pitch_deg": 80
    },
    "motion": {
     "type": "eye",
     "at": [
-     139.7721682,
-     35.7061464
+     139.772089,
+     35.705554
     ],
-    "alt_m": 59,
-    "bearing_deg": 186.07,
+    "bearing_deg": 186.2,
     "speed_mps": 90
    },
    "timing": {
@@ -365,11 +365,14 @@
    }
   },
   {
-   "purpose": "Run between the buildings; the radio buildings seen sideways as they pass.",
+   "purpose": "Run between the buildings; the radio buildings, the station and Manseibashi seen sideways as they pass.",
    "subject": "suehirocho",
    "framing": {
-    "height_m": 56,
+    "height_m": 44,
     "pitch_deg": 80
+   },
+   "timing": {
+    "join_s": 4
    },
    "motion": {
     "type": "follow",
@@ -395,42 +398,24 @@
    }
   },
   {
-   "purpose": "Where the run comes to rest, past Manseibashi.",
-   "subject": "manseibashi",
-   "framing": {
-    "pitch_deg": 79.85
-   },
-   "motion": {
-    "type": "eye",
-    "at": [
-     139.7709281,
-     35.6970815
-    ],
-    "alt_m": 59,
-    "bearing_deg": 184.44
-   },
-   "timing": {
-    "duration_s": 0.5
-   }
-  },
-  {
    "purpose": "Pull up and back: the whole street, the way it came.",
    "subject": "manseibashi",
    "framing": {
-    "height_m": 260,
+    "height_m": 240,
     "pitch_deg": 55
+   },
+   "timing": {
+    "pace": 2,
+    "join_s": 5
    },
    "motion": {
     "type": "eye",
     "at": [
-     139.77131,
-     35.69502
+     139.77116,
+     35.69388
     ],
-    "bearing_deg": 4.3,
+    "bearing_deg": 8,
     "speed_mps": 40
-   },
-   "timing": {
-    "pace": 2
    }
   }
  ]

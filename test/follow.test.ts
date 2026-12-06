@@ -133,3 +133,14 @@ test("a follow looks sideways at a landmark it passes, and goes back to the line
   assert.ok(far >= 0);
   assert.throws(() => compileTour({ ...p, beats: [{ ...p.beats[0]!, motion: { type: "follow", line: "road", landmarks: [{ subject: "nowhere" }] } }] }, { viewport }), TourError);
 });
+
+test("E067: an eye after a follow flies from where the follow comes to rest", () => {
+  const p = plan();
+  p.beats.push({ purpose: "pull up", subject: "road", framing: { pitch_deg: 55, height_m: 400 }, motion: { type: "eye", at: [10.001, 50.07], bearing_deg: 0 }, timing: { join_s: 3 } });
+  const tour = compileTour(p, { viewport, world: { ground: () => 0 } });
+  const rest = tour.reports[0]!.camera_at, eye = tour.script.shots[1] as unknown as { from: { lng: number; lat: number; alt: number; pitch: number }; join_s?: number };
+  assert.ok(Math.abs(eye.from.lng - rest[0]) < 2e-5 && Math.abs(eye.from.lat - rest[1]) < 2e-5, "it starts at the follow's rest place");
+  assert.ok(Math.abs(eye.from.alt - 200) < 1 && Math.abs(eye.from.pitch - 60) < 0.1, "at its height and pitch");
+  assert.equal(eye.join_s, 3);
+  assert.ok(tour.duration > tour.reports[0]!.duration_s! + 1, "and it is a flight, not a cut");
+});
