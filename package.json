@@ -7,14 +7,29 @@
   "repository": "github:dwg7/michiyuki",
   "type": "module",
   "exports": {
-    ".": { "types": "./dist/types/index.d.ts", "default": "./dist/michiyuki.js" },
-    "./maplibre": { "types": "./dist/types/maplibre.d.ts", "default": "./dist/maplibre.js" },
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/michiyuki.js"
+    },
+    "./maplibre": {
+      "types": "./dist/types/maplibre.d.ts",
+      "default": "./dist/maplibre.js"
+    },
     "./schema/*": "./schema/*",
     "./package.json": "./package.json"
   },
-  "files": ["cli", "dist", "schema", "src"],
-  "bin": { "michiyuki": "cli/michiyuki.mjs" },
-  "engines": { "node": ">=22" },
+  "files": [
+    "cli",
+    "dist",
+    "schema",
+    "src"
+  ],
+  "bin": {
+    "michiyuki": "cli/michiyuki.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "tsc -p tsconfig.test.json && node --test \"build-test/test/**/*.test.js\"",
@@ -22,12 +37,21 @@
     "check:dist": "node scripts/build.mjs build-dist && diff -r build-dist dist",
     "example": "esbuild --servedir=. --serve=127.0.0.1:8021"
   },
-  "peerDependencies": { "maplibre-gl": ">=6.16.0" },
-  "peerDependenciesMeta": { "maplibre-gl": { "optional": true } },
+  "peerDependencies": {
+    "maplibre-gl": ">=6.16.0"
+  },
+  "peerDependenciesMeta": {
+    "maplibre-gl": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/node": "22.20.5",
     "esbuild": "0.28.2",
     "maplibre-gl": "6.16.0",
     "typescript": "7.0.2"
+  },
+  "optionalDependencies": {
+    "@jsquash/webp": "^1.5.0"
   }
 }

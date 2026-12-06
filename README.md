@@ -36,7 +36,7 @@ the script (`_check`).
 npx michiyuki compile plan.json -o shots.json --dem "https://example.com/{z}/{x}/{y}.png" --dem-zoom 14
 ```
 
-The elevation tiles are Terrarium PNG (WebP is not read yet). Without `--dem` the heights are not set and the output says what was not
+The elevation tiles are Terrarium, PNG or lossless WebP (WebP by the optional dependency `@jsquash/webp`, installed with the package unless it cannot be). Without `--dem` the heights are not set and the output says what was not
 checked. A plan's standing subjects need `structure.top_m` here.
 
 A director plan can also be given to `attachTour`, to try things out. A page's terrain holds only what the current view loaded, and
@@ -113,7 +113,7 @@ carry heights from the elevation model used in Dorayaki; the example plays them 
   per second limit (`check().turning` lists them).
 - An eye's way is not checked against buildings.
 - Comfort limits are spread over the code.
-- The command line only compiles: it reads no WebP elevation tiles and no data tiles (the linter and flight log are Dorayaki's).
+- The command line only compiles: it reads no data tiles (the linter and flight log are Dorayaki's).
 
 ## 日本語
 
