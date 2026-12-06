@@ -9,7 +9,7 @@ For MapLibre GL JS users (issue #1).
 - A tile line in the control, saying whether waiting will make the picture better: tiles on their way, tiles failed, detail held back
   (`ShotControl.tiles(status)`; the adapter counts the map's own tiles).
 - `michiyuki/maplibre`: `attachTour(map, { url | tour })` loads, compiles or reads, adds the control and plays.
-- `michiyuki compile`: a director plan into a shot script, over Terrarium PNG elevation tiles, with the checks in `_check`.
+- `michiyuki compile`: a director plan into a shot script, over Terrarium elevation tiles (PNG, or lossless WebP by the optional `@jsquash/webp`), with the checks in `_check`.
 - **Breaking:** `PlaybackState` no longer has `buffering`. A host gives its own state:
   `{ kind: "host", text, button?, progress?, lamp?, busy?, title? }`. `ShotControl` animates its stripes itself.
 - The example page uses the adapter.

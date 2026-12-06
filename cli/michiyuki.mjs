@@ -8,7 +8,7 @@ import { demGround } from "./dem.mjs";
 
 const USAGE = `usage: michiyuki compile <plan.json> -o <shots.json> [options]
   --size WxH          the viewport the plan is framed for (default 1280x800)
-  --dem <template>    Terrarium PNG elevation tiles, {z}/{x}/{y}: an http(s) address or a file path
+  --dem <template>    Terrarium elevation tiles (PNG, or lossless WebP), {z}/{x}/{y}: an http(s) address or a file path
   --dem-zoom <z>      their zoom (default 14)
   --dem-shift <m>     how far the page that plays the tour lowers its terrain (default 0)
   --dem-cache <dir>   keep fetched tiles here

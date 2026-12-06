@@ -1,14 +1,38 @@
-// Terrarium elevation tiles for the command line: PNG (8-bit RGB or RGBA, not interlaced) decoded here, so the package needs no image
-// library. Tiles are read as data only.
+// Terrarium elevation tiles for the command line. PNG (8-bit RGB or RGBA, not interlaced) is decoded here; WebP, which most elevation
+// tile servers send, by the optional dependency @jsquash/webp (WebAssembly, no native build): installed with the package unless
+// it could not be. A tile must be lossless: a lossy one changes the heights. Tiles are read as data only.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { createHash } from "node:crypto";
 import { inflateSync } from "node:zlib";
 
-/** A Terrarium PNG tile as { size, h }: metres, row by row from the north-west. */
-export function decodeTerrarium(bytes) {
+let webp;
+/** The WebP decoder, loaded on first use. */
+async function webpDecoder() {
+  if (webp) return webp;
+  let decode, init;
+  try { ({ default: decode, init } = await import("@jsquash/webp/decode.js")); }
+  catch { throw new Error("WebP elevation tiles need the optional dependency @jsquash/webp (npm install @jsquash/webp)"); }
+  // The decoder builds an ImageData; Node has none.
+  globalThis.ImageData ??= class { constructor(data, width, height) { this.data = data; this.width = width; this.height = height; } };
+  const wasm = await readFile(fileURLToPath(import.meta.resolve("@jsquash/webp/codec/dec/webp_dec.wasm")));
+  await init(await WebAssembly.compile(wasm));
+  return (webp = decode);
+}
+
+/** A Terrarium tile (PNG or WebP) as { size, h }: metres, row by row from the north-west. */
+export async function decodeTerrarium(bytes) {
   const b = Buffer.from(bytes);
-  if (b.length < 8 || b.readUInt32BE(0) !== 0x89504e47) throw new Error("the elevation tile is not a PNG (WebP tiles are not read yet)");
+  if (b.length >= 12 && b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP") {
+    const image = await (await webpDecoder())(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+    if (image.width !== image.height || image.width < 1 || image.width > 4096) throw new Error("the elevation tile must be a square image of at most 4096 pixels");
+    const h = new Float32Array(image.width * image.height);
+    for (let i = 0; i < h.length; i++) h[i] = image.data[i * 4] * 256 + image.data[i * 4 + 1] + image.data[i * 4 + 2] / 256 - 32768;
+    return { size: image.width, h };
+  }
+  if (b.length < 8 || b.readUInt32BE(0) !== 0x89504e47) throw new Error("the elevation tile is neither PNG nor WebP");
   let width = 0, height = 0, channels = 0;
   const data = [];
   for (let at = 8; at + 8 <= b.length; ) {
@@ -89,7 +113,7 @@ export function demGround({ template, zoom, shift = 0, cache }) {
       wanted.clear();
       for (let i = 0; i < keys.length; i += 8) await Promise.all(keys.slice(i, i + 8).map(async (key) => {
         const bytes = await read(key);
-        tiles.set(key, bytes ? decodeTerrarium(bytes) : null);
+        tiles.set(key, bytes ? await decodeTerrarium(bytes) : null);
       }));
       return keys.length > 0;
     },

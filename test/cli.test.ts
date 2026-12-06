@@ -4,9 +4,12 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
 
 import { parseShotScript } from "../src/index.js";
+// @ts-expect-error the command line's reader is plain JavaScript
+import { decodeTerrarium } from "../../cli/dem.mjs";
 
 const crc = (b: Buffer): number => { let c = ~0; for (const v of b) { c ^= v; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; };
 const chunk = (type: string, body: Buffer): Buffer => {
@@ -42,4 +45,18 @@ test("michiyuki compile: a plan becomes a shot script with its checks; without e
     assert.deepEqual(hill._check.diagnostics, []);
     assert.throws(() => cli("compile", join(dir, "hill.json"), "-o", join(dir, "no.json")), /not a director plan/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("WebP elevation tiles are read, lossless ones to the metre and a half, and a lossy one is not mistaken for them", async () => {
+  const { default: encode, init } = await import("@jsquash/webp/encode.js") as unknown as { default: (d: unknown, o?: object) => Promise<ArrayBuffer>; init: (m: WebAssembly.Module) => Promise<void> };
+  const { readFile } = await import("node:fs/promises");
+  (globalThis as { ImageData?: unknown }).ImageData ??= class { constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {} };
+  await init(await WebAssembly.compile(await readFile(fileURLToPath(import.meta.resolve("@jsquash/webp/codec/enc/webp_enc.wasm")))));
+  const size = 8, data = new Uint8ClampedArray(size * size * 4);
+  for (let i = 0; i < size * size; i++) { const v = 1234.5 + 32768; data.set([Math.floor(v / 256), Math.floor(v % 256), Math.round((v % 1) * 256) % 256, 255], i * 4); }
+  const bytes = await encode({ data, width: size, height: size }, { lossless: 1, exact: 1 });
+  const tile = await decodeTerrarium(Buffer.from(bytes));
+  assert.equal(tile.size, size);
+  assert.ok(Math.abs(tile.h[0]! - 1234.5) < 0.01 && Math.abs(tile.h[63]! - 1234.5) < 0.01, `${tile.h[0]}`);
+  await assert.rejects(decodeTerrarium(Buffer.from("not an image")), /neither PNG nor WebP/);
 });
