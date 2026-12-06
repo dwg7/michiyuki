@@ -41,7 +41,9 @@ export type FillBy = "frame" | "width";
 /**
  * A subject a follow looks at on the way (hfu, 2026-12-06: along a road, a famous building seen sideways): as the camera comes within
  * `far_m` of it the gaze turns toward it, and looks straight at it within `near_m` (default 700 and 300, as the player's points of
- * interest), then comes back to the line. The point looked at is the subject's look-at point at `height_share` of its height (0: its
+ * interest), is held on it while it goes by, then comes back to the line. `near_m` and `far_m` are shared by the follow's landmarks: the
+ * first that gives them. The follow's `swing_s` is how long the gaze takes to swing to a landmark and back (default 3 s: at 20 m/s it turns
+ * by a few tens of degrees; a shorter swing turns further and faster). The point looked at is the subject's look-at point at `height_share` of its height (0: its
  * foot, 1: its top; default 0.5) when it stands (`structure`), else on the ground.
  */
 export interface PlanLandmark {
@@ -133,6 +135,7 @@ export type PlanMotion = {
     speed_mps?: number;
     framing_at?: PlanFramingAt[];
     landmarks?: PlanLandmark[];
+    swing_s?: number;
 }
 /**
  * E059 (proposed): the camera standing at `at`, looking toward `bearing_deg` at the framing's `pitch_deg`, `height_m` above the ground

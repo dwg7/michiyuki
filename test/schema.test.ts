@@ -110,7 +110,7 @@ test("the shot schema names the keys the shot types have", () => {
   // `timing` is the reader's own; `speeds_mps` goes into it.
   assert.deepEqual(of(shotSchema, "track"), shot(keys<Omit<TrackShot, "timing">>({
     type: true, duration_s: true, easing: true, path: true, offset_m: true, alt_m: true, lead_m: true, lead_end_m: true, level_gaze: true, leads_m: true, drops_m: true,
-    look_at: true, max_pitch_deg: true, frame_place: true, pois: true, pois_near_m: true, pois_far_m: true, motion: true,
+    look_at: true, max_pitch_deg: true, frame_place: true, pois: true, pois_near_m: true, pois_far_m: true, pois_smooth_s: true, motion: true,
   }), ["speeds_mps"]));
   assert.deepEqual(of(shotSchema, "camera"), keys<CameraSpec>({ zoom: true, pitch: true, bearing: true, alt_m: true, radius_m: true, range_m: true }));
   assert.deepEqual(of(shotSchema, "eyePose"), keys<EyePose>({ lng: true, lat: true, alt: true, bearing: true, pitch: true }));
@@ -141,7 +141,7 @@ test("the plan schema names the keys the plan types have", () => {
   assert.deepEqual(of(planSchema, "crane"), keys<M<"crane">>({ type: true }));
   assert.deepEqual(of(planSchema, "orbit"), keys<M<"orbit">>({ type: true, sweep_deg: true }));
   assert.deepEqual(of(planSchema, "travel"), keys<M<"travel">>({ type: true, via: true, look_on_the_way: true, clearance_m: true }));
-  assert.deepEqual(of(planSchema, "follow"), keys<M<"follow">>({ type: true, line: true, speed_mps: true, framing_at: true, landmarks: true }));
+  assert.deepEqual(of(planSchema, "follow"), keys<M<"follow">>({ type: true, line: true, speed_mps: true, framing_at: true, landmarks: true, swing_s: true }));
   assert.deepEqual(of(planSchema, "landmark"), keys<PlanLandmark>({ subject: true, near_m: true, far_m: true, height_share: true }));
   assert.deepEqual(of(planSchema, "eye"), keys<M<"eye">>({ type: true, at: true, bearing_deg: true, alt_m: true, speed_mps: true, rise_m: true }));
   // Every motion has its branch.

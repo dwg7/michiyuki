@@ -44,11 +44,11 @@ plan["beats"] = [
     {"purpose": "Dive into the street.", "subject": "suehirocho", "framing": {"height_m": H, "pitch_deg": PITCH},
      "motion": {"type": "eye", "at": [round(start[0], 6), round(start[1], 6)], "bearing_deg": round(bearing0, 1), "speed_mps": 90}, "timing": {"pace": 4}},
     {"purpose": "Run between the buildings; the radio buildings seen sideways as they pass.", "subject": "suehirocho", "framing": {"height_m": H, "pitch_deg": PITCH},
-     "motion": {"type": "follow", "line": "chuodori", "speed_mps": 24,
-                "landmarks": [{"subject": "radio-kaikan", "near_m": 110, "far_m": 320}, {"subject": "radio-depart", "near_m": 110, "far_m": 320}]}},
+     "motion": {"type": "follow", "line": "chuodori", "speed_mps": 20, "swing_s": 0.8,
+                "landmarks": [{"subject": "radio-kaikan", "near_m": 200, "far_m": 450}, {"subject": "radio-depart", "near_m": 200, "far_m": 450}]}},
 ]
 # Where the follow comes to rest: the camera_at and bearing of its report (michiyuki compile; from that camera to the line's end).
-rest, bearing1 = [139.77127, 35.6987], 186.7
+rest, bearing1 = [139.7708, 35.69672], 197.6
 plan["beats"] += [
     {"purpose": "Where the run comes to rest, over Manseibashi.", "subject": "manseibashi", "framing": {"height_m": H, "pitch_deg": PITCH},
      "motion": {"type": "eye", "at": [round(rest[0], 6), round(rest[1], 6)], "bearing_deg": round(bearing1, 1)}, "timing": {"duration_s": 0.5}},

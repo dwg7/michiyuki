@@ -128,6 +128,8 @@ export interface TrackShot extends ShotBase {
      */
     pois_near_m?: number;
     pois_far_m?: number;
+    /** How long the gaze takes to swing to a point and back, seconds (default `POI_SMOOTH_S`, 3: a gaze swings through a few tens of degrees at 20 m/s; shorter swings further and faster). */
+    pois_smooth_s?: number;
 }
 /** E059: a camera stated by where it stands: its place, its height above sea level, and the way it looks (`pitch` from straight down). */
 export interface EyePose {

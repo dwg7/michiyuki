@@ -120,9 +120,9 @@ test("a follow looks sideways at a landmark it passes, and goes back to the line
   (p.beats[0]!.motion as { speed_mps?: number }).speed_mps = 12; // the gaze swings at a pace the eye can follow
   (p.beats[0]!.motion as { landmarks?: unknown }).landmarks = [{ subject: "tower", near_m: 150, far_m: 400 }];
   const tour = compileTour(p, { viewport, world: { ground: () => 0 } });
-  const shot = tour.script.shots[0] as unknown as { pois?: Array<{ alt?: number; near_m?: number; far_m?: number }> };
+  const shot = tour.script.shots[0] as unknown as { pois?: Array<{ alt?: number; near_m?: number; far_m?: number }>; pois_near_m?: number; pois_far_m?: number };
   assert.equal(shot.pois!.length, 1);
-  assert.deepEqual([shot.pois![0]!.near_m, shot.pois![0]!.far_m], [150, 400]);
+  assert.deepEqual([shot.pois_near_m, shot.pois_far_m], [150, 400], "shared by the landmarks, so each is held while it goes by");
   assert.ok(Math.abs(shot.pois![0]!.alt! - 40) < 0.5, "half of the tower's 80 m");
   // Along the road (due north) the bearing is 0; passing the tower, which stands to the east, it turns toward it, and back.
   const bearings = Array.from({ length: 800 }, (_, i) => tour.sample((tour.duration * i) / 799).camera.bearing);
