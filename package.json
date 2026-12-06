@@ -1,5 +1,5 @@
 {
-  "name": "michiyuki",
+  "name": "@dwg7/michiyuki",
   "version": "0.2.0",
   "private": true,
   "description": "A camera over a map: tours from a plan in screen terms or a shot script, as a function of time, checked before they play.",
@@ -53,5 +53,18 @@
   },
   "optionalDependencies": {
     "@jsquash/webp": "^1.5.0"
-  }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "homepage": "https://github.com/dwg7/michiyuki#readme",
+  "bugs": "https://github.com/dwg7/michiyuki/issues",
+  "keywords": [
+    "maplibre",
+    "camera",
+    "tour",
+    "flythrough",
+    "map"
+  ]
 }
