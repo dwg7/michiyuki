@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>michiyuki: tour path</title>
+<link rel="stylesheet" href="../node_modules/maplibre-gl/dist/maplibre-gl.css">
+<style>
+  html, body, #map { margin: 0; height: 100%; }
+  #panel { position: absolute; top: 10px; left: 10px; z-index: 1; width: min(340px, calc(100% - 70px)); box-sizing: border-box; padding: 8px 10px; background: rgba(255,255,255,0.94); font: 13px/1.5 system-ui, sans-serif; border-radius: 4px; }
+  #panel input[type=range], #panel select, #panel input[type=file] { width: 100%; box-sizing: border-box; }
+  .key { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin: 0 4px 0 8px; }
+</style>
+<script type="importmap">{ "imports": { "maplibre-gl": "../node_modules/maplibre-gl/dist/maplibre-gl.mjs" } }</script>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+  <select id="pick" aria-label="Tour">
+    <option value="./shots/muroran-framed.json">Muroran: along the coast, framed</option>
+    <option value="./shots/muroran-scenic.json">Muroran: along the coast</option>
+    <option value="./shots/muroran-cityhall.json">Muroran City Hall</option>
+  </select>
+  <input id="file" type="file" accept=".json,application/json" aria-label="A shot script or a plan from a file">
+  <div><span class="key" style="background:#ff7a1a;margin-left:0"></span>camera (over the ground)<span class="key" style="background:#2aa7ff"></span>look-at point</div>
+  <input id="time" type="range" min="0" max="1000" value="0" aria-label="Time">
+  <div id="info"></div>
+</div>
+<script type="module">
+  // A tour's path as lines on a north-up map: nothing is played, the camera is sampled (it is a function of time).
+  import { Map, NavigationControl } from "maplibre-gl";
+  import { compileTour } from "../dist/michiyuki.js";
+
+  const query = new URLSearchParams(location.search);
+  const map = new Map({ container: "map", style: query.get("basemap") ?? "https://stars.optgeo.org/style/bvmap-nightsky", center: [140.97, 42.32], zoom: 12 });
+  map.addControl(new NavigationControl());
+  const $ = (id) => document.getElementById(id);
+  const R = 6378137, D = Math.PI / 180;
+  // The point under the camera: back from the look-at point, against the bearing, by the horizontal part of the distance.
+  const under = (c) => {
+    const d = c.distance * Math.sin(c.pitch * D);
+    return [c.lng - (d * Math.sin(c.bearing * D)) / (R * Math.cos(c.lat * D) * D), c.lat - (d * Math.cos(c.bearing * D)) / (R * D)];
+  };
+  const line = (coordinates, kind) => ({ type: "Feature", properties: { kind }, geometry: { type: "LineString", coordinates } });
+  const point = (coordinates, kind) => ({ type: "Feature", properties: { kind }, geometry: { type: "Point", coordinates } });
+  let tour = null, lines = [];
+  const color = ["match", ["get", "kind"], "camera", "#ff7a1a", "#2aa7ff"];
+
+  function mark() {
+    const t = (Number($("time").value) / 1000) * tour.duration, { camera: c, index } = tour.sample(t);
+    const eye = under(c), up = (c.elevation ?? 0) + c.distance * Math.cos(c.pitch * D);
+    map.getSource("tour").setData({ type: "FeatureCollection", features: [...lines, line([eye, [c.lng, c.lat]], "sight"), point(eye, "camera"), point([c.lng, c.lat], "look")] });
+    $("info").textContent = `${t.toFixed(1)} / ${tour.duration.toFixed(1)} s · shot ${index + 1} · bearing ${(((c.bearing % 360) + 360) % 360).toFixed(0)}° · pitch ${c.pitch.toFixed(0)}° · ${up.toFixed(0)} m up`;
+  }
+  function show(input) {
+    try {
+      // No ground: heights are those the script states, over a flat map.
+      tour = compileTour(input, { viewport: { width: 1280, height: 800 } });
+    } catch (error) { $("info").textContent = error.message; return; }
+    const n = Math.min(4000, Math.max(2, Math.ceil(tour.duration * 5)));
+    const samples = Array.from({ length: n + 1 }, (_, i) => tour.sample((tour.duration * i) / n).camera);
+    const camera = samples.map(under), look = samples.map((c) => [c.lng, c.lat]);
+    lines = [line(look, "look"), line(camera, "camera")];
+    $("time").value = 0;
+    mark();
+    const all = [...camera, ...look], x = all.map((p) => p[0]), y = all.map((p) => p[1]);
+    map.fitBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], { padding: { top: 190, bottom: 90, left: 40, right: 40 }, maxZoom: 17, duration: 0 });
+  }
+  const load = async (url) => show(await (await fetch(url)).json());
+  map.once("load", () => {
+    map.addSource("tour", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({ id: "tour-lines", type: "line", source: "tour", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": ["match", ["get", "kind"], "camera", "#ff7a1a", "look", "#2aa7ff", "#ffffff"], "line-width": ["match", ["get", "kind"], "sight", 1, 2.5] } });
+    map.addLayer({ id: "tour-points", type: "circle", source: "tour", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": color, "circle-radius": 6, "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+    $("pick").addEventListener("change", () => load($("pick").value));
+    $("file").addEventListener("change", async () => { const f = $("file").files[0]; if (f) { try { show(JSON.parse(await f.text())); } catch (error) { $("info").textContent = error.message; } } });
+    $("time").addEventListener("input", () => tour && mark());
+    window.michiyukiPath = { map, tour: () => tour };
+    load(query.get("tour") ?? $("pick").value);
+  });
+</script>
+</body>
+</html>

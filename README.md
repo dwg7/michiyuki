@@ -63,7 +63,7 @@ alone, or `dist/maplibre.js` beside it.
 | `schema/` | JSON Schemas (draft 2020-12) of the shot script and the director plan |
 | `dist/` | two ES modules (the core, the MapLibre adapter) and their types, committed at each tag |
 | `cli/` | `michiyuki compile` |
-| `examples/` | a page that plays tours of Muroran over a public basemap, with the adapter |
+| `examples/` | a page that plays tours of Muroran over a public basemap, with the adapter; `path.html` draws a tour's tracks |
 | `documents/camera-api.md` | where the API comes from |
 
 ## Develop

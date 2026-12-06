@@ -1,13 +1,32 @@
 /**
  * A small MapLibre control that shows what the shot player is doing (playing, finished, stopped by input) with a
- * progress bar and one button: Stop while playing, Replay afterwards (which plays the script again from its first shot).
+ * progress bar and the usual signs instead of words (hfu, 2026-12-06): ▶ play, ■ stop, ↻ again (from the first shot).
  * While playing, the bar seeks (click or drag), a pause button holds the camera, and a menu sets the playback rate
  * (negative: backward); the rate chosen is kept for the next play.
- * The text comes from `describePlayback` (shot-player.ts); this file is only the DOM. Clicks on it are not "manual
+ * The signs carry their words for assistive technology and on hover. While a tour is in play the line shows only its time; the full
+ * line of `describePlayback` (shot-player.ts) is its hover text. This file is only the DOM. Clicks on it are not "manual
  * input" for the player: the element carries `data-shot-control`, and `isShotControlEvent` tells the player to ignore them.
  */
 import type { IControl } from "maplibre-gl";
 import { describePlayback, PLAYBACK_RATES, type PlaybackState } from "./shot-player.js";
+
+/** The signs, drawn (not characters: some systems draw ▶ and ⏸ as emoji). Paths in a 12 x 12 box. */
+const SIGNS = {
+  "Play tour": "M3 1.5v9l7.5-4.5z",
+  Stop: "M2 2h8v8H2z",
+  Replay: "M6 1.5a4.5 4.5 0 1 0 4.5 4.5H9a3 3 0 1 1-3-3v2l3.5-2.75L6 -0.5z",
+  Pause: "M2.5 2h2.5v8H2.5zM7 2h2.5v8H7z",
+  Resume: "M3 1.5v9l7.5-4.5z",
+} as const;
+function sign(button: HTMLButtonElement, name: keyof typeof SIGNS): void {
+  if (button.dataset.sign === name) return; // called every frame
+  button.dataset.sign = name;
+  button.title = name;
+  button.setAttribute("aria-label", name);
+  button.innerHTML = `<svg viewBox="0 -1 12 13" width="12" height="13" aria-hidden="true" style="display:block;fill:currentColor"><path d="${SIGNS[name]}"/></svg>`;
+}
+
+const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 export const isShotControlEvent = (event: { target: unknown }): boolean =>
   event.target instanceof Element && event.target.closest("[data-shot-control]") !== null;
@@ -26,6 +45,7 @@ export class ShotControl implements IControl {
   private readonly row = document.createElement("div");
   private readonly status = document.createElement("div");
   private playing = false;
+  private paused = false;
   private stripes: Animation | undefined;
   /** Called when the button is pressed (Stop or Replay, as shown). */
   onButton: () => void = () => {};
@@ -39,7 +59,7 @@ export class ShotControl implements IControl {
   constructor() {
     this.root.className = "maplibregl-ctrl maplibregl-ctrl-group";
     this.root.dataset.shotControl = "1";
-    Object.assign(this.root.style, { padding: "6px 8px", font: "12px/1.4 system-ui, sans-serif", width: "230px", background: "rgba(255,255,255,0.92)" });
+    Object.assign(this.root.style, { padding: "6px 8px", font: "12px/1.4 system-ui, sans-serif", width: "200px", background: "rgba(255,255,255,0.92)" });
     const track = this.track;
     Object.assign(track.style, { height: "10px", background: "var(--ui-track, #ddd)", margin: "4px 0", borderRadius: "3px", overflow: "hidden", touchAction: "none" });
     Object.assign(this.bar.style, { height: "100%", width: "0%", background: "#2a6fdb", pointerEvents: "none" });
@@ -60,13 +80,13 @@ export class ShotControl implements IControl {
       track.addEventListener("pointercancel", up);
     });
     // Pause holds the camera (rate 0); pressing it again plays at the menu's rate.
-    Object.assign(this.pause.style, { width: "auto", height: "auto", padding: "2px 8px", font: "inherit", cursor: "pointer", marginLeft: "6px" });
+    Object.assign(this.pause.style, { width: "auto", height: "auto", padding: "5px 9px", font: "inherit", cursor: "pointer", marginLeft: "6px" });
     this.pause.type = "button";
-    this.pause.textContent = "Pause";
+    sign(this.pause, "Pause");
     this.pause.addEventListener("click", () => {
-      const paused = this.pause.textContent === "Resume";
-      this.pause.textContent = paused ? "Pause" : "Resume";
-      this.onRate(paused ? this.rate : 0);
+      this.paused = !this.paused;
+      sign(this.pause, this.paused ? "Resume" : "Pause");
+      this.onRate(this.paused ? 0 : this.rate);
     });
     Object.assign(this.rates.style, { font: "inherit", marginLeft: "6px" });
     this.rates.title = "Playback rate (negative: backward)";
@@ -79,10 +99,11 @@ export class ShotControl implements IControl {
     this.rates.value = "1";
     this.rates.addEventListener("change", () => {
       this.rate = Number(this.rates.value);
-      this.pause.textContent = "Pause";
+      this.paused = false;
+      sign(this.pause, "Pause");
       this.onRate(this.rate);
     });
-    Object.assign(this.button.style, { width: "auto", height: "auto", padding: "2px 10px", font: "inherit", cursor: "pointer" });
+    Object.assign(this.button.style, { width: "auto", height: "auto", padding: "5px 11px", font: "inherit", cursor: "pointer" });
     this.button.type = "button";
     this.button.addEventListener("click", () => this.onButton());
     Object.assign(this.lamp.style, { display: "inline-block", width: "9px", height: "9px", borderRadius: "50%", marginRight: "6px", verticalAlign: "baseline" });
@@ -99,7 +120,10 @@ export class ShotControl implements IControl {
   /** Shows a playback state. */
   show(state: PlaybackState): void {
     const d = describePlayback(state);
-    this.label.textContent = d.text;
+    const time = state.kind === "playing" || state.kind === "user" || state.kind === "stopped" ? `${clock(state.time)} / ${clock(state.duration)}`
+      : state.kind === "ready" || state.kind === "done" ? clock(state.duration) : undefined;
+    this.label.textContent = time ?? d.text;
+    this.text.title = time === undefined ? "" : d.text;
     this.lamp.hidden = d.lamp === undefined;
     this.lamp.style.display = d.lamp === undefined ? "none" : "inline-block"; // the inline display would beat `hidden`
     // Busy is amber, not red (hfu, 2026-11-29: work in progress, please wait; not an error), with moving stripes in the bar while the
@@ -118,12 +142,12 @@ export class ShotControl implements IControl {
     if (striped) this.stripes = this.bar.animate?.([{ backgroundPosition: "0 0" }, { backgroundPosition: "20px 0" }], { duration: 600, iterations: Infinity });
     this.button.hidden = d.button === undefined;
     this.button.style.display = d.button === undefined ? "none" : "inline-block";
-    if (d.button) this.button.textContent = d.button;
+    if (d.button) sign(this.button, d.button);
     const wasPlaying = this.playing;
     this.playing = state.kind === "playing";
     // MapLibre's control CSS shows every button (display: block), so `hidden` alone does not hide them.
     this.pause.style.display = this.playing ? "inline-block" : "none";
-    if (this.playing && !wasPlaying) this.pause.textContent = "Pause";
+    if (this.playing && !wasPlaying) { this.paused = false; sign(this.pause, "Pause"); }
     this.rates.hidden = state.kind === "loading" || state.kind === "error" || state.kind === "host";
     this.track.style.cursor = this.playing ? "pointer" : "default";
     this.track.title = this.playing ? "Click or drag to move along the tour" : "";

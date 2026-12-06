@@ -1,9 +1,10 @@
 /**
  * A small MapLibre control that shows what the shot player is doing (playing, finished, stopped by input) with a
- * progress bar and one button: Stop while playing, Replay afterwards (which plays the script again from its first shot).
+ * progress bar and the usual signs instead of words (hfu, 2026-12-06): ▶ play, ■ stop, ↻ again (from the first shot).
  * While playing, the bar seeks (click or drag), a pause button holds the camera, and a menu sets the playback rate
  * (negative: backward); the rate chosen is kept for the next play.
- * The text comes from `describePlayback` (shot-player.ts); this file is only the DOM. Clicks on it are not "manual
+ * The signs carry their words for assistive technology and on hover. While a tour is in play the line shows only its time; the full
+ * line of `describePlayback` (shot-player.ts) is its hover text. This file is only the DOM. Clicks on it are not "manual
  * input" for the player: the element carries `data-shot-control`, and `isShotControlEvent` tells the player to ignore them.
  */
 import type { IControl } from "maplibre-gl";
@@ -25,6 +26,7 @@ export declare class ShotControl implements IControl {
     private readonly row;
     private readonly status;
     private playing;
+    private paused;
     private stripes;
     /** Called when the button is pressed (Stop or Replay, as shown). */
     onButton: () => void;

@@ -1962,6 +1962,21 @@ function reviseTour(plan, revisions, tour) {
 }
 
 // src/shot-control.ts
+var SIGNS = {
+  "Play tour": "M3 1.5v9l7.5-4.5z",
+  Stop: "M2 2h8v8H2z",
+  Replay: "M6 1.5a4.5 4.5 0 1 0 4.5 4.5H9a3 3 0 1 1-3-3v2l3.5-2.75L6 -0.5z",
+  Pause: "M2.5 2h2.5v8H2.5zM7 2h2.5v8H7z",
+  Resume: "M3 1.5v9l7.5-4.5z"
+};
+function sign(button, name) {
+  if (button.dataset.sign === name) return;
+  button.dataset.sign = name;
+  button.title = name;
+  button.setAttribute("aria-label", name);
+  button.innerHTML = `<svg viewBox="0 -1 12 13" width="12" height="13" aria-hidden="true" style="display:block;fill:currentColor"><path d="${SIGNS[name]}"/></svg>`;
+}
+var clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 var isShotControlEvent = (event) => event.target instanceof Element && event.target.closest("[data-shot-control]") !== null;
 var ShotControl = class {
   root = document.createElement("div");
@@ -1977,6 +1992,7 @@ var ShotControl = class {
   row = document.createElement("div");
   status = document.createElement("div");
   playing = false;
+  paused = false;
   stripes;
   /** Called when the button is pressed (Stop or Replay, as shown). */
   onButton = () => {
@@ -1992,7 +2008,7 @@ var ShotControl = class {
   constructor() {
     this.root.className = "maplibregl-ctrl maplibregl-ctrl-group";
     this.root.dataset.shotControl = "1";
-    Object.assign(this.root.style, { padding: "6px 8px", font: "12px/1.4 system-ui, sans-serif", width: "230px", background: "rgba(255,255,255,0.92)" });
+    Object.assign(this.root.style, { padding: "6px 8px", font: "12px/1.4 system-ui, sans-serif", width: "200px", background: "rgba(255,255,255,0.92)" });
     const track = this.track;
     Object.assign(track.style, { height: "10px", background: "var(--ui-track, #ddd)", margin: "4px 0", borderRadius: "3px", overflow: "hidden", touchAction: "none" });
     Object.assign(this.bar.style, { height: "100%", width: "0%", background: "#2a6fdb", pointerEvents: "none" });
@@ -2015,13 +2031,13 @@ var ShotControl = class {
       track.addEventListener("pointerup", up);
       track.addEventListener("pointercancel", up);
     });
-    Object.assign(this.pause.style, { width: "auto", height: "auto", padding: "2px 8px", font: "inherit", cursor: "pointer", marginLeft: "6px" });
+    Object.assign(this.pause.style, { width: "auto", height: "auto", padding: "5px 9px", font: "inherit", cursor: "pointer", marginLeft: "6px" });
     this.pause.type = "button";
-    this.pause.textContent = "Pause";
+    sign(this.pause, "Pause");
     this.pause.addEventListener("click", () => {
-      const paused = this.pause.textContent === "Resume";
-      this.pause.textContent = paused ? "Pause" : "Resume";
-      this.onRate(paused ? this.rate : 0);
+      this.paused = !this.paused;
+      sign(this.pause, this.paused ? "Resume" : "Pause");
+      this.onRate(this.paused ? 0 : this.rate);
     });
     Object.assign(this.rates.style, { font: "inherit", marginLeft: "6px" });
     this.rates.title = "Playback rate (negative: backward)";
@@ -2034,10 +2050,11 @@ var ShotControl = class {
     this.rates.value = "1";
     this.rates.addEventListener("change", () => {
       this.rate = Number(this.rates.value);
-      this.pause.textContent = "Pause";
+      this.paused = false;
+      sign(this.pause, "Pause");
       this.onRate(this.rate);
     });
-    Object.assign(this.button.style, { width: "auto", height: "auto", padding: "2px 10px", font: "inherit", cursor: "pointer" });
+    Object.assign(this.button.style, { width: "auto", height: "auto", padding: "5px 11px", font: "inherit", cursor: "pointer" });
     this.button.type = "button";
     this.button.addEventListener("click", () => this.onButton());
     Object.assign(this.lamp.style, { display: "inline-block", width: "9px", height: "9px", borderRadius: "50%", marginRight: "6px", verticalAlign: "baseline" });
@@ -2053,7 +2070,9 @@ var ShotControl = class {
   /** Shows a playback state. */
   show(state) {
     const d = describePlayback(state);
-    this.label.textContent = d.text;
+    const time = state.kind === "playing" || state.kind === "user" || state.kind === "stopped" ? `${clock(state.time)} / ${clock(state.duration)}` : state.kind === "ready" || state.kind === "done" ? clock(state.duration) : void 0;
+    this.label.textContent = time ?? d.text;
+    this.text.title = time === void 0 ? "" : d.text;
     this.lamp.hidden = d.lamp === void 0;
     this.lamp.style.display = d.lamp === void 0 ? "none" : "inline-block";
     const amber = d.lamp === "amber";
@@ -2067,11 +2086,14 @@ var ShotControl = class {
     if (striped) this.stripes = this.bar.animate?.([{ backgroundPosition: "0 0" }, { backgroundPosition: "20px 0" }], { duration: 600, iterations: Infinity });
     this.button.hidden = d.button === void 0;
     this.button.style.display = d.button === void 0 ? "none" : "inline-block";
-    if (d.button) this.button.textContent = d.button;
+    if (d.button) sign(this.button, d.button);
     const wasPlaying = this.playing;
     this.playing = state.kind === "playing";
     this.pause.style.display = this.playing ? "inline-block" : "none";
-    if (this.playing && !wasPlaying) this.pause.textContent = "Pause";
+    if (this.playing && !wasPlaying) {
+      this.paused = false;
+      sign(this.pause, "Pause");
+    }
     this.rates.hidden = state.kind === "loading" || state.kind === "error" || state.kind === "host";
     this.track.style.cursor = this.playing ? "pointer" : "default";
     this.track.title = this.playing ? "Click or drag to move along the tour" : "";
