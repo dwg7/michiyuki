@@ -109,7 +109,40 @@
    "look_at": [
     139.7709,
     35.69725
-   ]
+   ],
+   "structure": {
+    "radius_m": 30,
+    "top_m": 19
+   }
+  },
+  "akihabara-station": {
+   "name": "JR Akihabara station",
+   "footprint": [
+    [
+     139.7727881526798,
+     35.69806860502985
+    ],
+    [
+     139.77345184732022,
+     35.69806860502985
+    ],
+    [
+     139.77345184732022,
+     35.69861139497015
+    ],
+    [
+     139.7727881526798,
+     35.69861139497015
+    ]
+   ],
+   "look_at": [
+    139.77312,
+    35.69834
+   ],
+   "structure": {
+    "radius_m": 30,
+    "top_m": 25
+   }
   }
  },
  "lines": {
@@ -251,6 +284,38 @@
     [
      139.7703,
      35.69544
+    ],
+    [
+     139.77028,
+     35.69536
+    ],
+    [
+     139.77028,
+     35.6953
+    ],
+    [
+     139.77028,
+     35.69525
+    ],
+    [
+     139.77028,
+     35.69521
+    ],
+    [
+     139.77032,
+     35.69511
+    ],
+    [
+     139.77041,
+     35.69489
+    ],
+    [
+     139.77042,
+     35.69487
+    ],
+    [
+     139.77066,
+     35.69428
     ]
    ]
   }
@@ -264,14 +329,14 @@
    "purpose": "High over Suehirocho, looking down the street.",
    "subject": "suehirocho",
    "framing": {
-    "height_m": 420,
-    "pitch_deg": 56
+    "height_m": 190,
+    "pitch_deg": 60
    },
    "motion": {
     "type": "eye",
     "at": [
-     139.772076,
-     35.710446
+     139.772214,
+     35.711166
     ],
     "bearing_deg": 186
    },
@@ -283,16 +348,16 @@
    "purpose": "Dive into the street.",
    "subject": "suehirocho",
    "framing": {
-    "height_m": 60,
-    "pitch_deg": 68
+    "pitch_deg": 80.01
    },
    "motion": {
     "type": "eye",
     "at": [
-     139.771968,
-     35.704646
+     139.7721682,
+     35.7061464
     ],
-    "bearing_deg": 186.2,
+    "alt_m": 59,
+    "bearing_deg": 186.07,
     "speed_mps": 90
    },
    "timing": {
@@ -303,42 +368,46 @@
    "purpose": "Run between the buildings; the radio buildings seen sideways as they pass.",
    "subject": "suehirocho",
    "framing": {
-    "height_m": 60,
-    "pitch_deg": 68
+    "height_m": 56,
+    "pitch_deg": 80
    },
    "motion": {
     "type": "follow",
     "line": "chuodori",
     "speed_mps": 20,
-    "swing_s": 0.8,
+    "swing_s": 1.5,
     "landmarks": [
      {
       "subject": "radio-kaikan",
-      "near_m": 200,
-      "far_m": 450
+      "near_m": 120,
+      "far_m": 280
      },
      {
-      "subject": "radio-depart",
-      "near_m": 200,
-      "far_m": 450
+      "subject": "radio-depart"
+     },
+     {
+      "subject": "akihabara-station"
+     },
+     {
+      "subject": "manseibashi"
      }
     ]
    }
   },
   {
-   "purpose": "Where the run comes to rest, over Manseibashi.",
+   "purpose": "Where the run comes to rest, past Manseibashi.",
    "subject": "manseibashi",
    "framing": {
-    "height_m": 60,
-    "pitch_deg": 68
+    "pitch_deg": 79.85
    },
    "motion": {
     "type": "eye",
     "at": [
-     139.7708,
-     35.69672
+     139.7709281,
+     35.6970815
     ],
-    "bearing_deg": 197.6
+    "alt_m": 59,
+    "bearing_deg": 184.44
    },
    "timing": {
     "duration_s": 0.5
@@ -348,16 +417,16 @@
    "purpose": "Pull up and back: the whole street, the way it came.",
    "subject": "manseibashi",
    "framing": {
-    "height_m": 360,
-    "pitch_deg": 52
+    "height_m": 260,
+    "pitch_deg": 55
    },
    "motion": {
     "type": "eye",
     "at": [
-     139.7712,
-     35.69472
+     139.77131,
+     35.69502
     ],
-    "bearing_deg": 17.6,
+    "bearing_deg": 4.3,
     "speed_mps": 40
    },
    "timing": {
