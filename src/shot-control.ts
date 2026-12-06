@@ -15,7 +15,7 @@ export const isShotControlEvent = (event: { target: unknown }): boolean =>
 export class ShotControl implements IControl {
   private readonly root = document.createElement("div");
   private readonly text = document.createElement("div");
-  /** A lamp before the text: red while the tour waits for its tiles, green while it plays (describePlayback). */
+  /** A lamp before the text: green while the tour plays, amber while the host is busy (describePlayback). */
   private readonly lamp = document.createElement("span");
   private readonly label = document.createElement("span");
   private readonly bar = document.createElement("div");
@@ -26,6 +26,7 @@ export class ShotControl implements IControl {
   private readonly row = document.createElement("div");
   private readonly status = document.createElement("div");
   private playing = false;
+  private stripes: Animation | undefined;
   /** Called when the button is pressed (Stop or Replay, as shown). */
   onButton: () => void = () => {};
   /** Called with the fraction of the tour [0, 1] when the bar is clicked or dragged while playing. */
@@ -101,15 +102,20 @@ export class ShotControl implements IControl {
     this.label.textContent = d.text;
     this.lamp.hidden = d.lamp === undefined;
     this.lamp.style.display = d.lamp === undefined ? "none" : "inline-block"; // the inline display would beat `hidden`
-    // Waiting for tiles is amber, not red (hfu, 2026-11-29: work in progress, please wait; not an error), with moving stripes in the bar
-    // (the keyframes `loading-stripes` are in demo/index.html, beside the tiles' own loading bar).
-    const waiting = d.lamp === "amber";
-    this.lamp.style.background = waiting ? "#f5a524" : "#2fa84f";
-    this.lamp.style.boxShadow = waiting ? "0 0 6px #f5a524" : "none";
-    this.root.title = waiting ? "Waiting for the tour's tiles before playing (E029)" : "";
-    Object.assign(this.bar.style, waiting
-      ? { width: "100%", background: "repeating-linear-gradient(-45deg, #f5a524 0 7px, #f9c04f 7px 14px)", backgroundSize: "20px 100%", animation: "loading-stripes 0.6s linear infinite" }
-      : { width: `${Math.round(Math.min(1, Math.max(0, d.progress)) * 100)}%`, background: "#2a6fdb", animation: "none" });
+    // Busy is amber, not red (hfu, 2026-11-29: work in progress, please wait; not an error), with moving stripes in the bar while the
+    // host gives no progress of its own.
+    const amber = d.lamp === "amber";
+    this.lamp.style.background = amber ? "#f5a524" : "#2fa84f";
+    this.lamp.style.boxShadow = amber ? "0 0 6px #f5a524" : "none";
+    this.root.title = state.kind === "host" ? state.title ?? "" : "";
+    const striped = state.kind === "host" && state.busy === true && state.progress === undefined;
+    this.stripes?.cancel();
+    this.stripes = undefined;
+    Object.assign(this.bar.style, striped
+      ? { width: "100%", background: "repeating-linear-gradient(-45deg, #f5a524 0 7px, #f9c04f 7px 14px)", backgroundSize: "20px 100%" }
+      : { width: `${Math.round(Math.min(1, Math.max(0, d.progress)) * 100)}%`, background: amber ? "#f5a524" : "#2a6fdb" });
+    // Animated here, so the control needs no keyframes from the page.
+    if (striped) this.stripes = this.bar.animate?.([{ backgroundPosition: "0 0" }, { backgroundPosition: "20px 0" }], { duration: 600, iterations: Infinity });
     this.button.hidden = d.button === undefined;
     this.button.style.display = d.button === undefined ? "none" : "inline-block";
     if (d.button) this.button.textContent = d.button;
@@ -118,7 +124,7 @@ export class ShotControl implements IControl {
     // MapLibre's control CSS shows every button (display: block), so `hidden` alone does not hide them.
     this.pause.style.display = this.playing ? "inline-block" : "none";
     if (this.playing && !wasPlaying) this.pause.textContent = "Pause";
-    this.rates.hidden = state.kind === "loading" || state.kind === "error";
+    this.rates.hidden = state.kind === "loading" || state.kind === "error" || state.kind === "host";
     this.track.style.cursor = this.playing ? "pointer" : "default";
     this.track.title = this.playing ? "Click or drag to move along the tour" : "";
   }

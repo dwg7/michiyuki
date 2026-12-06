@@ -736,16 +736,8 @@ function describePlayback(state) {
   switch (state.kind) {
     case "loading":
       return { text: "Shots: loading…", progress: 0 };
-    case "buffering": {
-      const known = Number.isFinite(state.wait) && state.elapsed >= 4;
-      const left = !known ? "measuring the line" : state.wait > 60 ? "more than a minute" : `about ${Math.max(1, Math.ceil(state.wait))} s more`;
-      return {
-        text: `Loading tiles before the tour · ${seconds(state.elapsed)} s, ${left}`,
-        button: "Stop",
-        lamp: "amber",
-        progress: known ? state.elapsed / (state.elapsed + Math.max(0, state.wait)) : 0
-      };
-    }
+    case "host":
+      return { text: state.text, progress: state.progress ?? 0, ...state.button ? { button: state.button } : {}, ...state.lamp ?? (state.busy ? "amber" : void 0) ? { lamp: state.lamp ?? "amber" } : {} };
     case "ready":
       return { text: `Camera tour: ${state.count} shots, ${span(state.duration)}`, button: "Play tour", progress: 0 };
     case "error":
@@ -1974,7 +1966,7 @@ var isShotControlEvent = (event) => event.target instanceof Element && event.tar
 var ShotControl = class {
   root = document.createElement("div");
   text = document.createElement("div");
-  /** A lamp before the text: red while the tour waits for its tiles, green while it plays (describePlayback). */
+  /** A lamp before the text: green while the tour plays, amber while the host is busy (describePlayback). */
   lamp = document.createElement("span");
   label = document.createElement("span");
   bar = document.createElement("div");
@@ -1985,6 +1977,7 @@ var ShotControl = class {
   row = document.createElement("div");
   status = document.createElement("div");
   playing = false;
+  stripes;
   /** Called when the button is pressed (Stop or Replay, as shown). */
   onButton = () => {
   };
@@ -2063,11 +2056,15 @@ var ShotControl = class {
     this.label.textContent = d.text;
     this.lamp.hidden = d.lamp === void 0;
     this.lamp.style.display = d.lamp === void 0 ? "none" : "inline-block";
-    const waiting = d.lamp === "amber";
-    this.lamp.style.background = waiting ? "#f5a524" : "#2fa84f";
-    this.lamp.style.boxShadow = waiting ? "0 0 6px #f5a524" : "none";
-    this.root.title = waiting ? "Waiting for the tour's tiles before playing (E029)" : "";
-    Object.assign(this.bar.style, waiting ? { width: "100%", background: "repeating-linear-gradient(-45deg, #f5a524 0 7px, #f9c04f 7px 14px)", backgroundSize: "20px 100%", animation: "loading-stripes 0.6s linear infinite" } : { width: `${Math.round(Math.min(1, Math.max(0, d.progress)) * 100)}%`, background: "#2a6fdb", animation: "none" });
+    const amber = d.lamp === "amber";
+    this.lamp.style.background = amber ? "#f5a524" : "#2fa84f";
+    this.lamp.style.boxShadow = amber ? "0 0 6px #f5a524" : "none";
+    this.root.title = state.kind === "host" ? state.title ?? "" : "";
+    const striped = state.kind === "host" && state.busy === true && state.progress === void 0;
+    this.stripes?.cancel();
+    this.stripes = void 0;
+    Object.assign(this.bar.style, striped ? { width: "100%", background: "repeating-linear-gradient(-45deg, #f5a524 0 7px, #f9c04f 7px 14px)", backgroundSize: "20px 100%" } : { width: `${Math.round(Math.min(1, Math.max(0, d.progress)) * 100)}%`, background: amber ? "#f5a524" : "#2a6fdb" });
+    if (striped) this.stripes = this.bar.animate?.([{ backgroundPosition: "0 0" }, { backgroundPosition: "20px 0" }], { duration: 600, iterations: Infinity });
     this.button.hidden = d.button === void 0;
     this.button.style.display = d.button === void 0 ? "none" : "inline-block";
     if (d.button) this.button.textContent = d.button;
@@ -2075,7 +2072,7 @@ var ShotControl = class {
     this.playing = state.kind === "playing";
     this.pause.style.display = this.playing ? "inline-block" : "none";
     if (this.playing && !wasPlaying) this.pause.textContent = "Pause";
-    this.rates.hidden = state.kind === "loading" || state.kind === "error";
+    this.rates.hidden = state.kind === "loading" || state.kind === "error" || state.kind === "host";
     this.track.style.cursor = this.playing ? "pointer" : "default";
     this.track.title = this.playing ? "Click or drag to move along the tour" : "";
   }

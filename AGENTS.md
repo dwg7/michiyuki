@@ -11,7 +11,8 @@ npm run check:dist
 npm run example      # http://127.0.0.1:8021/examples/
 ```
 
-- `src/` imports nothing outside itself; MapLibre only by type. Tests import `src/index.js` only (test/boundary.test.ts).
+- `src/` imports nothing outside itself; MapLibre only by type. Tests import the two entries, `src/index.js` and `src/maplibre.js`
+  (test/boundary.test.ts). `cli/` is plain Node over `dist/`.
 - A camera is a function of time. Safety is checked before playing, not repaired during it.
 - A change of a plan or shot field changes the type, the schema and CHANGELOG.md together (test/schema.test.ts).
 - A release is a tag with `dist/` built from the tagged sources.

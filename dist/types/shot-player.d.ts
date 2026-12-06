@@ -344,11 +344,19 @@ export declare const PLAYBACK_RATES: readonly number[];
 export type PlaybackState = {
     kind: "loading";
 }
-/** E029: fetching the tour's tiles before playing; `elapsed` seconds so far, `wait` the estimated seconds still to wait (Infinity: no rate yet). */
+/**
+ * A state of the host's own, before or between plays (Dorayaki: waiting for the tour's tiles, E029): its status line, and what the
+ * control shows with it. `busy`: work in progress, the camera is not moving yet (an amber lamp, moving stripes while `progress` is
+ * not given). `title` explains it on hover.
+ */
  | {
-    kind: "buffering";
-    elapsed: number;
-    wait: number;
+    kind: "host";
+    text: string;
+    button?: "Stop";
+    progress?: number;
+    lamp?: "amber" | "green";
+    busy?: boolean;
+    title?: string;
 } | {
     kind: "ready";
     count: number;
@@ -374,10 +382,7 @@ export type PlaybackState = {
 };
 /** The length of a script in seconds (the sum of its shots). */
 export declare const scriptDuration: (script: ShotScript) => number;
-/**
- * The status line, the button's label (none while loading or after an error), the progress in [0, 1], and a lamp: red while the tour
- * waits for its tiles before playing (the camera does not move yet), green while it plays.
- */
+/** The status line, the button's label (none while loading or after an error), the progress in [0, 1], and a lamp: green while playing. */
 export declare function describePlayback(state: PlaybackState): {
     text: string;
     button?: "Play tour" | "Stop" | "Replay";

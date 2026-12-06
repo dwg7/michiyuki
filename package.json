@@ -1,6 +1,6 @@
 {
   "name": "michiyuki",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "A camera over a map: tours from a plan in screen terms or a shot script, as a function of time, checked before they play.",
   "license": "CC0-1.0",
@@ -8,10 +8,12 @@
   "type": "module",
   "exports": {
     ".": { "types": "./dist/types/index.d.ts", "default": "./dist/michiyuki.js" },
+    "./maplibre": { "types": "./dist/types/maplibre.d.ts", "default": "./dist/maplibre.js" },
     "./schema/*": "./schema/*",
     "./package.json": "./package.json"
   },
-  "files": ["dist", "schema", "src"],
+  "files": ["cli", "dist", "schema", "src"],
+  "bin": { "michiyuki": "cli/michiyuki.mjs" },
   "engines": { "node": ">=22" },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

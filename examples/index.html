@@ -14,50 +14,32 @@
 <body>
 <div id="map"></div>
 <select id="pick" aria-label="Tour">
-  <option value="muroran-framed">Muroran: along the coast, framed at each place</option>
-  <option value="muroran-scenic">Muroran: along the coast, one framing</option>
-  <option value="muroran-cityhall">Muroran City Hall: roof and plaza (eyes)</option>
+  <option value="shots/muroran-framed">Muroran: along the coast, framed at each place</option>
+  <option value="shots/muroran-scenic">Muroran: along the coast, one framing</option>
+  <option value="shots/muroran-cityhall">Muroran City Hall: roof and plaza (eyes)</option>
+  <option value="plans/muroran-framed">Plan compiled here: along the coast (to try things out)</option>
 </select>
+<p id="note" hidden style="position:absolute;bottom:24px;left:10px;right:10px;margin:0;padding:6px 8px;background:#fff6d6;font:12px system-ui"></p>
 <script type="module">
   // The shots were compiled in dwg7/dorayaki with its elevation model; here they play over a flat basemap.
-  import { Map as MapLibreMap, NavigationControl } from "maplibre-gl";
-  import { isShotControlEvent, parseShotScript, playShots, ShotControl } from "../dist/michiyuki.js";
+  import { Map, NavigationControl } from "maplibre-gl";
+  import { attachTour } from "../dist/maplibre.js";
 
   const style = new URLSearchParams(location.search).get("basemap") ?? "https://stars.optgeo.org/style/bvmap-nightsky";
-  const map = new MapLibreMap({ container: "map", style, center: [140.9737, 42.3152], zoom: 13, pitch: 52, maxPitch: 85 });
+  const map = new Map({ container: "map", style, center: [140.9737, 42.3152], zoom: 13, pitch: 52, maxPitch: 85 });
   map.addControl(new NavigationControl({ visualizePitch: true }));
-  const control = new ShotControl();
-  map.addControl(control, "top-right");
-  const pick = document.getElementById("pick");
-  let tour = null, script = null;
+  const pick = document.getElementById("pick"), note = document.getElementById("note");
+  let tour = null;
 
-  function play() {
-    tour?.();
-    let index = 0;
-    tour = playShots(map, script, {
-      rate: control.rate,
-      ignoreInput: isShotControlEvent,
-      onShot: (i) => { index = i; },
-      onFrame: (time, duration) => control.show({ kind: "playing", index, count: script.shots.length, type: script.shots[index].type, time, duration, rate: control.rate }),
-      onEnd: (reason) => {
-        const handle = tour;
-        tour = null;
-        control.show(reason === "done" ? { kind: "done", duration: handle.duration } : { kind: reason, time: handle.time(), duration: handle.duration });
-      },
-    });
-  }
   async function load() {
-    tour?.();
-    control.show({ kind: "loading" });
-    script = parseShotScript(await (await fetch(`./shots/${pick.value}.json`)).json());
-    control.show({ kind: "ready", count: script.shots.length, duration: script.shots.reduce((sum, shot) => sum + shot.duration_s, 0) });
+    tour?.remove();
+    tour = await attachTour(map, { url: `./${pick.value}.json` });
+    note.textContent = tour.warnings.join(" / ");
+    note.hidden = tour.warnings.length === 0;
   }
-  control.onButton = () => (tour ? tour() : script && play());
-  control.onSeek = (fraction) => tour?.seek(fraction * tour.duration);
-  control.onRate = (rate) => tour?.setRate(rate);
-  pick.addEventListener("change", () => load().then(play));
-  window.michiyuki = { map, play, tour: () => tour };
-  map.once("load", () => load());
+  pick.addEventListener("change", () => load().then(() => tour.play()));
+  window.michiyuki = { map, play: () => tour.play(), tour: () => tour };
+  load();
 </script>
 </body>
 </html>

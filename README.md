@@ -7,13 +7,41 @@ compiles into a shot script; a shot script is a camera as a function of time, wh
 
 Version 0.x: an experiment, not a standard. Names and files may change; changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
-## Use
+## Use on a MapLibre map
 
-No npm publication yet. Depend on a tag:
+No npm publication yet. Depend on a tag (the lines below are on `main`; they come with the next tag):
 
 ```sh
-npm install github:dwg7/michiyuki#v0.1.0
+npm install github:dwg7/michiyuki
 ```
+
+```js
+import { attachTour } from "michiyuki/maplibre";
+
+const tour = await attachTour(map, { url: "./shots/muroran.json" });
+tour.play();
+```
+
+`attachTour` adds a control (play, stop, seek, pause, rate), takes the viewport from the map and the ground from its terrain.
+`tour.warnings` says what the page should know before trusting the camera.
+
+**Compile ahead of time.** This is the recommended path: the heights come from an elevation model, and what was checked travels with
+the script (`_check`).
+
+```sh
+npx michiyuki compile plan.json -o shots.json --dem "https://example.com/{z}/{x}/{y}.png" --dem-zoom 14
+```
+
+The elevation tiles are Terrarium PNG (WebP is not read yet). Without `--dem` the heights are not set and the output says what was not
+checked. A plan's standing subjects need `structure.top_m` here.
+
+A director plan can also be given to `attachTour`, to try things out. A page's terrain holds only what the current view loaded, and
+MapLibre answers 0 where it has not, so the heights that could not be vouched for are counted in `tour.terrain` and reported in
+`tour.warnings`; `tour.recompile()` compiles again once the map is idle.
+
+MapLibre GL JS 6.16 or later is typed and tested. Older versions are neither supported nor tested.
+
+## Use the core
 
 ```js
 import { compileTour, playShots } from "michiyuki";
@@ -26,15 +54,16 @@ playShots(map, tour.script, { groundAt: ground });
 ```
 
 Everything about the world (`ground`, `isSea`, `top`, `hasData`) is an optional function. A check that cannot be made is reported as not
-made, never as passed. A page can also take the one module, `dist/michiyuki.js`, which imports nothing at run time (MapLibre appears
-only in its types).
+made, never as passed. The core imports nothing at run time (MapLibre appears only in its types); a page can take `dist/michiyuki.js`
+alone, or `dist/maplibre.js` beside it.
 
 | Path | What |
 | --- | --- |
 | `src/` | the camera; `index.ts` is the entry point |
 | `schema/` | JSON Schemas (draft 2020-12) of the shot script and the director plan |
-| `dist/` | one ES module and its types, committed at each tag |
-| `examples/` | a page that plays three tours of Muroran over a public basemap |
+| `dist/` | two ES modules (the core, the MapLibre adapter) and their types, committed at each tag |
+| `cli/` | `michiyuki compile` |
+| `examples/` | a page that plays tours of Muroran over a public basemap, with the adapter |
 | `documents/camera-api.md` | where the API comes from |
 
 ## Develop
@@ -75,10 +104,12 @@ carry heights from the elevation model used in Dorayaki; the example plays them 
 ## Known weaknesses
 
 - A planned track's first and last seconds show acceleration peaks (14 to 21 m/s² against 2.5 planned).
-- Terrain not yet loaded counts as 0 m when a plan is compiled in a page.
+- Terrain not yet loaded counts as 0 m when a plan is compiled in a page (the adapter reports it).
+- A follow slows for the bends of its own path, not for how fast its gaze turns: close corners and U-turns exceed the 15 degrees
+  per second limit (`check().turning` lists them).
 - An eye's way is not checked against buildings.
 - Comfort limits are spread over the code.
-- There are no command-line tools here yet: Dorayaki's read its own elevation model and tiles.
+- The command line only compiles: it reads no WebP elevation tiles and no data tiles (the linter and flight log are Dorayaki's).
 
 ## 日本語
 

@@ -14,7 +14,7 @@ export declare const isShotControlEvent: (event: {
 export declare class ShotControl implements IControl {
     private readonly root;
     private readonly text;
-    /** A lamp before the text: red while the tour waits for its tiles, green while it plays (describePlayback). */
+    /** A lamp before the text: green while the tour plays, amber while the host is busy (describePlayback). */
     private readonly lamp;
     private readonly label;
     private readonly bar;
@@ -25,6 +25,7 @@ export declare class ShotControl implements IControl {
     private readonly row;
     private readonly status;
     private playing;
+    private stripes;
     /** Called when the button is pressed (Stop or Replay, as shown). */
     onButton: () => void;
     /** Called with the fraction of the tour [0, 1] when the bar is clicked or dragged while playing. */
