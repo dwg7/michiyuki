@@ -1,0 +1,26 @@
+# A tag v<version> publishes that version to npm, with provenance, by trusted publishing (OpenID Connect): no npm token is stored.
+# The first publish is manual (documents/release.md), which creates the package and binds this workflow to it.
+name: publish
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm install --global npm@^11.5.1
+      - run: |
+          test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}" || { echo "the tag ${GITHUB_REF_NAME} is not package.json's version"; exit 1; }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run check:dist
+      - run: npm publish --provenance --access public

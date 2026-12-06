@@ -13,6 +13,7 @@ For MapLibre GL JS users (issue #1).
 - **Breaking:** `PlaybackState` no longer has `buffering`. A host gives its own state:
   `{ kind: "host", text, button?, progress?, lamp?, busy?, title? }`. `ShotControl` animates its stripes itself.
 - The example page uses the adapter.
+- Prepared, not used: the package is named `@dwg7/michiyuki` (still `private`), `ci.yml`, `publish.yml` (trusted publishing on a tag) and `documents/release.md`. The npm organization `dwg7` does not exist yet.
 - `ShotControl` shows signs (play, stop, again, pause) instead of words, and only the time while a tour is in play.
 - `examples/path.html`: a tour's camera track and look-at track on a flat map, with a time slider; it opens a script or a plan file.
 
