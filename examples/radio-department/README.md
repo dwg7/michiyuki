@@ -48,10 +48,12 @@ start, 17.8 along the run, 17.4 at the end; the dive's last seconds are closer (
   the camera flies along the road center line at 56 m, below some of the tops standing beside it (36 to 102 m measured in the splats along
   it); only the road's width keeps it from the walls. `follow` smooths its line over 200 m and cuts a corner by about 50 m, so the line keeps
   to the straight stretch (to the Sudacho bend, where it ends).
-- Tile loading (Dorayaki's viewer, headless, the pmtiles from z.yuiseki.net): 81 tiles (103 MB) planned, the wait before playing hit its 30 s
-  cap, and in this one viewing the origin answered slowly (31 tiles still waiting, the oldest for 24 s, at the 24 s mark): `cAny` 0.2 to 0.5
-  through the run, 1 from the 64 s mark. A level gaze wants far ground, so many more tiles than the view looking down did (72 tiles, `cAny` 1
-  in the 77 s version). Measured on a slow day of a host that is not ours; not repeated.
+- Tile loading, two measurements. From the host of the data (z.yuiseki.net, one viewing): 81 tiles (103 MB) planned, the wait before
+  playing hit its 30 s cap, 31 tiles still waiting at the 24 s mark (the oldest for 24 s), `cAny` 0.2 to 0.5 through the run. With
+  the archive downloaded once (102 MB, 39 s from the host: 2.6 MB/s) and served locally at 2.6 MB/s: 80 tiles planned (44 MB by the size guess),
+  12.5 s waited before playing, `cAny` under 0.99 for 0.3 s in all (0.999 mean), 55 tiles (35 MB) fetched; with `?live=1&cover=10`, 14.2 s waited
+  and no hole at all. So the tour needs about 35 MB over a link that gives 2.6 MB/s, and the host answered worse than its own download speed in
+  the first viewing (many small requests, or a slow hour); not repeated against it.
 
 ## What it showed about michiyuki
 
