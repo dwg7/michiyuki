@@ -237,6 +237,38 @@
         "^_": {}
       }
     },
+    "landmark": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "description": "a key of subjects"
+        },
+        "near_m": {
+          "type": "number",
+          "minimum": 0,
+          "description": "looks straight at it within this (default 300)"
+        },
+        "far_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "begins to turn within this (default 700); larger than near_m"
+        },
+        "height_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "of a standing subject's height (default 0.5)"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "subject"
+      ],
+      "patternProperties": {
+        "^_": {}
+      }
+    },
     "framingAt": {
       "type": "object",
       "properties": {
@@ -382,6 +414,13 @@
           "items": {
             "$ref": "#/$defs/framingAt"
           }
+        },
+        "landmarks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/landmark"
+          },
+          "description": "subjects the gaze turns to on the way"
         }
       },
       "additionalProperties": false,

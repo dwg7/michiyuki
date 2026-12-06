@@ -39,6 +39,14 @@ export type PlanFrom = "sea" | { bearing_deg: number };
  */
 export type FillBy = "frame" | "width";
 
+/**
+ * A subject a follow looks at on the way (hfu, 2026-12-06: along a road, a famous building seen sideways): as the camera comes within
+ * `far_m` of it the gaze turns toward it, and looks straight at it within `near_m` (default 700 and 300, as the player's points of
+ * interest), then comes back to the line. The point looked at is the subject's look-at point at `height_share` of its height (0: its
+ * foot, 1: its top; default 0.5) when it stands (`structure`), else on the ground.
+ */
+export interface PlanLandmark { subject: string; near_m?: number; far_m?: number; height_share?: number }
+
 export interface PlanSubject {
   name: string;
   /** The subject's outline on the ground, [lng, lat] (an open ring: the last point is joined to the first). */
@@ -85,7 +93,7 @@ export type PlanMotion =
    * E057 (proposed): along `line`, from a cut to a cut, at the framing's `height_m` and `pitch_deg`: the gaze runs the whole line, the
    * camera behind it on the same line. `speed_mps`: a ceiling on the speed (else the ground-flow limit alone).
    */
-  | { type: "follow"; line: string; speed_mps?: number; framing_at?: PlanFramingAt[] }
+  | { type: "follow"; line: string; speed_mps?: number; framing_at?: PlanFramingAt[]; landmarks?: PlanLandmark[] }
   /**
    * E059 (proposed): the camera standing at `at`, looking toward `bearing_deg` at the framing's `pitch_deg`, `height_m` above the ground
    * there (the framing's) or at `alt_m` above sea level (a roof, which the ground does not hold). After another `eye` beat the camera
@@ -677,9 +685,21 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
       const bend = f.camera.map((c, n) => (n < k50 || n + k50 >= f.camera.length ? 0 : Math.abs(f.camera[n - k50]! - 2 * c + f.camera[n + k50]!) / (k50 * step) ** 2));
       const upDown = pace2(FOLLOW_VERTICAL_ACCEL);
       const speeds = f.clearance.map((c, n) => Math.max(5, Math.round(Math.min(cap, flowLimit * c, bend[n]! > 0 ? Math.sqrt(upDown / bend[n]!) : Infinity))));
+      // The landmarks the gaze turns to on the way (E057 follow; the player's points of interest).
+      const pois: Array<[number, number, number, number, number]> = [];
+      for (const lm of m.landmarks ?? []) {
+        const s = plan.subjects[lm.subject];
+        if (!s) { err("subject", i, `landmarks: unknown subject "${lm.subject}"`); return; }
+        const near = lm.near_m ?? 300, far = lm.far_m ?? 700;
+        if (!(far > near && near >= 0)) { err("motion", i, `landmarks: far_m must be larger than near_m (${lm.subject})`); return; }
+        const where = lookOf(s), foot = ctx.ground(where.lng, where.lat) ?? 0;
+        let alt = foot;
+        if (s.structure) { const st = standing(lm.subject, i); if (!st) return; alt = st.foot + (lm.height_share ?? 0.5) * (st.top - st.foot); }
+        pois.push([where.lng, where.lat, +alt.toFixed(1), near, far]);
+      }
       shots.push({
         type: "track", subject: beat.subject, intent: beat.purpose, path: f.at.map((p, k): [number, number, number] => [p[0], p[1], +(f.camera[k]! - first.h).toFixed(3)]),
-        speeds_mps: speeds, offset_m: 0, alt_m: Math.round(first.h * 10) / 10, lead_m: Math.round(lead),
+        speeds_mps: speeds, offset_m: 0, alt_m: Math.round(first.h * 10) / 10, lead_m: Math.round(lead), ...(pois.length ? { pois } : {}),
         ...(varies ? { leads_m: f.leads.map((v) => +v.toFixed(2)), drops_m: f.drops.map((v) => +v.toFixed(2)) } : { level_gaze: true }),
         motion: { cruise_mps: Math.max(...speeds), lateral_accel_mps2: pace2(3), accel_mps2: pace2(2.5), heading_dps: round1(10 * pace), round_m: 0, time_scale: 1 },
       } as unknown as Shot);

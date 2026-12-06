@@ -10,6 +10,8 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { ShotControl, type GroundAt, type PlayOptions, type ShotScript, type Tour, type TourHandle, type World } from "./index.js";
 import { type RailOptions } from "./track-layer.js";
+export { TrackLayer, railsOf, type RailOptions, type Rails } from "./track-layer.js";
+export { watchTiles } from "./tile-watch.js";
 export interface AttachOptions {
     /** Where to fetch the tour from (JSON: a shot script or a director plan). Exactly one of `url` and `tour`. */
     url?: string;

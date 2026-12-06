@@ -1,5 +1,15 @@
 # Changes
 
+## 0.2.1 (unreleased)
+
+For the radio department tour (Akihabara).
+
+- A `follow` can look at landmarks on the way: `motion.landmarks: [{ subject, near_m?, far_m?, height_share? }]`. As the camera comes
+  within `far_m` of a subject the gaze turns to it, looks straight at it within `near_m`, and comes back to the line (the shot's `pois`).
+  Keep the speed low enough for the eye to follow the swing (a follow at 100 m/s turns its gaze by about 11 degrees only).
+- `michiyuki/maplibre` also exports `TrackLayer`, `railsOf` and `watchTiles`, so a page that wires its own control can draw the rails
+  and count tiles.
+
 ## 0.2.0 (unreleased)
 
 For MapLibre GL JS users (issue #1).

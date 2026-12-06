@@ -359,5 +359,8 @@ async function attachTour(map, options) {
   };
 }
 export {
-  attachTour
+  TrackLayer,
+  attachTour,
+  railsOf,
+  watchTiles
 };
