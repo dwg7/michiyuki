@@ -1,0 +1,363 @@
+// src/maplibre.ts
+import {
+  cameraOfMapView,
+  compileTour,
+  groundOf,
+  isShotControlEvent,
+  parseShotScript,
+  playShots,
+  ShotControl,
+  timelineOnMap,
+  tourTrack
+} from "./michiyuki.js";
+
+// src/tile-watch.ts
+function watchTiles(map, report) {
+  const pending = /* @__PURE__ */ new Set();
+  let failed = 0, said = "";
+  const say = () => {
+    for (const tile of pending) {
+      if (tile.state === "errored") {
+        pending.delete(tile);
+        failed++;
+      } else if (tile.state === "loaded" || tile.state === "unloaded") pending.delete(tile);
+    }
+    const key = `${pending.size} ${failed}`;
+    if (key !== said) {
+      said = key;
+      report({ waiting: pending.size, failed });
+    }
+  };
+  const handlers = {
+    dataloading: (e) => {
+      if (e.tile) {
+        pending.add(e.tile);
+        say();
+      }
+    },
+    data: (e) => {
+      if (e.tile) {
+        pending.delete(e.tile);
+        say();
+      }
+    },
+    dataabort: (e) => {
+      if (e.tile) {
+        pending.delete(e.tile);
+        say();
+      }
+    },
+    error: (e) => {
+      if (e.tile) {
+        pending.delete(e.tile);
+        failed++;
+        say();
+      }
+    },
+    render: () => {
+      if (pending.size > 0) say();
+    },
+    idle: () => say()
+  };
+  const events = map;
+  for (const [type, listener] of Object.entries(handlers)) events.on(type, listener);
+  say();
+  return () => {
+    for (const [type, listener] of Object.entries(handlers)) events.off(type, listener);
+  };
+}
+
+// src/track-layer.ts
+import { EARTH_CIRCUMFERENCE_METRES, mercator } from "./michiyuki.js";
+function railsOf(track, options = {}) {
+  const drop = options.drop ?? 0.5;
+  const first = track[0];
+  const origin = first ? mercator(first.lng, first.lat) : [0, 0];
+  const out = [];
+  const points = track.map((p) => {
+    const [x, y] = mercator(p.lng, p.lat);
+    const above = Math.max(1, p.up - p.look.up);
+    return { x: x - origin[0], y: y - origin[1], z: p.up - above * drop, t: p.t, unit: 1 / (EARTH_CIRCUMFERENCE_METRES * Math.cos(p.lat * Math.PI / 180)), gauge: Math.min(60, Math.max(0.6, above * 0.035)) };
+  });
+  const quad = (a, b, nx, ny, side, width) => {
+    const at = (p, offset) => [p.x + nx * offset * p.gauge * p.unit, p.y + ny * offset * p.gauge * p.unit, p.z * p.unit, p.t];
+    const l = side - width / 2, r = side + width / 2;
+    out.push(...at(a, l), ...at(a, r), ...at(b, l), ...at(b, l), ...at(a, r), ...at(b, r));
+  };
+  let last, sinceTie = 0;
+  for (const p of points) {
+    if (!last) {
+      last = p;
+      continue;
+    }
+    const dx = p.x - last.x, dy = p.y - last.y, flat = Math.hypot(dx, dy), metres = flat / p.unit;
+    if (metres < p.gauge * 0.25 && Math.abs(p.z - last.z) < p.gauge * 0.25) continue;
+    const cut = metres / Math.max(1e-3, p.t - last.t) > 2e3 && metres > 20 * p.gauge;
+    if (!cut && flat > 0) {
+      const nx = -dy / flat, ny = dx / flat;
+      quad(last, p, nx, ny, -0.5, 0.08);
+      quad(last, p, nx, ny, 0.5, 0.08);
+      sinceTie += metres;
+      if (sinceTie >= p.gauge * 2) {
+        sinceTie = 0;
+        const ahead = p.gauge * 0.18 * p.unit / flat;
+        const q = { ...p, x: p.x + dx * ahead, y: p.y + dy * ahead };
+        quad(p, q, nx, ny, 0, 1.4);
+      }
+    }
+    last = p;
+  }
+  return { vertices: new Float32Array(out), origin };
+}
+var VERTEX = `#version 300 es
+uniform mat4 matrix; in vec4 vertex; out float second;
+void main() { second = vertex.w; gl_Position = matrix * vec4(vertex.xyz, 1.0); }`;
+var FRAGMENT = `#version 300 es
+precision mediump float; uniform float now; in float second; out vec4 color;
+void main() { color = second >= now ? vec4(1.0, 0.55, 0.12, 0.7) : vec4(0.6, 0.58, 0.55, 0.4); }`;
+var TrackLayer = class {
+  constructor(id = "michiyuki-track") {
+    this.id = id;
+  }
+  id;
+  type = "custom";
+  renderingMode = "3d";
+  rails = { vertices: new Float32Array(0), origin: [0, 0] };
+  now = 0;
+  dirty = true;
+  gl;
+  program;
+  buffer;
+  array;
+  repaint = () => {
+  };
+  setTrack(track, options) {
+    this.rails = railsOf(track, options);
+    this.dirty = true;
+    this.repaint();
+  }
+  /** The tour second the camera is at: what comes before it is drawn as traveled. */
+  setTime(t) {
+    this.now = t;
+    this.repaint();
+  }
+  onAdd(map, context) {
+    const gl = context;
+    this.gl = gl;
+    this.repaint = () => map.triggerRepaint();
+    const program = gl.createProgram();
+    for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`track layer: ${gl.getProgramInfoLog(program)}`);
+    this.program = program;
+    this.buffer = gl.createBuffer();
+    this.array = gl.createVertexArray();
+    gl.bindVertexArray(this.array);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+    const at = gl.getAttribLocation(program, "vertex");
+    gl.enableVertexAttribArray(at);
+    gl.vertexAttribPointer(at, 4, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
+    this.dirty = true;
+  }
+  onRemove() {
+    const gl = this.gl;
+    if (!gl) return;
+    gl.deleteProgram(this.program);
+    gl.deleteBuffer(this.buffer);
+    gl.deleteVertexArray(this.array);
+    this.gl = void 0;
+    this.repaint = () => {
+    };
+  }
+  render(context, input) {
+    const gl = context;
+    const { vertices, origin } = this.rails;
+    if (!this.program || vertices.length === 0) return;
+    const m = input.defaultProjectionData.mainMatrix;
+    const matrix = Float32Array.from({ length: 16 }, (_, i) => i < 12 ? m[i] : m[i - 12] * origin[0] + m[i - 8] * origin[1] + m[i]);
+    gl.useProgram(this.program);
+    gl.bindVertexArray(this.array);
+    if (this.dirty) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+      this.dirty = false;
+    }
+    gl.uniformMatrix4fv(gl.getUniformLocation(this.program, "matrix"), false, matrix);
+    gl.uniform1f(gl.getUniformLocation(this.program, "now"), this.now);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 4);
+    gl.bindVertexArray(null);
+  }
+};
+
+// src/maplibre.ts
+var idle = (map) => map.loaded() ? Promise.resolve() : new Promise((resolve) => {
+  map.once("idle", () => resolve());
+});
+function countedGround(map, report) {
+  const ground = groundOf(map);
+  const bounds = map.getBounds(), ready = map.areTilesLoaded();
+  return (lng, lat) => {
+    const h = ground(lng, lat);
+    report.samples++;
+    if (h === null || h === 0 || !ready || !bounds.contains([lng, lat])) report.unverified++;
+    return h;
+  };
+}
+async function attachTour(map, options) {
+  if (options.url === void 0 === (options.tour === void 0)) throw new Error("attachTour: give one of url and tour");
+  const control = options.control === false ? null : new ShotControl();
+  if (control) {
+    map.addControl(control, options.control || "top-right");
+    control.show({ kind: "loading" });
+  }
+  let input;
+  let script, compiled = null, terrain = null;
+  let warnings = [];
+  let handle = null;
+  const build = async () => {
+    await idle(map);
+    warnings = [];
+    compiled = null;
+    terrain = null;
+    if (typeof input === "object" && input !== null && "beats" in input) {
+      const canvas = map.getCanvas();
+      const hasTerrain = !!map.getTerrain();
+      let ground = options.groundAt;
+      if (!ground && hasTerrain) ground = countedGround(map, terrain = { samples: 0, unverified: 0 });
+      const c = map.getCenter();
+      compiled = compileTour(input, {
+        viewport: { width: canvas.clientWidth, height: canvas.clientHeight },
+        world: { ...options.world, ground: ground ? (lng, lat) => ground(lng, lat) ?? null : () => 0 },
+        start: cameraOfMapView({ lng: c.lng, lat: c.lat, zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }, canvas.clientHeight)
+      });
+      script = compiled.script;
+      warnings.push(...compiled.diagnostics.map((d) => `${d.layer}${d.beat === null ? "" : `, beat ${d.beat + 1}`}: ${d.message}`));
+      if (terrain && terrain.unverified > 0) warnings.push(`terrain was not ready when the plan was compiled: ${terrain.unverified} of ${terrain.samples} ground heights are unverified (recompile() after it has loaded, or compile ahead of time)`);
+    } else {
+      const parsed = parseShotScript(input);
+      script = parsed;
+      warnings.push(...parsed.warnings);
+    }
+  };
+  const layer = new TrackLayer();
+  let pathShown = options.path !== void 0 && options.path !== false;
+  const lay = () => {
+    const { timeline, restore } = timelineOnMap(map, script, options.groundAt);
+    restore();
+    layer.setTrack(tourTrack(timeline), typeof options.path === "object" ? options.path : void 0);
+  };
+  const showPath = (shown) => {
+    pathShown = shown;
+    if (shown) {
+      if (!handle) {
+        lay();
+        layer.setTime(0);
+      }
+      if (!map.getLayer(layer.id)) map.addLayer(layer);
+    } else if (map.getLayer(layer.id)) map.removeLayer(layer.id);
+    control?.setPath(shown);
+  };
+  const unwatch = control && options.tiles !== false ? watchTiles(map, (status) => control.tiles(status)) : () => {
+  };
+  const length = () => script.shots.reduce((sum, shot) => sum + shot.duration_s, 0);
+  const ready = () => control?.show({ kind: "ready", count: script.shots.length, duration: length() });
+  const stop = () => {
+    handle?.();
+  };
+  const play = () => {
+    stop();
+    if (pathShown) lay();
+    let index = 0;
+    const extra = options.play ?? {};
+    const ground = options.groundAt;
+    const started = playShots(map, script, {
+      ...extra,
+      ...ground ? { groundAt: ground } : {},
+      rate: extra.rate ?? control?.rate ?? 1,
+      ignoreInput: (event) => isShotControlEvent(event) || (extra.ignoreInput?.(event) ?? false),
+      onShot: (i, shot) => {
+        index = i;
+        extra.onShot?.(i, shot);
+      },
+      onFrame: (time, duration) => {
+        control?.show({ kind: "playing", index, count: script.shots.length, type: script.shots[index].type, time, duration, rate: handle?.rate() ?? 1 });
+        layer.setTime(time);
+        extra.onFrame?.(time, duration);
+      },
+      onEnd: (reason) => {
+        handle = null;
+        control?.show(reason === "done" ? { kind: "done", duration: started.duration } : { kind: reason, time: started.time(), duration: started.duration });
+        extra.onEnd?.(reason);
+      }
+    });
+    handle = started;
+    return started;
+  };
+  if (control) {
+    control.onButton = () => {
+      if (handle) stop();
+      else play();
+    };
+    control.onSeek = (fraction) => handle?.seek(fraction * handle.duration);
+    control.onRate = (rate) => handle?.setRate(rate);
+    control.onPath = (shown) => showPath(shown);
+  }
+  try {
+    if (options.url !== void 0) {
+      const response = await fetch(options.url);
+      if (!response.ok) throw new Error(`${options.url}: HTTP ${response.status}`);
+      input = await response.json();
+    } else input = options.tour;
+    await build();
+    timelineOnMap(map, script, options.groundAt).restore();
+  } catch (error) {
+    control?.show({ kind: "error", message: error instanceof Error ? error.message : String(error) });
+    throw error;
+  }
+  ready();
+  showPath(pathShown);
+  return {
+    get script() {
+      return script;
+    },
+    get compiled() {
+      return compiled;
+    },
+    get terrain() {
+      return terrain;
+    },
+    get warnings() {
+      return warnings;
+    },
+    control,
+    showPath,
+    play,
+    stop,
+    async recompile() {
+      stop();
+      control?.show({ kind: "loading" });
+      await build();
+      ready();
+      showPath(pathShown);
+    },
+    remove() {
+      stop();
+      showPath(false);
+      unwatch();
+      if (control) map.removeControl(control);
+    }
+  };
+}
+export {
+  attachTour
+};

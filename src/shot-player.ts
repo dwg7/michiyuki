@@ -845,8 +845,12 @@ export const PLAYBACK_RATES: readonly number[] = [-4, -2, -1, 0.5, 1, 2, 3, 4, 8
 /** What the playback is doing, for the demo's status control (shot-control.ts). */
 export type PlaybackState =
   | { kind: "loading" }
-  /** E029: fetching the tour's tiles before playing; `elapsed` seconds so far, `wait` the estimated seconds still to wait (Infinity: no rate yet). */
-  | { kind: "buffering"; elapsed: number; wait: number }
+  /**
+   * A state of the host's own, before or between plays (Dorayaki: waiting for the tour's tiles, E029): its status line, and what the
+   * control shows with it. `busy`: work in progress, the camera is not moving yet (an amber lamp, moving stripes while `progress` is
+   * not given). `title` explains it on hover.
+   */
+  | { kind: "host"; text: string; button?: "Stop"; progress?: number; lamp?: "amber" | "green"; busy?: boolean; title?: string }
   | { kind: "ready"; count: number; duration: number }
   | { kind: "error"; message: string }
   | { kind: "playing"; index: number; count: number; type: Shot["type"]; time: number; duration: number; rate?: number }
@@ -862,20 +866,11 @@ const span = (total: number): string => (total >= 60 ? at(total, total) : `${sec
 /** The length of a script in seconds (the sum of its shots). */
 export const scriptDuration = (script: ShotScript): number => script.shots.reduce((n, s) => n + s.duration_s, 0);
 
-/**
- * The status line, the button's label (none while loading or after an error), the progress in [0, 1], and a lamp: red while the tour
- * waits for its tiles before playing (the camera does not move yet), green while it plays.
- */
+/** The status line, the button's label (none while loading or after an error), the progress in [0, 1], and a lamp: green while playing. */
 export function describePlayback(state: PlaybackState): { text: string; button?: "Play tour" | "Stop" | "Replay"; progress: number; lamp?: "amber" | "green" } {
   switch (state.kind) {
     case "loading": return { text: "Shots: loading…", progress: 0 };
-    case "buffering": {
-      // The rate is unsteady in the first seconds (the first bytes wait for the first responses): no estimate before 4 s.
-      const known = Number.isFinite(state.wait) && state.elapsed >= 4;
-      const left = !known ? "measuring the line" : state.wait > 60 ? "more than a minute" : `about ${Math.max(1, Math.ceil(state.wait))} s more`;
-      return { text: `Loading tiles before the tour · ${seconds(state.elapsed)} s, ${left}`, button: "Stop", lamp: "amber",
-        progress: known ? state.elapsed / (state.elapsed + Math.max(0, state.wait)) : 0 };
-    }
+    case "host": return { text: state.text, progress: state.progress ?? 0, ...(state.button ? { button: state.button } : {}), ...(state.lamp ?? (state.busy ? "amber" : undefined) ? { lamp: state.lamp ?? "amber" } : {}) };
     case "ready": return { text: `Camera tour: ${state.count} shots, ${span(state.duration)}`, button: "Play tour", progress: 0 };
     case "error": return { text: `Shots: ${state.message}`, progress: 0 };
     case "playing": {

@@ -16,3 +16,5 @@ export * from "./plan-revise.js";
 export * from "./flight-log.js";
 export * from "./tour-lint.js";
 export * from "./ground.js";
+export * from "./tiles-status.js";
+export * from "./tour-track.js";

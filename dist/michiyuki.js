@@ -736,16 +736,8 @@ function describePlayback(state) {
   switch (state.kind) {
     case "loading":
       return { text: "Shots: loading…", progress: 0 };
-    case "buffering": {
-      const known = Number.isFinite(state.wait) && state.elapsed >= 4;
-      const left = !known ? "measuring the line" : state.wait > 60 ? "more than a minute" : `about ${Math.max(1, Math.ceil(state.wait))} s more`;
-      return {
-        text: `Loading tiles before the tour · ${seconds(state.elapsed)} s, ${left}`,
-        button: "Stop",
-        lamp: "amber",
-        progress: known ? state.elapsed / (state.elapsed + Math.max(0, state.wait)) : 0
-      };
-    }
+    case "host":
+      return { text: state.text, progress: state.progress ?? 0, ...state.button ? { button: state.button } : {}, ...state.lamp ?? (state.busy ? "amber" : void 0) ? { lamp: state.lamp ?? "amber" } : {} };
     case "ready":
       return { text: `Camera tour: ${state.count} shots, ${span(state.duration)}`, button: "Play tour", progress: 0 };
     case "error":
@@ -1969,12 +1961,38 @@ function reviseTour(plan, revisions, tour) {
   return revisePlan(plan, revisions, tour.reports);
 }
 
+// src/tiles-status.ts
+function describeTiles(status) {
+  const count = (n) => n !== void 0 && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  const waiting = count(status.waiting), failed = count(status.failed), capped = status.capped !== void 0 && status.capped !== "";
+  const tiles = (n) => `${n} ${n === 1 ? "tile" : "tiles"}`;
+  const words = [waiting > 0 ? `${tiles(waiting)} loading: waiting will make the picture better` : "Nothing loading: waiting will not change the picture"];
+  if (failed > 0) words.push(`${tiles(failed)} failed`);
+  if (capped) words.push(`detail held back: ${status.capped}`);
+  return { improving: waiting > 0, waiting, failed, capped, title: words.join(" · ") };
+}
+
 // src/shot-control.ts
+var SIGNS = {
+  "Play tour": "M3 1.5v9l7.5-4.5z",
+  Stop: "M2 2h8v8H2z",
+  Replay: "M6 1.5a4.5 4.5 0 1 0 4.5 4.5H9a3 3 0 1 1-3-3v2l3.5-2.75L6 -0.5z",
+  Pause: "M2.5 2h2.5v8H2.5zM7 2h2.5v8H7z",
+  Resume: "M3 1.5v9l7.5-4.5z"
+};
+function sign(button, name) {
+  if (button.dataset.sign === name) return;
+  button.dataset.sign = name;
+  button.title = name;
+  button.setAttribute("aria-label", name);
+  button.innerHTML = `<svg viewBox="0 -1 12 13" width="12" height="13" aria-hidden="true" style="display:block;fill:currentColor"><path d="${SIGNS[name]}"/></svg>`;
+}
+var clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 var isShotControlEvent = (event) => event.target instanceof Element && event.target.closest("[data-shot-control]") !== null;
 var ShotControl = class {
   root = document.createElement("div");
   text = document.createElement("div");
-  /** A lamp before the text: red while the tour waits for its tiles, green while it plays (describePlayback). */
+  /** A lamp before the text: green while the tour plays, amber while the host is busy (describePlayback). */
   lamp = document.createElement("span");
   label = document.createElement("span");
   bar = document.createElement("div");
@@ -1985,6 +2003,17 @@ var ShotControl = class {
   row = document.createElement("div");
   status = document.createElement("div");
   playing = false;
+  pathButton = document.createElement("button");
+  tileRow = document.createElement("div");
+  tileBar = document.createElement("div");
+  tileCount = document.createElement("span");
+  tileStripes;
+  pathShown = false;
+  /** Called when the path button is pressed, with whether the path is to be shown. The button appears once this is set (`setPath`). */
+  onPath = () => {
+  };
+  paused = false;
+  stripes;
   /** Called when the button is pressed (Stop or Replay, as shown). */
   onButton = () => {
   };
@@ -1999,7 +2028,7 @@ var ShotControl = class {
   constructor() {
     this.root.className = "maplibregl-ctrl maplibregl-ctrl-group";
     this.root.dataset.shotControl = "1";
-    Object.assign(this.root.style, { padding: "6px 8px", font: "12px/1.4 system-ui, sans-serif", width: "230px", background: "rgba(255,255,255,0.92)" });
+    Object.assign(this.root.style, { padding: "6px 8px", font: "12px/1.4 system-ui, sans-serif", width: "200px", background: "rgba(255,255,255,0.92)" });
     const track = this.track;
     Object.assign(track.style, { height: "10px", background: "var(--ui-track, #ddd)", margin: "4px 0", borderRadius: "3px", overflow: "hidden", touchAction: "none" });
     Object.assign(this.bar.style, { height: "100%", width: "0%", background: "#2a6fdb", pointerEvents: "none" });
@@ -2022,13 +2051,13 @@ var ShotControl = class {
       track.addEventListener("pointerup", up);
       track.addEventListener("pointercancel", up);
     });
-    Object.assign(this.pause.style, { width: "auto", height: "auto", padding: "2px 8px", font: "inherit", cursor: "pointer", marginLeft: "6px" });
+    Object.assign(this.pause.style, { width: "auto", height: "auto", padding: "5px 9px", font: "inherit", cursor: "pointer", marginLeft: "6px" });
     this.pause.type = "button";
-    this.pause.textContent = "Pause";
+    sign(this.pause, "Pause");
     this.pause.addEventListener("click", () => {
-      const paused = this.pause.textContent === "Resume";
-      this.pause.textContent = paused ? "Pause" : "Resume";
-      this.onRate(paused ? this.rate : 0);
+      this.paused = !this.paused;
+      sign(this.pause, this.paused ? "Resume" : "Pause");
+      this.onRate(this.paused ? 0 : this.rate);
     });
     Object.assign(this.rates.style, { font: "inherit", marginLeft: "6px" });
     this.rates.title = "Playback rate (negative: backward)";
@@ -2041,10 +2070,11 @@ var ShotControl = class {
     this.rates.value = "1";
     this.rates.addEventListener("change", () => {
       this.rate = Number(this.rates.value);
-      this.pause.textContent = "Pause";
+      this.paused = false;
+      sign(this.pause, "Pause");
       this.onRate(this.rate);
     });
-    Object.assign(this.button.style, { width: "auto", height: "auto", padding: "2px 10px", font: "inherit", cursor: "pointer" });
+    Object.assign(this.button.style, { width: "auto", height: "auto", padding: "5px 11px", font: "inherit", cursor: "pointer" });
     this.button.type = "button";
     this.button.addEventListener("click", () => this.onButton());
     Object.assign(this.lamp.style, { display: "inline-block", width: "9px", height: "9px", borderRadius: "50%", marginRight: "6px", verticalAlign: "baseline" });
@@ -2052,30 +2082,79 @@ var ShotControl = class {
     this.text.append(this.lamp, this.label);
     const row = this.row;
     Object.assign(row.style, { display: "flex", alignItems: "center" });
-    row.append(this.button, this.pause, this.rates);
+    Object.assign(this.pathButton.style, { width: "auto", height: "auto", padding: "5px 9px", font: "inherit", cursor: "pointer", marginLeft: "6px", display: "none" });
+    this.pathButton.type = "button";
+    this.pathButton.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" style="display:block;fill:none;stroke:currentColor;stroke-width:1.4"><path d="M3.5 0 1 12M8.5 0 11 12M2.9 3h6.2M2.2 6.5h7.6M1.5 10h9"/></svg>';
+    this.pathButton.addEventListener("click", () => {
+      this.setPath(!this.pathShown);
+      this.onPath(this.pathShown);
+    });
+    row.append(this.button, this.pause, this.rates, this.pathButton);
+    Object.assign(this.tileRow.style, { display: "none", alignItems: "center", gap: "6px", marginTop: "5px" });
+    Object.assign(this.tileBar.style, { flex: "1", height: "4px", borderRadius: "2px" });
+    this.tileCount.style.whiteSpace = "nowrap";
+    this.tileRow.append(this.tileBar, this.tileCount);
     this.status.append(this.text, track);
-    this.root.append(this.status, row);
+    this.root.append(this.status, row, this.tileRow);
+    this.status.dataset.shotControl = "1";
     this.show({ kind: "loading" });
+  }
+  /** Shows the path button and its state. */
+  setPath(shown) {
+    this.pathShown = shown;
+    this.pathButton.style.display = "inline-block";
+    this.pathButton.setAttribute("aria-pressed", String(shown));
+    this.pathButton.title = shown ? "Hide the path" : "Show the path";
+    this.pathButton.setAttribute("aria-label", this.pathButton.title);
+    this.pathButton.style.background = shown ? "#ffd9ad" : "";
+  }
+  /** Shows what the tiles are doing: will waiting make the picture better? null: say nothing. */
+  tiles(status) {
+    if (!status) {
+      this.tileRow.style.display = "none";
+      return;
+    }
+    const d = describeTiles(status);
+    this.tileRow.style.display = "flex";
+    this.tileRow.title = d.title;
+    this.tileRow.setAttribute("aria-label", d.title);
+    const text = `▦ ${d.waiting}${d.failed ? ` ⚠ ${d.failed}` : ""}${d.capped ? " ▤" : ""}`;
+    if (this.tileCount.textContent !== text) this.tileCount.textContent = text;
+    if (this.tileRow.dataset.improving === String(d.improving)) return;
+    this.tileRow.dataset.improving = String(d.improving);
+    this.tileStripes?.cancel();
+    this.tileStripes = void 0;
+    Object.assign(this.tileBar.style, d.improving ? { background: "repeating-linear-gradient(-45deg, #f5a524 0 7px, #f9c04f 7px 14px)", backgroundSize: "20px 100%" } : { background: "#8aa0b8", backgroundSize: "auto" });
+    if (d.improving) this.tileStripes = this.tileBar.animate?.([{ backgroundPosition: "0 0" }, { backgroundPosition: "20px 0" }], { duration: 600, iterations: Infinity });
   }
   /** Shows a playback state. */
   show(state) {
     const d = describePlayback(state);
-    this.label.textContent = d.text;
+    const time = state.kind === "playing" || state.kind === "user" || state.kind === "stopped" ? `${clock(state.time)} / ${clock(state.duration)}` : state.kind === "ready" || state.kind === "done" ? clock(state.duration) : void 0;
+    this.label.textContent = time ?? d.text;
+    this.text.title = time === void 0 ? "" : d.text;
     this.lamp.hidden = d.lamp === void 0;
     this.lamp.style.display = d.lamp === void 0 ? "none" : "inline-block";
-    const waiting = d.lamp === "amber";
-    this.lamp.style.background = waiting ? "#f5a524" : "#2fa84f";
-    this.lamp.style.boxShadow = waiting ? "0 0 6px #f5a524" : "none";
-    this.root.title = waiting ? "Waiting for the tour's tiles before playing (E029)" : "";
-    Object.assign(this.bar.style, waiting ? { width: "100%", background: "repeating-linear-gradient(-45deg, #f5a524 0 7px, #f9c04f 7px 14px)", backgroundSize: "20px 100%", animation: "loading-stripes 0.6s linear infinite" } : { width: `${Math.round(Math.min(1, Math.max(0, d.progress)) * 100)}%`, background: "#2a6fdb", animation: "none" });
+    const amber = d.lamp === "amber";
+    this.lamp.style.background = amber ? "#f5a524" : "#2fa84f";
+    this.lamp.style.boxShadow = amber ? "0 0 6px #f5a524" : "none";
+    this.root.title = state.kind === "host" ? state.title ?? "" : "";
+    const striped = state.kind === "host" && state.busy === true && state.progress === void 0;
+    this.stripes?.cancel();
+    this.stripes = void 0;
+    Object.assign(this.bar.style, striped ? { width: "100%", background: "repeating-linear-gradient(-45deg, #f5a524 0 7px, #f9c04f 7px 14px)", backgroundSize: "20px 100%" } : { width: `${Math.round(Math.min(1, Math.max(0, d.progress)) * 100)}%`, background: amber ? "#f5a524" : "#2a6fdb" });
+    if (striped) this.stripes = this.bar.animate?.([{ backgroundPosition: "0 0" }, { backgroundPosition: "20px 0" }], { duration: 600, iterations: Infinity });
     this.button.hidden = d.button === void 0;
     this.button.style.display = d.button === void 0 ? "none" : "inline-block";
-    if (d.button) this.button.textContent = d.button;
+    if (d.button) sign(this.button, d.button);
     const wasPlaying = this.playing;
     this.playing = state.kind === "playing";
     this.pause.style.display = this.playing ? "inline-block" : "none";
-    if (this.playing && !wasPlaying) this.pause.textContent = "Pause";
-    this.rates.hidden = state.kind === "loading" || state.kind === "error";
+    if (this.playing && !wasPlaying) {
+      this.paused = false;
+      sign(this.pause, "Pause");
+    }
+    this.rates.hidden = state.kind === "loading" || state.kind === "error" || state.kind === "host";
     this.track.style.cursor = this.playing ? "pointer" : "default";
     this.track.title = this.playing ? "Click or drag to move along the tour" : "";
   }
@@ -2090,6 +2169,7 @@ var ShotControl = class {
     this.status.dataset.shotControl = "1";
     this.row.style.flexWrap = "wrap";
     this.row.style.gap = "6px";
+    this.status.append(this.tileRow);
     return { controls: this.row, display: this.status };
   }
   onAdd() {
@@ -2107,6 +2187,25 @@ function groundOf(map) {
     const h = map.queryTerrainElevation({ lng, lat });
     return typeof h === "number" && Number.isFinite(h) ? h : null;
   };
+}
+
+// src/tour-track.ts
+var DEG4 = Math.PI / 180;
+var M_PER_DEG = EARTH_CIRCUMFERENCE_METRES / 360;
+function trackPointAt(timeline, t) {
+  const c = sampleTimeline(timeline, t).camera;
+  const out = c.distance * Math.sin(c.pitch * DEG4), base = c.elevation ?? 0;
+  return {
+    t,
+    lng: c.lng - out * Math.sin(c.bearing * DEG4) / (M_PER_DEG * Math.cos(c.lat * DEG4)),
+    lat: c.lat - out * Math.cos(c.bearing * DEG4) / M_PER_DEG,
+    up: base + c.distance * Math.cos(c.pitch * DEG4),
+    look: { lng: c.lng, lat: c.lat, up: base }
+  };
+}
+function tourTrack(timeline, step = 0.2, max = 6e3) {
+  const n = Math.max(1, Math.min(max - 1, Math.ceil(timeline.duration / step)));
+  return Array.from({ length: n + 1 }, (_, i) => trackPointAt(timeline, timeline.duration * i / n));
 }
 export {
   CANOPY_M,
@@ -2153,6 +2252,7 @@ export {
   compilePlan,
   compileTour,
   describePlayback,
+  describeTiles,
   distanceForFill,
   distanceForZoom,
   dollyDuration,
@@ -2182,6 +2282,8 @@ export {
   shotScriptOf,
   speedProfile,
   timelineOnMap,
+  tourTrack,
+  trackPointAt,
   visibleBounds,
   zoomForDistance,
   zoomOfRange
