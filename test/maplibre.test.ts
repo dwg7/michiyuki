@@ -16,6 +16,7 @@ const fakeMap = (o: { terrain?: (lng: number, lat: number) => number; inView?: b
     getCanvas: () => ({ clientWidth: 1280, clientHeight: 800 }),
     getContainer: () => ({ addEventListener: () => {}, removeEventListener: () => {} }),
     jumpTo: (v: unknown) => jumps.push(v),
+    getLayer: () => undefined, addLayer: () => {}, removeLayer: () => {},
   };
   return { map: map as unknown as Parameters<typeof attachTour>[0], jumps };
 };

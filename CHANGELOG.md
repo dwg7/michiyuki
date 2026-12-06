@@ -4,6 +4,10 @@
 
 For MapLibre GL JS users (issue #1).
 
+- The path to be traveled and the one traveled, as the rails of a roller coaster under the camera's own track: a custom layer
+  (`attachTour(map, { path: true })`, or the control's rail button). `tourTrack(timeline)` gives the track as places and heights.
+- A tile line in the control, saying whether waiting will make the picture better: tiles on their way, tiles failed, detail held back
+  (`ShotControl.tiles(status)`; the adapter counts the map's own tiles).
 - `michiyuki/maplibre`: `attachTour(map, { url | tour })` loads, compiles or reads, adds the control and plays.
 - `michiyuki compile`: a director plan into a shot script, over Terrarium PNG elevation tiles, with the checks in `_check`.
 - **Breaking:** `PlaybackState` no longer has `buffering`. A host gives its own state:

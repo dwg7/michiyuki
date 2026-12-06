@@ -11,8 +11,10 @@ import type { IControl, Map as MapLibreMap } from "maplibre-gl";
 
 import {
   cameraOfMapView, compileTour, groundOf, isShotControlEvent, parseShotScript, playShots, ShotControl, timelineOnMap,
-  type DirectorPlan, type GroundAt, type PlayOptions, type Shot, type ShotScript, type Tour, type TourHandle, type World,
+  tourTrack, type DirectorPlan, type GroundAt, type PlayOptions, type Shot, type ShotScript, type TileStatus, type Tour, type TourHandle, type World,
 } from "./index.js";
+import { watchTiles } from "./tile-watch.js";
+import { TrackLayer, type RailOptions } from "./track-layer.js";
 
 export interface AttachOptions {
   /** Where to fetch the tour from (JSON: a shot script or a director plan). Exactly one of `url` and `tour`. */
@@ -25,6 +27,13 @@ export interface AttachOptions {
   groundAt?: GroundAt;
   /** What else is known about the world when a plan is compiled (`isSea`, `top`, `hasData`). */
   world?: Omit<World, "ground">;
+  /** The path to be traveled and traveled, as rails in the map: true shows it from the start (the control's button toggles it). */
+  path?: boolean | RailOptions;
+  /**
+   * The tile line of the control. Default: the tiles of the map's sources, counted from its events. A host that loads tiles itself
+   * gives its own numbers through `tour.control.tiles()` and passes false here.
+   */
+  tiles?: boolean;
   /** Passed to the player (`onShot`, `onEnd`, `onAhead`, `rate`, ...). */
   play?: Omit<PlayOptions, "groundAt" | "onFrame"> & Pick<PlayOptions, "onFrame">;
 }
@@ -47,6 +56,8 @@ export interface MapTour {
   /** In words, what the page should know before trusting the camera (empty: nothing to say). */
   readonly warnings: readonly string[];
   readonly control: ShotControl | null;
+  /** Shows or hides the path. */
+  showPath(shown: boolean): void;
   /** Plays from the current view; returns the player's handle. */
   play(): TourHandle;
   stop(): void;
@@ -108,12 +119,31 @@ export async function attachTour(map: MapLibreMap, options: AttachOptions): Prom
     }
   };
 
+  const layer = new TrackLayer();
+  let pathShown = options.path !== undefined && options.path !== false;
+  /** Lays the rails of the tour as it would play from the current view. */
+  const lay = (): void => {
+    const { timeline, restore } = timelineOnMap(map, script, options.groundAt);
+    restore();
+    layer.setTrack(tourTrack(timeline), typeof options.path === "object" ? options.path : undefined);
+  };
+  const showPath = (shown: boolean): void => {
+    pathShown = shown;
+    if (shown) {
+      if (!handle) { lay(); layer.setTime(0); }
+      if (!map.getLayer(layer.id)) map.addLayer(layer);
+    } else if (map.getLayer(layer.id)) map.removeLayer(layer.id);
+    control?.setPath(shown);
+  };
+  const unwatch = control && options.tiles !== false ? watchTiles(map, (status: TileStatus) => control.tiles(status)) : () => {};
+
   const length = (): number => script.shots.reduce((sum, shot) => sum + shot.duration_s, 0);
   const ready = (): void => control?.show({ kind: "ready", count: script.shots.length, duration: length() });
   const stop = (): void => { handle?.(); };
 
   const play = (): TourHandle => {
     stop();
+    if (pathShown) lay(); // from the view this play starts at
     let index = 0;
     const extra = options.play ?? {};
     const ground = options.groundAt;
@@ -125,6 +155,7 @@ export async function attachTour(map: MapLibreMap, options: AttachOptions): Prom
       onShot: (i: number, shot: Shot) => { index = i; extra.onShot?.(i, shot); },
       onFrame: (time, duration) => {
         control?.show({ kind: "playing", index, count: script.shots.length, type: script.shots[index]!.type, time, duration, rate: handle?.rate() ?? 1 });
+        layer.setTime(time);
         extra.onFrame?.(time, duration);
       },
       onEnd: (reason) => {
@@ -141,6 +172,7 @@ export async function attachTour(map: MapLibreMap, options: AttachOptions): Prom
     control.onButton = () => { if (handle) stop(); else play(); };
     control.onSeek = (fraction) => handle?.seek(fraction * handle.duration);
     control.onRate = (rate) => handle?.setRate(rate);
+    control.onPath = (shown) => showPath(shown);
   }
   try {
     if (options.url !== undefined) {
@@ -156,6 +188,7 @@ export async function attachTour(map: MapLibreMap, options: AttachOptions): Prom
     throw error;
   }
   ready();
+  showPath(pathShown);
 
   return {
     get script() { return script; },
@@ -163,9 +196,10 @@ export async function attachTour(map: MapLibreMap, options: AttachOptions): Prom
     get terrain() { return terrain; },
     get warnings() { return warnings; },
     control,
+    showPath,
     play,
     stop,
-    async recompile() { stop(); control?.show({ kind: "loading" }); await build(); ready(); },
-    remove() { stop(); if (control) map.removeControl(control as IControl); },
+    async recompile() { stop(); control?.show({ kind: "loading" }); await build(); ready(); showPath(pathShown); },
+    remove() { stop(); showPath(false); unwatch(); if (control) map.removeControl(control as IControl); },
   };
 }

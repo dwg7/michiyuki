@@ -25,6 +25,10 @@ tour.play();
 `attachTour` adds a control (play, stop, seek, pause, rate), takes the viewport from the map and the ground from its terrain.
 `tour.warnings` says what the page should know before trusting the camera.
 
+The control's rail button (or `path: true`) lays the tour's path in the map, bright ahead of the camera and dim behind. Its tile line
+answers one question, whether waiting will make the picture better: `▦ 6` and moving stripes while tiles are on their way, `⚠` for
+tiles that failed. A host that loads tiles itself passes `tiles: false` and calls `tour.control.tiles({ waiting, failed, capped })`.
+
 **Compile ahead of time.** This is the recommended path: the heights come from an elevation model, and what was checked travels with
 the script (`_check`).
 

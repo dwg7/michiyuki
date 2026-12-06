@@ -33,7 +33,7 @@
 
   async function load() {
     tour?.remove();
-    tour = await attachTour(map, { url: `./${pick.value}.json` });
+    tour = await attachTour(map, { url: `./${pick.value}.json`, path: true });
     note.textContent = tour.warnings.join(" / ");
     note.hidden = tour.warnings.length === 0;
   }

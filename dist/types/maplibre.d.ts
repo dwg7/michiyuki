@@ -9,6 +9,7 @@
  */
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { ShotControl, type GroundAt, type PlayOptions, type ShotScript, type Tour, type TourHandle, type World } from "./index.js";
+import { type RailOptions } from "./track-layer.js";
 export interface AttachOptions {
     /** Where to fetch the tour from (JSON: a shot script or a director plan). Exactly one of `url` and `tour`. */
     url?: string;
@@ -20,6 +21,13 @@ export interface AttachOptions {
     groundAt?: GroundAt;
     /** What else is known about the world when a plan is compiled (`isSea`, `top`, `hasData`). */
     world?: Omit<World, "ground">;
+    /** The path to be traveled and traveled, as rails in the map: true shows it from the start (the control's button toggles it). */
+    path?: boolean | RailOptions;
+    /**
+     * The tile line of the control. Default: the tiles of the map's sources, counted from its events. A host that loads tiles itself
+     * gives its own numbers through `tour.control.tiles()` and passes false here.
+     */
+    tiles?: boolean;
     /** Passed to the player (`onShot`, `onEnd`, `onAhead`, `rate`, ...). */
     play?: Omit<PlayOptions, "groundAt" | "onFrame"> & Pick<PlayOptions, "onFrame">;
 }
@@ -40,6 +48,8 @@ export interface MapTour {
     /** In words, what the page should know before trusting the camera (empty: nothing to say). */
     readonly warnings: readonly string[];
     readonly control: ShotControl | null;
+    /** Shows or hides the path. */
+    showPath(shown: boolean): void;
     /** Plays from the current view; returns the player's handle. */
     play(): TourHandle;
     stop(): void;

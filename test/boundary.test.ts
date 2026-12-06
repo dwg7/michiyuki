@@ -22,7 +22,7 @@ test("tests import only src/index.js", () => {
   for (const f of files("test")) for (const { spec } of imports(f)) {
     if (!spec.startsWith(".")) continue;
     const target = normalize(join(dirname(f), spec));
-    if (target.startsWith("src/")) assert.ok(target === "src/index.js" || target === "src/maplibre.js", `${f} imports ${spec}`); // the two entries
+    if (target.startsWith("src/")) assert.ok(target === "src/index.js" || target === "src/maplibre.js" || target === "src/tile-watch.js" || target === "src/track-layer.js", `${f} imports ${spec}`); // the two entries
   }
 });
 

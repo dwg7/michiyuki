@@ -1961,6 +1961,17 @@ function reviseTour(plan, revisions, tour) {
   return revisePlan(plan, revisions, tour.reports);
 }
 
+// src/tiles-status.ts
+function describeTiles(status) {
+  const count = (n) => n !== void 0 && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  const waiting = count(status.waiting), failed = count(status.failed), capped = status.capped !== void 0 && status.capped !== "";
+  const tiles = (n) => `${n} ${n === 1 ? "tile" : "tiles"}`;
+  const words = [waiting > 0 ? `${tiles(waiting)} loading: waiting will make the picture better` : "Nothing loading: waiting will not change the picture"];
+  if (failed > 0) words.push(`${tiles(failed)} failed`);
+  if (capped) words.push(`detail held back: ${status.capped}`);
+  return { improving: waiting > 0, waiting, failed, capped, title: words.join(" · ") };
+}
+
 // src/shot-control.ts
 var SIGNS = {
   "Play tour": "M3 1.5v9l7.5-4.5z",
@@ -1992,6 +2003,15 @@ var ShotControl = class {
   row = document.createElement("div");
   status = document.createElement("div");
   playing = false;
+  pathButton = document.createElement("button");
+  tileRow = document.createElement("div");
+  tileBar = document.createElement("div");
+  tileCount = document.createElement("span");
+  tileStripes;
+  pathShown = false;
+  /** Called when the path button is pressed, with whether the path is to be shown. The button appears once this is set (`setPath`). */
+  onPath = () => {
+  };
   paused = false;
   stripes;
   /** Called when the button is pressed (Stop or Replay, as shown). */
@@ -2062,10 +2082,50 @@ var ShotControl = class {
     this.text.append(this.lamp, this.label);
     const row = this.row;
     Object.assign(row.style, { display: "flex", alignItems: "center" });
-    row.append(this.button, this.pause, this.rates);
+    Object.assign(this.pathButton.style, { width: "auto", height: "auto", padding: "5px 9px", font: "inherit", cursor: "pointer", marginLeft: "6px", display: "none" });
+    this.pathButton.type = "button";
+    this.pathButton.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" style="display:block;fill:none;stroke:currentColor;stroke-width:1.4"><path d="M3.5 0 1 12M8.5 0 11 12M2.9 3h6.2M2.2 6.5h7.6M1.5 10h9"/></svg>';
+    this.pathButton.addEventListener("click", () => {
+      this.setPath(!this.pathShown);
+      this.onPath(this.pathShown);
+    });
+    row.append(this.button, this.pause, this.rates, this.pathButton);
+    Object.assign(this.tileRow.style, { display: "none", alignItems: "center", gap: "6px", marginTop: "5px" });
+    Object.assign(this.tileBar.style, { flex: "1", height: "4px", borderRadius: "2px" });
+    this.tileCount.style.whiteSpace = "nowrap";
+    this.tileRow.append(this.tileBar, this.tileCount);
     this.status.append(this.text, track);
-    this.root.append(this.status, row);
+    this.root.append(this.status, row, this.tileRow);
+    this.status.dataset.shotControl = "1";
     this.show({ kind: "loading" });
+  }
+  /** Shows the path button and its state. */
+  setPath(shown) {
+    this.pathShown = shown;
+    this.pathButton.style.display = "inline-block";
+    this.pathButton.setAttribute("aria-pressed", String(shown));
+    this.pathButton.title = shown ? "Hide the path" : "Show the path";
+    this.pathButton.setAttribute("aria-label", this.pathButton.title);
+    this.pathButton.style.background = shown ? "#ffd9ad" : "";
+  }
+  /** Shows what the tiles are doing: will waiting make the picture better? null: say nothing. */
+  tiles(status) {
+    if (!status) {
+      this.tileRow.style.display = "none";
+      return;
+    }
+    const d = describeTiles(status);
+    this.tileRow.style.display = "flex";
+    this.tileRow.title = d.title;
+    this.tileRow.setAttribute("aria-label", d.title);
+    const text = `▦ ${d.waiting}${d.failed ? ` ⚠ ${d.failed}` : ""}${d.capped ? " ▤" : ""}`;
+    if (this.tileCount.textContent !== text) this.tileCount.textContent = text;
+    if (this.tileRow.dataset.improving === String(d.improving)) return;
+    this.tileRow.dataset.improving = String(d.improving);
+    this.tileStripes?.cancel();
+    this.tileStripes = void 0;
+    Object.assign(this.tileBar.style, d.improving ? { background: "repeating-linear-gradient(-45deg, #f5a524 0 7px, #f9c04f 7px 14px)", backgroundSize: "20px 100%" } : { background: "#8aa0b8", backgroundSize: "auto" });
+    if (d.improving) this.tileStripes = this.tileBar.animate?.([{ backgroundPosition: "0 0" }, { backgroundPosition: "20px 0" }], { duration: 600, iterations: Infinity });
   }
   /** Shows a playback state. */
   show(state) {
@@ -2109,6 +2169,7 @@ var ShotControl = class {
     this.status.dataset.shotControl = "1";
     this.row.style.flexWrap = "wrap";
     this.row.style.gap = "6px";
+    this.status.append(this.tileRow);
     return { controls: this.row, display: this.status };
   }
   onAdd() {
@@ -2126,6 +2187,25 @@ function groundOf(map) {
     const h = map.queryTerrainElevation({ lng, lat });
     return typeof h === "number" && Number.isFinite(h) ? h : null;
   };
+}
+
+// src/tour-track.ts
+var DEG4 = Math.PI / 180;
+var M_PER_DEG = EARTH_CIRCUMFERENCE_METRES / 360;
+function trackPointAt(timeline, t) {
+  const c = sampleTimeline(timeline, t).camera;
+  const out = c.distance * Math.sin(c.pitch * DEG4), base = c.elevation ?? 0;
+  return {
+    t,
+    lng: c.lng - out * Math.sin(c.bearing * DEG4) / (M_PER_DEG * Math.cos(c.lat * DEG4)),
+    lat: c.lat - out * Math.cos(c.bearing * DEG4) / M_PER_DEG,
+    up: base + c.distance * Math.cos(c.pitch * DEG4),
+    look: { lng: c.lng, lat: c.lat, up: base }
+  };
+}
+function tourTrack(timeline, step = 0.2, max = 6e3) {
+  const n = Math.max(1, Math.min(max - 1, Math.ceil(timeline.duration / step)));
+  return Array.from({ length: n + 1 }, (_, i) => trackPointAt(timeline, timeline.duration * i / n));
 }
 export {
   CANOPY_M,
@@ -2172,6 +2252,7 @@ export {
   compilePlan,
   compileTour,
   describePlayback,
+  describeTiles,
   distanceForFill,
   distanceForZoom,
   dollyDuration,
@@ -2201,6 +2282,8 @@ export {
   shotScriptOf,
   speedProfile,
   timelineOnMap,
+  tourTrack,
+  trackPointAt,
   visibleBounds,
   zoomForDistance,
   zoomOfRange

@@ -9,6 +9,7 @@
  */
 import type { IControl } from "maplibre-gl";
 import { describePlayback, PLAYBACK_RATES, type PlaybackState } from "./shot-player.js";
+import { describeTiles, type TileStatus } from "./tiles-status.js";
 
 /** The signs, drawn (not characters: some systems draw ▶ and ⏸ as emoji). Paths in a 12 x 12 box. */
 const SIGNS = {
@@ -45,6 +46,14 @@ export class ShotControl implements IControl {
   private readonly row = document.createElement("div");
   private readonly status = document.createElement("div");
   private playing = false;
+  private readonly pathButton = document.createElement("button");
+  private readonly tileRow = document.createElement("div");
+  private readonly tileBar = document.createElement("div");
+  private readonly tileCount = document.createElement("span");
+  private tileStripes: Animation | undefined;
+  private pathShown = false;
+  /** Called when the path button is pressed, with whether the path is to be shown. The button appears once this is set (`setPath`). */
+  onPath: (shown: boolean) => void = () => {};
   private paused = false;
   private stripes: Animation | undefined;
   /** Called when the button is pressed (Stop or Replay, as shown). */
@@ -111,10 +120,50 @@ export class ShotControl implements IControl {
     this.text.append(this.lamp, this.label);
     const row = this.row;
     Object.assign(row.style, { display: "flex", alignItems: "center" });
-    row.append(this.button, this.pause, this.rates);
+    // The path to be traveled: two rails and ties.
+    Object.assign(this.pathButton.style, { width: "auto", height: "auto", padding: "5px 9px", font: "inherit", cursor: "pointer", marginLeft: "6px", display: "none" });
+    this.pathButton.type = "button";
+    this.pathButton.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" style="display:block;fill:none;stroke:currentColor;stroke-width:1.4"><path d="M3.5 0 1 12M8.5 0 11 12M2.9 3h6.2M2.2 6.5h7.6M1.5 10h9"/></svg>';
+    this.pathButton.addEventListener("click", () => { this.setPath(!this.pathShown); this.onPath(this.pathShown); });
+    row.append(this.button, this.pause, this.rates, this.pathButton);
+    // The tiles: a thin bar (moving while tiles are on their way) and their count; hidden until the host reports.
+    Object.assign(this.tileRow.style, { display: "none", alignItems: "center", gap: "6px", marginTop: "5px" });
+    Object.assign(this.tileBar.style, { flex: "1", height: "4px", borderRadius: "2px" });
+    this.tileCount.style.whiteSpace = "nowrap";
+    this.tileRow.append(this.tileBar, this.tileCount);
     this.status.append(this.text, track);
-    this.root.append(this.status, row);
+    this.root.append(this.status, row, this.tileRow);
+    this.status.dataset.shotControl = "1";
     this.show({ kind: "loading" });
+  }
+
+  /** Shows the path button and its state. */
+  setPath(shown: boolean): void {
+    this.pathShown = shown;
+    this.pathButton.style.display = "inline-block";
+    this.pathButton.setAttribute("aria-pressed", String(shown));
+    this.pathButton.title = shown ? "Hide the path" : "Show the path";
+    this.pathButton.setAttribute("aria-label", this.pathButton.title);
+    this.pathButton.style.background = shown ? "#ffd9ad" : "";
+  }
+
+  /** Shows what the tiles are doing: will waiting make the picture better? null: say nothing. */
+  tiles(status: TileStatus | null): void {
+    if (!status) { this.tileRow.style.display = "none"; return; }
+    const d = describeTiles(status);
+    this.tileRow.style.display = "flex";
+    this.tileRow.title = d.title;
+    this.tileRow.setAttribute("aria-label", d.title);
+    const text = `▦ ${d.waiting}${d.failed ? ` ⚠ ${d.failed}` : ""}${d.capped ? " ▤" : ""}`;
+    if (this.tileCount.textContent !== text) this.tileCount.textContent = text;
+    if (this.tileRow.dataset.improving === String(d.improving)) return; // the stripes keep running
+    this.tileRow.dataset.improving = String(d.improving);
+    this.tileStripes?.cancel();
+    this.tileStripes = undefined;
+    Object.assign(this.tileBar.style, d.improving
+      ? { background: "repeating-linear-gradient(-45deg, #f5a524 0 7px, #f9c04f 7px 14px)", backgroundSize: "20px 100%" }
+      : { background: "#8aa0b8", backgroundSize: "auto" });
+    if (d.improving) this.tileStripes = this.tileBar.animate?.([{ backgroundPosition: "0 0" }, { backgroundPosition: "20px 0" }], { duration: 600, iterations: Infinity });
   }
 
   /** Shows a playback state. */
@@ -164,6 +213,7 @@ export class ShotControl implements IControl {
     this.status.dataset.shotControl = "1";
     this.row.style.flexWrap = "wrap";
     this.row.style.gap = "6px";
+    this.status.append(this.tileRow);
     return { controls: this.row, display: this.status };
   }
 

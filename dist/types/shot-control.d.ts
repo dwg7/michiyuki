@@ -9,6 +9,7 @@
  */
 import type { IControl } from "maplibre-gl";
 import { type PlaybackState } from "./shot-player.js";
+import { type TileStatus } from "./tiles-status.js";
 export declare const isShotControlEvent: (event: {
     target: unknown;
 }) => boolean;
@@ -26,6 +27,14 @@ export declare class ShotControl implements IControl {
     private readonly row;
     private readonly status;
     private playing;
+    private readonly pathButton;
+    private readonly tileRow;
+    private readonly tileBar;
+    private readonly tileCount;
+    private tileStripes;
+    private pathShown;
+    /** Called when the path button is pressed, with whether the path is to be shown. The button appears once this is set (`setPath`). */
+    onPath: (shown: boolean) => void;
     private paused;
     private stripes;
     /** Called when the button is pressed (Stop or Replay, as shown). */
@@ -37,6 +46,10 @@ export declare class ShotControl implements IControl {
     /** The rate the menu shows (kept across plays). */
     rate: number;
     constructor();
+    /** Shows the path button and its state. */
+    setPath(shown: boolean): void;
+    /** Shows what the tiles are doing: will waiting make the picture better? null: say nothing. */
+    tiles(status: TileStatus | null): void;
     /** Shows a playback state. */
     show(state: PlaybackState): void;
     /**
