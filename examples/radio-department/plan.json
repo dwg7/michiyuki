@@ -1,0 +1,331 @@
+{
+ "_note": "Radio department: a short tour over Akihabara, a benchmark of michiyuki's range, flown along Chuo-dori. Comfort limits are measured here, not kept (check()).",
+ "title": "Radio department",
+ "intent": "Down from high over Suehirocho, along Chuo-dori between the buildings, the radio buildings seen sideways, out over Manseibashi.",
+ "subjects": {
+  "suehirocho": {
+   "name": "Suehirocho, the north end of Chuo-dori",
+   "footprint": [
+    [
+     139.77112626407148,
+     35.70275721005971
+    ],
+    [
+     139.77245373592854,
+     35.70275721005971
+    ],
+    [
+     139.77245373592854,
+     35.70384278994029
+    ],
+    [
+     139.77112626407148,
+     35.70384278994029
+    ]
+   ],
+   "look_at": [
+    139.77179,
+    35.7033
+   ]
+  },
+  "radio-kaikan": {
+   "name": "Akihabara Radio Kaikan",
+   "footprint": [
+    [
+     139.77114513886883,
+     35.697723349013934
+    ],
+    [
+     139.77145486113116,
+     35.697723349013934
+    ],
+    [
+     139.77145486113116,
+     35.69797665098607
+    ],
+    [
+     139.77114513886883,
+     35.69797665098607
+    ]
+   ],
+   "look_at": [
+    139.7713,
+    35.69785
+   ],
+   "structure": {
+    "radius_m": 25,
+    "top_m": 64
+   }
+  },
+  "radio-depart": {
+   "name": "Tokyo Radio Department Store",
+   "footprint": [
+    [
+     139.77169513818913,
+     35.69807334901393
+    ],
+    [
+     139.77200486181087,
+     35.69807334901393
+    ],
+    [
+     139.77200486181087,
+     35.69832665098607
+    ],
+    [
+     139.77169513818913,
+     35.69832665098607
+    ]
+   ],
+   "look_at": [
+    139.77185,
+    35.6982
+   ],
+   "structure": {
+    "radius_m": 25,
+    "top_m": 60
+   }
+  },
+  "manseibashi": {
+   "name": "Manseibashi",
+   "footprint": [
+    [
+     139.7706787714772,
+     35.6970690700199
+    ],
+    [
+     139.77112122852282,
+     35.6970690700199
+    ],
+    [
+     139.77112122852282,
+     35.697430929980094
+    ],
+    [
+     139.7706787714772,
+     35.697430929980094
+    ]
+   ],
+   "look_at": [
+    139.7709,
+    35.69725
+   ]
+  }
+ },
+ "lines": {
+  "chuodori": {
+   "name": "Chuo-dori, Suehirocho to Manseibashi (GSI optimized vector tiles, RdCL)",
+   "path": [
+    [
+     139.77179,
+     35.70331
+    ],
+    [
+     139.77177,
+     35.70316
+    ],
+    [
+     139.77175,
+     35.70296
+    ],
+    [
+     139.77168,
+     35.70232
+    ],
+    [
+     139.77164,
+     35.70192
+    ],
+    [
+     139.77163,
+     35.70189
+    ],
+    [
+     139.77159,
+     35.70147
+    ],
+    [
+     139.77158,
+     35.70142
+    ],
+    [
+     139.77152,
+     35.70098
+    ],
+    [
+     139.77151,
+     35.70082
+    ],
+    [
+     139.77144,
+     35.70033
+    ],
+    [
+     139.77143,
+     35.70022
+    ],
+    [
+     139.77142,
+     35.70003
+    ],
+    [
+     139.77141,
+     35.7
+    ],
+    [
+     139.77137,
+     35.69966
+    ],
+    [
+     139.77133,
+     35.69928
+    ],
+    [
+     139.77131,
+     35.69914
+    ],
+    [
+     139.77127,
+     35.69869
+    ],
+    [
+     139.77126,
+     35.69861
+    ],
+    [
+     139.77124,
+     35.69845
+    ],
+    [
+     139.77122,
+     35.69819
+    ],
+    [
+     139.77116,
+     35.6976
+    ],
+    [
+     139.77112,
+     35.69746
+    ],
+    [
+     139.77111,
+     35.69743
+    ],
+    [
+     139.77108,
+     35.69737
+    ]
+   ]
+  }
+ },
+ "defaults": {
+  "pitch_deg": 60,
+  "max_ground_flow": 1.5
+ },
+ "beats": [
+  {
+   "purpose": "High over Suehirocho, looking down the street.",
+   "subject": "suehirocho",
+   "framing": {
+    "height_m": 420,
+    "pitch_deg": 56
+   },
+   "motion": {
+    "type": "eye",
+    "at": [
+     139.772076,
+     35.710446
+    ],
+    "bearing_deg": 186
+   },
+   "timing": {
+    "duration_s": 3
+   }
+  },
+  {
+   "purpose": "Dive into the street.",
+   "subject": "suehirocho",
+   "framing": {
+    "height_m": 60,
+    "pitch_deg": 68
+   },
+   "motion": {
+    "type": "eye",
+    "at": [
+     139.771968,
+     35.704646
+    ],
+    "bearing_deg": 186.2,
+    "speed_mps": 90
+   },
+   "timing": {
+    "pace": 4
+   }
+  },
+  {
+   "purpose": "Run between the buildings; the radio buildings seen sideways as they pass.",
+   "subject": "suehirocho",
+   "framing": {
+    "height_m": 60,
+    "pitch_deg": 68
+   },
+   "motion": {
+    "type": "follow",
+    "line": "chuodori",
+    "speed_mps": 24,
+    "landmarks": [
+     {
+      "subject": "radio-kaikan",
+      "near_m": 110,
+      "far_m": 320
+     },
+     {
+      "subject": "radio-depart",
+      "near_m": 110,
+      "far_m": 320
+     }
+    ]
+   }
+  },
+  {
+   "purpose": "Where the run comes to rest, over Manseibashi.",
+   "subject": "manseibashi",
+   "framing": {
+    "height_m": 60,
+    "pitch_deg": 68
+   },
+   "motion": {
+    "type": "eye",
+    "at": [
+     139.77127,
+     35.6987
+    ],
+    "bearing_deg": 186.7
+   },
+   "timing": {
+    "duration_s": 0.5
+   }
+  },
+  {
+   "purpose": "Pull up and back: the whole street, the way it came.",
+   "subject": "manseibashi",
+   "framing": {
+    "height_m": 360,
+    "pitch_deg": 52
+   },
+   "motion": {
+    "type": "eye",
+    "at": [
+     139.77167,
+     35.6967
+    ],
+    "bearing_deg": 6.7,
+    "speed_mps": 40
+   },
+   "timing": {
+    "pace": 2
+   }
+  }
+ ]
+}
