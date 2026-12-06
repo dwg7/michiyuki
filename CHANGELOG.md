@@ -1,6 +1,13 @@
 # Changes
 
-## 0.2.1 (unreleased)
+## 0.2.2 (unreleased)
+
+- A follow's landmarks are held while they go by (they share the shot's `pois_near_m` and `pois_far_m`, the first given; before, a landmark with its own
+  reach was let go of soon behind the camera, and a sideways look barely began).
+- `swing_s` of a follow (the shot's `pois_smooth_s`): how long the gaze takes to swing to a landmark and back, default 3 s. At 20 m/s a 3 s swing
+  turns by about 50 degrees; 0.8 s turns to about 111 degrees toward a building that lies at 101 degrees (the radio department, at 50 degrees per second).
+
+## 0.2.1 (2026-12-06)
 
 For the radio department tour (Akihabara).
 

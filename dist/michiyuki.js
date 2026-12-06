@@ -322,6 +322,11 @@ function parseShotScript(json) {
           shot.pois = raw.pois.map(([lng, lat, alt, near_m, far_m]) => ({ lng, lat, ...alt !== void 0 ? { alt } : {}, ...far_m !== void 0 ? { near_m, far_m } : {} }));
           shot.pois_near_m = num(raw, "pois_near_m") ?? 300;
           shot.pois_far_m = num(raw, "pois_far_m") ?? 700;
+          const swing = num(raw, "pois_smooth_s");
+          if (swing !== void 0) {
+            if (!(swing > 0)) throw new Error(`${where}: pois_smooth_s must be positive`);
+            shot.pois_smooth_s = swing;
+          }
           if (!(shot.pois_far_m > shot.pois_near_m && shot.pois_near_m >= 0)) throw new Error(`${where}: pois_far_m must be larger than pois_near_m`);
         }
         const maxPitch = num(raw, "max_pitch_deg");
@@ -550,8 +555,9 @@ function trackCamera(shot, groundAt, e) {
     const end = planned.t[planned.t.length - 1], n = Math.max(2, Math.ceil(end / POI_SMOOTH_DT_S) + 1), dt = end / (n - 1);
     const raw = Array.from({ length: n }, (_, i) => poiOffset(frame(arcAt(planned, i * dt))));
     const out = raw.map((_, i) => {
-      const edge = smooth(Math.min(i * dt, (n - 1 - i) * dt) / POI_SMOOTH_S);
-      const sigma = Math.min(POI_SMOOTH_S, i * dt / 3, (n - 1 - i) * dt / 3);
+      const swing = shot.pois_smooth_s ?? POI_SMOOTH_S;
+      const edge = smooth(Math.min(i * dt, (n - 1 - i) * dt) / swing);
+      const sigma = Math.min(swing, i * dt / 3, (n - 1 - i) * dt / 3);
       if (sigma < dt) return { a: edge * raw[i].a, dr: edge * raw[i].dr, dv: edge * raw[i].dv };
       const half = Math.ceil(3 * sigma / dt);
       let ws = 0, a = 0, dr = 0, dv = 0;
@@ -1250,6 +1256,7 @@ function compilePlan(plan, ctx) {
       const upDown = pace2(FOLLOW_VERTICAL_ACCEL);
       const speeds = f.clearance.map((c, n) => Math.max(5, Math.round(Math.min(cap, flowLimit * c, bend[n] > 0 ? Math.sqrt(upDown / bend[n]) : Infinity))));
       const pois = [];
+      let reach;
       for (const lm of m.landmarks ?? []) {
         const s = plan.subjects[lm.subject];
         if (!s) {
@@ -1261,6 +1268,7 @@ function compilePlan(plan, ctx) {
           err("motion", i, `landmarks: far_m must be larger than near_m (${lm.subject})`);
           return;
         }
+        if (!reach && (lm.near_m !== void 0 || lm.far_m !== void 0)) reach = { near, far };
         const where = lookOf(s), foot = ctx.ground(where.lng, where.lat) ?? 0;
         let alt = foot;
         if (s.structure) {
@@ -1268,7 +1276,7 @@ function compilePlan(plan, ctx) {
           if (!st) return;
           alt = st.foot + (lm.height_share ?? 0.5) * (st.top - st.foot);
         }
-        pois.push([where.lng, where.lat, +alt.toFixed(1), near, far]);
+        pois.push([where.lng, where.lat, +alt.toFixed(1)]);
       }
       shots.push({
         type: "track",
@@ -1279,7 +1287,7 @@ function compilePlan(plan, ctx) {
         offset_m: 0,
         alt_m: Math.round(first.h * 10) / 10,
         lead_m: Math.round(lead),
-        ...pois.length ? { pois } : {},
+        ...pois.length ? { pois, ...reach ? { pois_near_m: reach.near, pois_far_m: reach.far } : {}, ...m.swing_s !== void 0 ? { pois_smooth_s: m.swing_s } : {} } : {},
         ...varies ? { leads_m: f.leads.map((v) => +v.toFixed(2)), drops_m: f.drops.map((v) => +v.toFixed(2)) } : { level_gaze: true },
         motion: { cruise_mps: Math.max(...speeds), lateral_accel_mps2: pace2(3), accel_mps2: pace2(2.5), heading_dps: round1(10 * pace), round_m: 0, time_scale: 1 }
       });

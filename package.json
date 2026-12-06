@@ -1,6 +1,6 @@
 {
   "name": "@dwg7/michiyuki",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "A camera over a map: tours from a plan in screen terms or a shot script, as a function of time, checked before they play.",
   "license": "CC0-1.0",

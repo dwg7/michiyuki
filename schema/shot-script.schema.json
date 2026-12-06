@@ -602,6 +602,11 @@
           "type": "number",
           "exclusiveMinimum": 0
         },
+        "pois_smooth_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "seconds the gaze takes to swing to a point and back (default 3)"
+        },
         "motion": {
           "$ref": "#/$defs/motion"
         }

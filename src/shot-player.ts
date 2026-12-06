@@ -120,6 +120,8 @@ export interface TrackShot extends ShotBase {
    */
   pois_near_m?: number;
   pois_far_m?: number;
+  /** How long the gaze takes to swing to a point and back, seconds (default `POI_SMOOTH_S`, 3: a gaze swings through a few tens of degrees at 20 m/s; shorter swings further and faster). */
+  pois_smooth_s?: number;
 }
 /** E059: a camera stated by where it stands: its place, its height above sea level, and the way it looks (`pitch` from straight down). */
 export interface EyePose { lng: number; lat: number; alt: number; bearing: number; pitch: number }
@@ -299,6 +301,8 @@ export function parseShotScript(json: unknown): ShotScript {
           shot.pois = (raw.pois as number[][]).map(([lng, lat, alt, near_m, far_m]) => ({ lng: lng!, lat: lat!, ...(alt !== undefined ? { alt } : {}), ...(far_m !== undefined ? { near_m: near_m!, far_m } : {}) }));
           shot.pois_near_m = num(raw, "pois_near_m") ?? 300;
           shot.pois_far_m = num(raw, "pois_far_m") ?? 700;
+          const swing = num(raw, "pois_smooth_s");
+          if (swing !== undefined) { if (!(swing > 0)) throw new Error(`${where}: pois_smooth_s must be positive`); shot.pois_smooth_s = swing; }
           if (!(shot.pois_far_m > shot.pois_near_m && shot.pois_near_m >= 0)) throw new Error(`${where}: pois_far_m must be larger than pois_near_m`);
         }
         const maxPitch = num(raw, "max_pitch_deg");
@@ -592,8 +596,9 @@ function trackCamera(shot: TrackShot, groundAt: GroundAt | undefined, e: (u: num
     const out = raw.map((_, i) => {
       // E046: the offset fades out over the first and the last POI_SMOOTH_S seconds, so a point still in reach at either end does not
       // move the gaze at a joint (a plan's travel ended 290 m off the next subject, the Huis Ten Bosch hotel pulling it there).
-      const edge = smooth(Math.min(i * dt, (n - 1 - i) * dt) / POI_SMOOTH_S);
-      const sigma = Math.min(POI_SMOOTH_S, (i * dt) / 3, ((n - 1 - i) * dt) / 3);
+      const swing = shot.pois_smooth_s ?? POI_SMOOTH_S;
+      const edge = smooth(Math.min(i * dt, (n - 1 - i) * dt) / swing);
+      const sigma = Math.min(swing, (i * dt) / 3, ((n - 1 - i) * dt) / 3);
       if (sigma < dt) return { a: edge * raw[i]!.a, dr: edge * raw[i]!.dr, dv: edge * raw[i]!.dv };
       const half = Math.ceil((3 * sigma) / dt);
       let ws = 0, a = 0, dr = 0, dv = 0;

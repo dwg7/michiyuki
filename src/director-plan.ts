@@ -42,7 +42,9 @@ export type FillBy = "frame" | "width";
 /**
  * A subject a follow looks at on the way (hfu, 2026-12-06: along a road, a famous building seen sideways): as the camera comes within
  * `far_m` of it the gaze turns toward it, and looks straight at it within `near_m` (default 700 and 300, as the player's points of
- * interest), then comes back to the line. The point looked at is the subject's look-at point at `height_share` of its height (0: its
+ * interest), is held on it while it goes by, then comes back to the line. `near_m` and `far_m` are shared by the follow's landmarks: the
+ * first that gives them. The follow's `swing_s` is how long the gaze takes to swing to a landmark and back (default 3 s: at 20 m/s it turns
+ * by a few tens of degrees; a shorter swing turns further and faster). The point looked at is the subject's look-at point at `height_share` of its height (0: its
  * foot, 1: its top; default 0.5) when it stands (`structure`), else on the ground.
  */
 export interface PlanLandmark { subject: string; near_m?: number; far_m?: number; height_share?: number }
@@ -93,7 +95,7 @@ export type PlanMotion =
    * E057 (proposed): along `line`, from a cut to a cut, at the framing's `height_m` and `pitch_deg`: the gaze runs the whole line, the
    * camera behind it on the same line. `speed_mps`: a ceiling on the speed (else the ground-flow limit alone).
    */
-  | { type: "follow"; line: string; speed_mps?: number; framing_at?: PlanFramingAt[]; landmarks?: PlanLandmark[] }
+  | { type: "follow"; line: string; speed_mps?: number; framing_at?: PlanFramingAt[]; landmarks?: PlanLandmark[]; swing_s?: number }
   /**
    * E059 (proposed): the camera standing at `at`, looking toward `bearing_deg` at the framing's `pitch_deg`, `height_m` above the ground
    * there (the framing's) or at `alt_m` above sea level (a roof, which the ground does not hold). After another `eye` beat the camera
@@ -686,20 +688,25 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
       const upDown = pace2(FOLLOW_VERTICAL_ACCEL);
       const speeds = f.clearance.map((c, n) => Math.max(5, Math.round(Math.min(cap, flowLimit * c, bend[n]! > 0 ? Math.sqrt(upDown / bend[n]!) : Infinity))));
       // The landmarks the gaze turns to on the way (E057 follow; the player's points of interest).
-      const pois: Array<[number, number, number, number, number]> = [];
+      // Points of the shot's own reach (`[lng, lat, alt, near, far]`) are let go of soon behind the camera, which suits a tower looked at
+      // as it comes near; a landmark passed sideways is held while it goes by, so all share the shot's `pois_near_m` and `pois_far_m`
+      // (the first landmark's that gives them).
+      const pois: Array<[number, number, number]> = [];
+      let reach: { near: number; far: number } | undefined;
       for (const lm of m.landmarks ?? []) {
         const s = plan.subjects[lm.subject];
         if (!s) { err("subject", i, `landmarks: unknown subject "${lm.subject}"`); return; }
         const near = lm.near_m ?? 300, far = lm.far_m ?? 700;
         if (!(far > near && near >= 0)) { err("motion", i, `landmarks: far_m must be larger than near_m (${lm.subject})`); return; }
+        if (!reach && (lm.near_m !== undefined || lm.far_m !== undefined)) reach = { near, far };
         const where = lookOf(s), foot = ctx.ground(where.lng, where.lat) ?? 0;
         let alt = foot;
         if (s.structure) { const st = standing(lm.subject, i); if (!st) return; alt = st.foot + (lm.height_share ?? 0.5) * (st.top - st.foot); }
-        pois.push([where.lng, where.lat, +alt.toFixed(1), near, far]);
+        pois.push([where.lng, where.lat, +alt.toFixed(1)]);
       }
       shots.push({
         type: "track", subject: beat.subject, intent: beat.purpose, path: f.at.map((p, k): [number, number, number] => [p[0], p[1], +(f.camera[k]! - first.h).toFixed(3)]),
-        speeds_mps: speeds, offset_m: 0, alt_m: Math.round(first.h * 10) / 10, lead_m: Math.round(lead), ...(pois.length ? { pois } : {}),
+        speeds_mps: speeds, offset_m: 0, alt_m: Math.round(first.h * 10) / 10, lead_m: Math.round(lead), ...(pois.length ? { pois, ...(reach ? { pois_near_m: reach.near, pois_far_m: reach.far } : {}), ...(m.swing_s !== undefined ? { pois_smooth_s: m.swing_s } : {}) } : {}),
         ...(varies ? { leads_m: f.leads.map((v) => +v.toFixed(2)), drops_m: f.drops.map((v) => +v.toFixed(2)) } : { level_gaze: true }),
         motion: { cruise_mps: Math.max(...speeds), lateral_accel_mps2: pace2(3), accel_mps2: pace2(2.5), heading_dps: round1(10 * pace), round_m: 0, time_scale: 1 },
       } as unknown as Shot);

@@ -421,6 +421,11 @@
             "$ref": "#/$defs/landmark"
           },
           "description": "subjects the gaze turns to on the way"
+        },
+        "swing_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "seconds the gaze takes to swing to a landmark and back (default 3)"
         }
       },
       "additionalProperties": false,
