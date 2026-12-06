@@ -1249,6 +1249,27 @@ function compilePlan(plan, ctx) {
       const bend = f.camera.map((c, n) => n < k50 || n + k50 >= f.camera.length ? 0 : Math.abs(f.camera[n - k50] - 2 * c + f.camera[n + k50]) / (k50 * step) ** 2);
       const upDown = pace2(FOLLOW_VERTICAL_ACCEL);
       const speeds = f.clearance.map((c, n) => Math.max(5, Math.round(Math.min(cap, flowLimit * c, bend[n] > 0 ? Math.sqrt(upDown / bend[n]) : Infinity))));
+      const pois = [];
+      for (const lm of m.landmarks ?? []) {
+        const s = plan.subjects[lm.subject];
+        if (!s) {
+          err("subject", i, `landmarks: unknown subject "${lm.subject}"`);
+          return;
+        }
+        const near = lm.near_m ?? 300, far = lm.far_m ?? 700;
+        if (!(far > near && near >= 0)) {
+          err("motion", i, `landmarks: far_m must be larger than near_m (${lm.subject})`);
+          return;
+        }
+        const where = lookOf(s), foot = ctx.ground(where.lng, where.lat) ?? 0;
+        let alt = foot;
+        if (s.structure) {
+          const st = standing(lm.subject, i);
+          if (!st) return;
+          alt = st.foot + (lm.height_share ?? 0.5) * (st.top - st.foot);
+        }
+        pois.push([where.lng, where.lat, +alt.toFixed(1), near, far]);
+      }
       shots.push({
         type: "track",
         subject: beat.subject,
@@ -1258,6 +1279,7 @@ function compilePlan(plan, ctx) {
         offset_m: 0,
         alt_m: Math.round(first.h * 10) / 10,
         lead_m: Math.round(lead),
+        ...pois.length ? { pois } : {},
         ...varies ? { leads_m: f.leads.map((v) => +v.toFixed(2)), drops_m: f.drops.map((v) => +v.toFixed(2)) } : { level_gaze: true },
         motion: { cruise_mps: Math.max(...speeds), lateral_accel_mps2: pace2(3), accel_mps2: pace2(2.5), heading_dps: round1(10 * pace), round_m: 0, time_scale: 1 }
       });

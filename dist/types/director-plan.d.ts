@@ -38,6 +38,18 @@ export type PlanFrom = "sea" | {
  * the distance (E046: a low orbit of the Oshima yard went from 805 m to 733 m for fill 2.6 to 3.4).
  */
 export type FillBy = "frame" | "width";
+/**
+ * A subject a follow looks at on the way (hfu, 2026-12-06: along a road, a famous building seen sideways): as the camera comes within
+ * `far_m` of it the gaze turns toward it, and looks straight at it within `near_m` (default 700 and 300, as the player's points of
+ * interest), then comes back to the line. The point looked at is the subject's look-at point at `height_share` of its height (0: its
+ * foot, 1: its top; default 0.5) when it stands (`structure`), else on the ground.
+ */
+export interface PlanLandmark {
+    subject: string;
+    near_m?: number;
+    far_m?: number;
+    height_share?: number;
+}
 export interface PlanSubject {
     name: string;
     /** The subject's outline on the ground, [lng, lat] (an open ring: the last point is joined to the first). */
@@ -120,6 +132,7 @@ export type PlanMotion = {
     line: string;
     speed_mps?: number;
     framing_at?: PlanFramingAt[];
+    landmarks?: PlanLandmark[];
 }
 /**
  * E059 (proposed): the camera standing at `at`, looking toward `bearing_deg` at the framing's `pitch_deg`, `height_m` above the ground

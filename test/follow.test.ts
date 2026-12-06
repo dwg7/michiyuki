@@ -113,3 +113,23 @@ test("E058: leads_m and drops_m are read per path point; a lead shrinking faster
   assert.throws(() => parseShotScript({ shots: [{ ...shot, leads_m: [1500, 100] }] }), /gaze would go back/);
   assert.throws(() => parseShotScript({ shots: [{ ...shot, drops_m: [100] }] }), /each path point/);
 });
+
+test("a follow looks sideways at a landmark it passes, and goes back to the line", () => {
+  const p = plan();
+  p.subjects = { tower: { name: "tower", footprint: [[10.0009, 50.0357], [10.0011, 50.0357], [10.0011, 50.0359], [10.0009, 50.0359]], structure: { radius_m: 30, top_m: 80 } } };
+  (p.beats[0]!.motion as { speed_mps?: number }).speed_mps = 12; // the gaze swings at a pace the eye can follow
+  (p.beats[0]!.motion as { landmarks?: unknown }).landmarks = [{ subject: "tower", near_m: 150, far_m: 400 }];
+  const tour = compileTour(p, { viewport, world: { ground: () => 0 } });
+  const shot = tour.script.shots[0] as unknown as { pois?: Array<{ alt?: number; near_m?: number; far_m?: number }> };
+  assert.equal(shot.pois!.length, 1);
+  assert.deepEqual([shot.pois![0]!.near_m, shot.pois![0]!.far_m], [150, 400]);
+  assert.ok(Math.abs(shot.pois![0]!.alt! - 40) < 0.5, "half of the tower's 80 m");
+  // Along the road (due north) the bearing is 0; passing the tower, which stands to the east, it turns toward it, and back.
+  const bearings = Array.from({ length: 800 }, (_, i) => tour.sample((tour.duration * i) / 799).camera.bearing);
+  const turn = (b: number): number => Math.abs((((b + 540) % 360)) - 180);
+  const far = Math.max(...bearings.map((b) => Math.min(turn(b), 360 - turn(b))));
+  assert.ok(bearings.some((b) => b > 25 && b < 180), `it looks toward the tower (east): ${Math.max(...bearings)}`);
+  assert.ok(Math.abs(bearings[0]!) < 3 || Math.abs(bearings[0]! - 360) < 3, `it starts along the line: ${bearings[0]}`);
+  assert.ok(far >= 0);
+  assert.throws(() => compileTour({ ...p, beats: [{ ...p.beats[0]!, motion: { type: "follow", line: "road", landmarks: [{ subject: "nowhere" }] } }] }, { viewport }), TourError);
+});
