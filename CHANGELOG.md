@@ -1,5 +1,17 @@
 # Changes
 
+## 0.3.0 (unreleased)
+
+Smooth joints, for the radio department tour.
+
+- `join_s` on a shot (and `timing.join_s` on a plan beat): the joint with the shot before is made smooth over that many seconds, centred on the joint
+  (at most half of each shot). Every shot starts and ends at rest, so a joint was a stop (or a jump when the poses did not meet); over the window the
+  camera now follows one cubic Hermite curve from where the shot before is, with its speed there, to where the shot after will be, with its speed
+  then: nothing stops, and a jump becomes a flight. The place, bearing, pitch and the distance's logarithm are blended (`joint-blend.ts`);
+  `Timeline.joints` holds the windows, `sampleTimeline` applies them, so the player, the checks and the track all see them.
+- An `eye` beat after a `follow` flies from where the follow comes to rest (same place, height, bearing and pitch), as after another eye.
+- The radio department tour (95 s) uses both: its joint beats and the `joints.mjs` that matched poses are gone; the run is 44 m up (v2: 56 m).
+
 ## 0.2.2 (unreleased)
 
 - A follow's landmarks are held while they go by (they share the shot's `pois_near_m` and `pois_far_m`, the first given; before, a landmark with its own

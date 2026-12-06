@@ -171,7 +171,8 @@ export interface PlanBeat {
     /** E053: `pace` scales the beat's planned speed (1: as planned; 0.7: slower): an orbit's turn rate, a travel's, dolly's and crane's ground flow; a hold lasts 1/pace as long. */
     timing?: {
         duration_s?: number;
-        pace?: number;
+        pace?: number; /** E067: the joint with the beat before is smooth over this many seconds (the shot's `join_s`). */
+        join_s?: number;
     };
 }
 export interface DirectorPlan {

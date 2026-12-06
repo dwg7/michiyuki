@@ -217,6 +217,11 @@
           ],
           "description": "default easeInOut"
         },
+        "join_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "smooth the joint with the shot before over this many seconds"
+        },
         "duration_s": {
           "type": "number",
           "exclusiveMinimum": 0,
@@ -262,6 +267,11 @@
             "easeInOut"
           ],
           "description": "default easeInOut"
+        },
+        "join_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "smooth the joint with the shot before over this many seconds"
         },
         "duration_s": {
           "type": "number",
@@ -334,6 +344,11 @@
           ],
           "description": "default easeInOut"
         },
+        "join_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "smooth the joint with the shot before over this many seconds"
+        },
         "duration_s": {
           "type": "number",
           "exclusiveMinimum": 0,
@@ -382,6 +397,11 @@
             "easeInOut"
           ],
           "description": "default easeInOut"
+        },
+        "join_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "smooth the joint with the shot before over this many seconds"
         },
         "duration_s": {
           "type": "number",
@@ -432,6 +452,11 @@
             "easeInOut"
           ],
           "description": "default easeInOut"
+        },
+        "join_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "smooth the joint with the shot before over this many seconds"
         },
         "duration_s": {
           "type": "number",
@@ -492,6 +517,11 @@
             "easeInOut"
           ],
           "description": "default easeInOut"
+        },
+        "join_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "smooth the joint with the shot before over this many seconds"
         },
         "duration_s": {
           "type": "number",
@@ -656,6 +686,11 @@
             "easeInOut"
           ],
           "description": "default easeInOut"
+        },
+        "join_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "smooth the joint with the shot before over this many seconds"
         },
         "duration_s": {
           "type": "number",

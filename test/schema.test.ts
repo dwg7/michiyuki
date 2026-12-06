@@ -101,15 +101,15 @@ const NOTES = ["intent", "subject"];
 
 test("the shot schema names the keys the shot types have", () => {
   const shot = (k: string[], extra: string[] = []): string[] => sorted([...k, ...NOTES, ...extra]);
-  assert.deepEqual(of(shotSchema, "hold"), shot(keys<HoldShot>({ type: true, duration_s: true, easing: true, look_at: true, camera: true })));
-  assert.deepEqual(of(shotSchema, "crane"), shot(keys<CraneShot>({ type: true, duration_s: true, easing: true, look_at: true, from: true, to: true })));
-  assert.deepEqual(of(shotSchema, "traverse"), shot(keys<TraverseShot>({ type: true, duration_s: true, easing: true, from_look_at: true, to_look_at: true, camera: true })));
-  assert.deepEqual(of(shotSchema, "orbit"), shot(keys<OrbitShot>({ type: true, duration_s: true, easing: true, look_at: true, camera: true, sweep_deg: true })));
-  assert.deepEqual(of(shotSchema, "dolly"), shot(keys<DollyShot>({ type: true, duration_s: true, easing: true, look_at: true, to: true })));
-  assert.deepEqual(of(shotSchema, "eye"), shot(keys<EyeShot>({ type: true, duration_s: true, easing: true, from: true, to: true, rise_m: true })));
+  assert.deepEqual(of(shotSchema, "hold"), shot(keys<HoldShot>({ type: true, duration_s: true, easing: true, join_s: true, look_at: true, camera: true })));
+  assert.deepEqual(of(shotSchema, "crane"), shot(keys<CraneShot>({ type: true, duration_s: true, easing: true, join_s: true, look_at: true, from: true, to: true })));
+  assert.deepEqual(of(shotSchema, "traverse"), shot(keys<TraverseShot>({ type: true, duration_s: true, easing: true, join_s: true, from_look_at: true, to_look_at: true, camera: true })));
+  assert.deepEqual(of(shotSchema, "orbit"), shot(keys<OrbitShot>({ type: true, duration_s: true, easing: true, join_s: true, look_at: true, camera: true, sweep_deg: true })));
+  assert.deepEqual(of(shotSchema, "dolly"), shot(keys<DollyShot>({ type: true, duration_s: true, easing: true, join_s: true, look_at: true, to: true })));
+  assert.deepEqual(of(shotSchema, "eye"), shot(keys<EyeShot>({ type: true, duration_s: true, easing: true, join_s: true, from: true, to: true, rise_m: true })));
   // `timing` is the reader's own; `speeds_mps` goes into it.
   assert.deepEqual(of(shotSchema, "track"), shot(keys<Omit<TrackShot, "timing">>({
-    type: true, duration_s: true, easing: true, path: true, offset_m: true, alt_m: true, lead_m: true, lead_end_m: true, level_gaze: true, leads_m: true, drops_m: true,
+    type: true, duration_s: true, easing: true, join_s: true, path: true, offset_m: true, alt_m: true, lead_m: true, lead_end_m: true, level_gaze: true, leads_m: true, drops_m: true,
     look_at: true, max_pitch_deg: true, frame_place: true, pois: true, pois_near_m: true, pois_far_m: true, pois_smooth_s: true, motion: true,
   }), ["speeds_mps"]));
   assert.deepEqual(of(shotSchema, "camera"), keys<CameraSpec>({ zoom: true, pitch: true, bearing: true, alt_m: true, radius_m: true, range_m: true }));
@@ -134,7 +134,7 @@ test("the plan schema names the keys the plan types have", () => {
   assert.deepEqual(of(planSchema, "framingAt"), keys<PlanFramingAt>({ point: true, height_m: true, pitch_deg: true }));
   assert.deepEqual(of(planSchema, "beat"), keys<PlanBeat>({ purpose: true, subject: true, framing: true, motion: true, timing: true }));
   assert.deepEqual(of(planSchema, "framing"), keys<NonNullable<PlanBeat["framing"]>>({ fill: true, fill_by: true, pitch_deg: true, from: true, height_m: true }));
-  assert.deepEqual(of(planSchema, "timing"), keys<NonNullable<PlanBeat["timing"]>>({ duration_s: true, pace: true }));
+  assert.deepEqual(of(planSchema, "timing"), keys<NonNullable<PlanBeat["timing"]>>({ duration_s: true, pace: true, join_s: true }));
   assert.deepEqual(of(planSchema, "defaults"), keys<NonNullable<DirectorPlan["defaults"]>>({ pitch_deg: true, from: true, max_ground_flow: true, clearance_m: true, max_bearing_rate_dps: true }));
   assert.deepEqual(of(planSchema, "hold"), keys<M<"hold">>({ type: true }));
   assert.deepEqual(of(planSchema, "dolly"), keys<M<"dolly">>({ type: true }));

@@ -116,7 +116,7 @@ export interface PlanBeat {
   framing?: { fill?: number; fill_by?: FillBy; pitch_deg?: number; from?: PlanFrom; height_m?: number };
   motion: PlanMotion;
   /** E053: `pace` scales the beat's planned speed (1: as planned; 0.7: slower): an orbit's turn rate, a travel's, dolly's and crane's ground flow; a hold lasts 1/pace as long. */
-  timing?: { duration_s?: number; pace?: number };
+  timing?: { duration_s?: number; pace?: number; /** E067: the joint with the beat before is smooth over this many seconds (the shot's `join_s`). */ join_s?: number };
 }
 
 export interface DirectorPlan {
@@ -720,6 +720,8 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
         camera_at: [+f.at[k]![0].toFixed(5), +f.at[k]![1].toFixed(5)], camera_over_sea: ctx.isSea(f.at[k]![0], f.at[k]![1]), sea_share: +sightOf({ lng: end[0], lat: end[1] }, bearing, leadEnd, ctx).seaShare.toFixed(2),
         fill: null, duration_s: null, length_m: Math.round(f.length - lead), min_clearance_m: Math.round(Math.min(...f.clearance.slice(0, k + 1))),
       });
+      // E067: an `eye` after a follow flies from where the follow comes to rest (same place, height, bearing and pitch), so the two meet.
+      eye = { lng: f.at[k]![0], lat: f.at[k]![1], alt: f.camera[k]!, bearing, pitch: last.p };
       return;
     }
     if (m.type === "travel") {
@@ -922,6 +924,14 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
       camera_over_sea: p.overSea, sea_share: +p.seaShare.toFixed(2), fill, duration_s: duration,
     });
     prev = { subject: beat.subject, look, bearing: p.bearing, pitch, distance: range, r: range * Math.sin(pitch * DEG), h: range * Math.cos(pitch * DEG) };
+  });
+  // E067: a beat's `timing.join_s` smooths its joint with the beat before (each beat made one shot, in order).
+  reports.forEach((r, k) => {
+    const j = plan.beats[r.beat]?.timing?.join_s;
+    if (j === undefined || !shots[k]) return;
+    if (!(j > 0)) { err("timing", r.beat, "join_s must be positive"); return; }
+    if (r.beat === 0) warn("timing", r.beat, "join_s joins a beat to the one before; the first beat has none");
+    (shots[k] as { join_s?: number }).join_s = j;
   });
   return { shots, reports, diagnostics };
 }

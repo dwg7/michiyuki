@@ -521,6 +521,11 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "description": "1: as planned"
+        },
+        "join_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "smooth the joint with the beat before over this many seconds"
         }
       },
       "additionalProperties": false,
