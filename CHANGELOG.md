@@ -1,6 +1,6 @@
 # Changes
 
-## 0.3.0 (unreleased)
+## 0.4.0 (2026-12-09)
 
 Lines that carry their heights.
 
@@ -19,6 +19,17 @@ Packed shot scripts.
   Chitose to Haneda tour's script goes from 12,209,051 bytes to 5,274,516, and parses to the same path at every
   point. See `documents/packed-shot-scripts.md`.
 
+Follow smoothing, and the radio department tour at v4.
+
+- A `follow` can say how widely the compiler smooths its line: `motion.smooth_m`, the width in metres of the box means laid on the line
+  (and on the framing's leads and heights along it). A mapped centre line has a kink at every vertex; a wider smoothing cuts its corners
+  further and turns the camera more gently. Left out, it is 200 m, what every follow has had: the compiled shots are unchanged.
+- The radio department tour is v4 (135 s), from a measured diagnosis of v3: the dive's `pace` is 3, so its peak speed is 1.08 times its
+  stated 90 m/s (was 1.44); the run stops at Radio Kaikan for a quarter `orbit` and all four landmarks ride the run in; the pull up is
+  two flights at `pace` 1.5, turning half-way each. Nothing in the tour is over the turning limit now; its README has the measured table.
+
+## 0.3.0
+
 Smooth joints, for the radio department tour.
 
 - `join_s` on a shot (and `timing.join_s` on a plan beat): the joint with the shot before is made smooth over that many seconds, centred on the joint
@@ -27,13 +38,7 @@ Smooth joints, for the radio department tour.
   then: nothing stops, and a jump becomes a flight. The place, bearing, pitch and the distance's logarithm are blended (`joint-blend.ts`);
   `Timeline.joints` holds the windows, `sampleTimeline` applies them, so the player, the checks and the track all see them.
 - An `eye` beat after a `follow` flies from where the follow comes to rest (same place, height, bearing and pitch), as after another eye.
-- A `follow` can say how widely the compiler smooths its line: `motion.smooth_m`, the width in metres of the box means laid on the line
-  (and on the framing's leads and heights along it). A mapped centre line has a kink at every vertex; a wider smoothing cuts its corners
-  further and turns the camera more gently. Left out, it is 200 m, what every follow has had: the compiled shots are unchanged.
 - The radio department tour (95 s) uses both: its joint beats and the `joints.mjs` that matched poses are gone; the run is 44 m up (v2: 56 m).
-- The radio department tour is v4 (135 s), from a measured diagnosis of v3: the dive's `pace` is 3, so its peak speed is 1.08 times its
-  stated 90 m/s (was 1.44); the run stops at Radio Kaikan for a quarter `orbit` and all four landmarks ride the run in; the pull up is
-  two flights at `pace` 1.5, turning half-way each. Nothing in the tour is over the turning limit now; its README has the measured table.
 
 ## 0.2.2 (unreleased)
 
