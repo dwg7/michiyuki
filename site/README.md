@@ -2,10 +2,16 @@
 
 The michiyuki demo site, published at <https://dwg7.github.io/michiyuki/>.
 
-One page that loads every tour: radio department, the shot recipes, and the
-Muroran tours. It imports michiyuki from `../src/`, so the site always runs
-the latest development version on `main`; the tour data comes from
-`../examples/`, which stays the single source of truth.
+One page that loads every tour: radio department, the shot recipes, the
+Muroran tours, and the flights. It imports michiyuki from `../src/`, so the
+site always runs the latest development version on `main`; the tour data
+comes from `../examples/`, which stays the single source of truth.
+
+A tour too heavy to embed in the page is not embedded: its catalog entry in
+`src/main.js` gives a `url` instead of tour data, and the page fetches the
+shot script when the tour is chosen. The file lives in `public/tours/` (a
+copy of the example's `shots.json`; refresh it when the tour is recompiled)
+and the build copies it to `../docs/tours/`, next to the page.
 
 ## Build
 
