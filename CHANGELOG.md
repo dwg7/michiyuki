@@ -14,6 +14,9 @@ Smooth joints, for the radio department tour.
   (and on the framing's leads and heights along it). A mapped centre line has a kink at every vertex; a wider smoothing cuts its corners
   further and turns the camera more gently. Left out, it is 200 m, what every follow has had: the compiled shots are unchanged.
 - The radio department tour (95 s) uses both: its joint beats and the `joints.mjs` that matched poses are gone; the run is 44 m up (v2: 56 m).
+- The radio department tour is v4 (135 s), from a measured diagnosis of v3: the dive's `pace` is 3, so its peak speed is 1.08 times its
+  stated 90 m/s (was 1.44); the run stops at Radio Kaikan for a quarter `orbit` and all four landmarks ride the run in; the pull up is
+  two flights at `pace` 1.5, turning half-way each. Nothing in the tour is over the turning limit now; its README has the measured table.
 
 ## 0.2.2 (unreleased)
 

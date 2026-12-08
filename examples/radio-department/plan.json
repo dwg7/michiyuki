@@ -1,7 +1,7 @@
 {
- "_note": "Radio department: a short tour over Akihabara, a benchmark of michiyuki's range, flown along Chuo-dori. Comfort limits are measured here, not kept (check()).",
+ "_note": "Radio department: a short tour over Akihabara, a benchmark of michiyuki's range, flown along Chuo-dori. v4: the dive's pace is set from its measured overshoot, the run stops at Radio Kaikan for an orbit, and the pull up is two gentler flights; what check() still reports is in the README.",
  "title": "Radio department",
- "intent": "Down from high over Suehirocho, along Chuo-dori between the buildings, the radio buildings seen sideways, out over Manseibashi.",
+ "intent": "Down from high over Suehirocho, along Chuo-dori between the buildings, a stop at Radio Kaikan, the radio buildings seen sideways, out over Manseibashi.",
  "subjects": {
   "suehirocho": {
    "name": "Suehirocho, the north end of Chuo-dori",
@@ -136,7 +136,7 @@
     ]
    ],
    "look_at": [
-    139.77312,
+    139.77285,
     35.69834
    ],
    "structure": {
@@ -146,8 +146,8 @@
   }
  },
  "lines": {
-  "chuodori": {
-   "name": "Chuo-dori, Suehirocho to Manseibashi (GSI optimized vector tiles, RdCL)",
+  "chuodori-north": {
+   "name": "Chuo-dori, Suehirocho to Radio Kaikan (GSI optimized vector tiles, RdCL)",
    "path": [
     [
      139.77179,
@@ -284,6 +284,15 @@
     [
      139.7703,
      35.69544
+    ]
+   ]
+  },
+  "chuodori-south": {
+   "name": "Chuo-dori, Radio Kaikan to the Sudacho bend (GSI optimized vector tiles, RdCL)",
+   "path": [
+    [
+     139.7703,
+     35.69544
     ],
     [
      139.77028,
@@ -361,11 +370,11 @@
     "speed_mps": 90
    },
    "timing": {
-    "pace": 4
+    "pace": 3
    }
   },
   {
-   "purpose": "Run between the buildings; the radio buildings, the station and Manseibashi seen sideways as they pass.",
+   "purpose": "Run between the buildings to Radio Kaikan; the station, the radio department store and the Kaikan seen sideways as they pass, and Manseibashi's top ahead as the run slows.",
    "subject": "suehirocho",
    "framing": {
     "height_m": 44,
@@ -376,25 +385,83 @@
    },
    "motion": {
     "type": "follow",
-    "line": "chuodori",
+    "line": "chuodori-north",
     "speed_mps": 20,
-    "swing_s": 1.5,
+    "swing_s": 2.5,
     "landmarks": [
      {
-      "subject": "radio-kaikan",
-      "near_m": 120,
-      "far_m": 280
+      "subject": "akihabara-station",
+      "near_m": 150,
+      "far_m": 350
      },
      {
       "subject": "radio-depart"
      },
      {
-      "subject": "akihabara-station"
+      "subject": "radio-kaikan"
      },
      {
-      "subject": "manseibashi"
+      "subject": "manseibashi",
+      "height_share": 1.0
      }
     ]
+   }
+  },
+  {
+   "purpose": "Stop at Radio Kaikan: a quarter of the way round it, from the street side to its north, ending looking down the street.",
+   "subject": "radio-kaikan",
+   "framing": {
+    "fill": 0.6,
+    "height_m": 44,
+    "from": {
+     "bearing_deg": 90
+    }
+   },
+   "timing": {
+    "pace": 4,
+    "join_s": 8
+   },
+   "motion": {
+    "type": "orbit",
+    "sweep_deg": 90
+   }
+  },
+  {
+   "purpose": "Run on, out over Manseibashi.",
+   "subject": "suehirocho",
+   "framing": {
+    "height_m": 44,
+    "pitch_deg": 80
+   },
+   "timing": {
+    "join_s": 6
+   },
+   "motion": {
+    "type": "follow",
+    "line": "chuodori-south",
+    "speed_mps": 20,
+    "swing_s": 2.5
+   }
+  },
+  {
+   "purpose": "Pull up and turn half-way back, over the station side.",
+   "subject": "manseibashi",
+   "framing": {
+    "height_m": 140,
+    "pitch_deg": 65
+   },
+   "motion": {
+    "type": "eye",
+    "at": [
+     139.7712,
+     35.6952
+    ],
+    "bearing_deg": 95,
+    "speed_mps": 40
+   },
+   "timing": {
+    "pace": 1.5,
+    "join_s": 3
    }
   },
   {
@@ -404,10 +471,6 @@
     "height_m": 240,
     "pitch_deg": 55
    },
-   "timing": {
-    "pace": 2,
-    "join_s": 5
-   },
    "motion": {
     "type": "eye",
     "at": [
@@ -416,6 +479,10 @@
     ],
     "bearing_deg": 8,
     "speed_mps": 40
+   },
+   "timing": {
+    "pace": 1.5,
+    "join_s": 5
    }
   }
  ]
