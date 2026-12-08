@@ -76,25 +76,40 @@ The follow's smoothing is 30 m. At 60 m the smoothed path cut the
 north approach's bend onto the hillside inside it, and the check put
 the camera up to 5 m under that slope; at 30 m it stays on the road.
 
+The framing height is 2 m on the approaches and 4 m through the loop
+(`framing_at`, points 15 to 53). The deck is not what crowds the
+camera in the loop; the hillside is — the slope stands above the road
+within a few metres on the uphill side, and at pitch 84 the sightline
+runs into that face where the road bends into the hill. The extra
+2 m is the room that face needs. The unmeasured points of the stacked
+core also carry one more metre of surface than the model gives them,
+as margin against the sheet's own ±1 m there.
+
 ## What the check says
 
-365.3 s, 3 shots. Measured on the compiled script:
+358.0 s, 3 shots. Measured on the compiled script:
 
 - against the tileset's sheet, at the 46 points it could be read: the
-  camera is never under the deck — minimum 0.3 m over it, median
-  2.0 m, the framing's height.
-- the follow's speed (0.25 s samples): 5 to 12 m/s, with no local
+  camera is never under the deck — minimum 1.0 m over it (on the south
+  approach; in the loop it rides at the framing's 4 m), median
+  2.7 m.
+- against the terrain the demo draws: in the loop the camera now
+  keeps 5.7 to 6.0 m (it kept 1.2 to 1.7 m at 2 m framing). The
+  thinnest margin left is 1.2 m, on the north approach, where the two
+  elevation models disagree by metres; against the tileset's road
+  there the camera keeps its 2 m.
+- the follow's speed (0.25 s samples): 5 to 14 m/s, with no local
   dips — one planned profile, where the eye chain pulsed every few
   seconds.
-- turning: one warning, peak 18.4 degrees per second at the loop's
-  entry, where the eye chain had 21 warnings peaking at 28.4. A car
-  on this road (40 m radius at about 40 km/h) turns at about
-  16 degrees per second sustained.
+- turning: one warning, peak 19.8 degrees per second in the loop,
+  where the eye chain had 21 warnings peaking at 28.4. A car on this
+  road (40 m radius at about 40 km/h) turns at about 16 degrees per
+  second sustained.
 - clearance warnings of one note: the camera is under the demo's
-  15 m clearance (its least height over the terrain is 1.2 m), where
-  a clearance-aware player lowers the pitch while playing. That
-  lowering is what road level tests against; the demo site's player
-  does not apply it, so the tour plays at pitch 84 as compiled.
+  15 m clearance, where a clearance-aware player lowers the pitch
+  while playing. That lowering is what road level tests against; the
+  demo site's player does not apply it, so the tour plays at pitch 84
+  as compiled.
 - not checked: data-edge, as with the other tours here.
 
 ## Credit
