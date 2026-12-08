@@ -34,11 +34,41 @@ of splat heights within a few metres of each point). Where the sheet
 is unambiguous it replaces the model; it showed the modelled profile
 running up to 18 m under the real deck at the loop's entry (points 14
 to 17, where the model followed the elevation API down the slope the
-viaduct crosses) and about 2 m under it through the loop, so the
-unmeasured points inside the loop (where the turns stack, the lower
-deck is in the upper one's shadow in the point cloud and no sheet can
-be read) carry the model plus that 2 m, and one metre more where the
-turns stack, as margin against the sheet's own +-1 m there.
+viaduct crosses). Inside the loop the two turns stack, the lower deck
+is in the upper one's shadow in the point cloud, and no sheet can be
+read for most points there: that is the stacked core, modelled on the
+winding angle as the next paragraphs describe.
+
+Inside the stacked core (points 18 to 38) most of the sheet picks
+cannot be trusted: within a few metres of a point there, the point
+cloud holds both decks and the slope between them, and the picks
+zigzag +-10 m from point to point -- a -49% plunge at point 18, then
+grades of +13, -25, +12, -25, +13, +31 and -43% across points 27 to
+39 -- where the real deck descends monotonically. They are the other
+tier's deck, or the slope, read at the wrong point. So the core's
+surface is modelled, not measured: the bridge's deck is a
+constant-grade spiral, so its height is linear in the winding angle
+between the two anchors the measurements do support -- point 17
+(242 m at +91 degrees, the last sheet of the entry sequence that
+descends smoothly point to point) and point 39 (207 m at -758
+degrees). That is 0.041 m of fall per degree of winding, about 15 m
+per turn. The core is the points between the anchors whose sheet
+pick deviates from that line by more than 3 m; the picks at points
+36 and 38 sit within about a metre of it and stay.
+
+The exit anchor needs care, because the first reading of this plan
+got it wrong: point 39's height was taken as the elevation-API model
+plus 3 m (195.5 m), but the API there reads the bare earth of the
+gully under the viaduct's tail, not the deck. The tileset at point
+39 holds one flat sheet at 207 m (the median splat within 2.5 m),
+and the tail's sheets read the same way -- the dominant flat sheet
+within 2.5 m of each point -- descend smoothly from 207 m at point
+39 to 186 m at point 47, meeting the exit sequence at point 48
+(183.5 m). Those readings are in SHEET below, marked as the tail's.
+With the anchor at 195.5 m the winding line ran 10 m under the
+terrain the check reads at points 36 to 38 and the compile failed;
+at 207 m it passes within about a metre of the lowest sheet the
+tileset holds at those points.
 
 The framing height is 2 m on the approaches and 4 m through the loop
 (framing_at, points 15 to 53). The deck is not what crowds the camera
@@ -104,18 +134,60 @@ SHEET = {5: 267, 6: 265.5, 7: 265.5, 8: 262.5, 9: 259, 10: 258.5, 11: 255.5,
          12: 253, 13: 250.5, 14: 248.5, 15: 246.5, 16: 244.5, 17: 242, 18: 224.5,
          19: 220, 20: 221.5, 21: 219, 22: 217.5, 23: 216.5, 24: 214.5, 25: 215,
          26: 214, 27: 207.5, 28: 212.5, 29: 209.5, 30: 202.5, 33: 203.5,
-         34: 195.5, 35: 199.5, 36: 212, 37: 213.5, 38: 209.5, 48: 183.5,
+         34: 195.5, 35: 199.5, 36: 212, 37: 213.5, 38: 209.5,
+         # The viaduct tail's sheets (see the docstring): the dominant flat
+         # sheet within 2.5 m of the point, read 2026-12-09.
+         39: 207, 40: 204, 41: 202.5, 42: 199, 43: 197, 44: 194, 45: 191.5,
+         46: 189.5, 47: 186, 48: 183.5,
          49: 181.5, 50: 179, 51: 178, 52: 176.5, 53: 175.5, 54: 175, 55: 174,
          56: 172, 57: 170.5, 58: 167, 59: 167.5, 60: 164, 61: 161.5}
 
+# The stacked core's surface is modelled on the winding angle (see the
+# docstring): height linear in the angle around the loop's centre
+# between the two anchors the sheet supports, points 17 and 39.
+CENTRE = (138.9387, 34.7920)
+wind = []
+_prev = None
+for p in pts:
+    a = math.degrees(math.atan2((p[1] - CENTRE[1]) * 111000,
+                                (p[0] - CENTRE[0]) * 111000 * math.cos(math.radians(CENTRE[1]))))
+    if _prev is not None:
+        while a - _prev > 180:
+            a -= 360
+        while a - _prev < -180:
+            a += 360
+    wind.append(a)
+    _prev = a
+TOP, BOT = 17, 39
+_wind_top = (SHEET[TOP], wind[TOP])
+_wind_bot = (SHEET[BOT], wind[BOT])
+
+def wind_model(k):
+    """The deck's height at point k from the winding model: linear in the
+    winding angle between the anchors at points 17 and 39."""
+    h0, w0 = _wind_top
+    h1, w1 = _wind_bot
+    return h0 + (h1 - h0) * (wind[k] - w0) / (w1 - w0)
+
+# The core: the points between the anchors whose sheet pick deviates
+# from the winding model by more than 3 m (the unmeasured points between
+# them take the model too, for one continuous surface). From the data
+# this is points 18..35 and 37; the picks at 36 and 38 sit within about
+# a metre of the line and stay.
+CORE = [k for k in range(TOP + 1, BOT)
+        if k not in SHEET or abs(SHEET[k] - wind_model(k)) > 3]
+
 def surface(k):
-    """The surface at point k: the measured sheet where it could be read, else the
-    model (plus the 2 m the measurements found it low by, inside the loop, and one
-    metre more at the unmeasured points of the stacked core, where the sheet can
-    only be read to about +-1 m in any case: that metre is held as margin). On the
+    """The surface at point k: the winding model inside the stacked core, else
+    the measured sheet where it could be read, else the elevation-API model
+    (plus 3 m inside the loop's span, the correction the first reading of
+    this plan applied there; no point currently falls back to it, the core
+    and the tail's sheets having replaced it). On the
     approaches the road is on the ground, so the surface is the higher of the sheet
     and the terrain there: the two readings of the same hillside differ by metres,
     and the camera must clear both (the eye version's altitudes did the same)."""
+    if k in CORE:
+        return wind_model(k)
     if k in SHEET:
         s = SHEET[k]
     else:
