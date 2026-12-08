@@ -42,5 +42,6 @@ every joint. Each recipe adds what it promises (the look-at point stays, the bea
 - A recipe's view has to be one the page can show. The map in `examples/recipes.html` pitches to 85 degrees at most and clamps the
   rest silently, so a recipe that asks for more is not played as written; the dive's test holds it under that.
 
-Left out: a fly-over (an orbit, a `travel` and an orbit). One kilometre of `travel` took 72 s at the default pace and the second orbit
-turned past the limit; it needs tuning of its own.
+Left out: a fly-over (an orbit, a `travel` and an orbit). Between two subjects 0.8 km apart the `travel` was a 2.4 km flight (it leaves
+the first orbit at its 2 km radius) and took 72 s at the default pace, and the second orbit turned past the comfort limit (17.9 degrees
+per second); it needs tuning of its own.
