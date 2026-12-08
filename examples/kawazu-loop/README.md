@@ -55,8 +55,8 @@ Information Authority of Japan elevation API values along the line
 descend smoothly on the two approaches, where the road is on the
 ground (277.5 m down to 223 m; 174 m down to 159 m), and oscillate by
 about ±15 m through the loop, where they read the slope the viaduct
-crosses. The loop's deck is modelled as a steady −4.5% grade between
-those anchors.
+crosses. A first model took the loop's deck as a steady −4.5% grade
+between those anchors.
 
 That profile was then measured against the ground the viewer
 actually draws — the surfels of the dorayaki-kawazu tileset (read
@@ -64,13 +64,31 @@ actually draws — the surfels of the dorayaki-kawazu tileset (read
 replace the model where they could be read (`SHEET` in
 `make-plan.py`). At the loop's entry the model followed the elevation
 API down the slope the viaduct crosses and ran up to 18 m under the
-real deck; through the loop the real deck sits about 2 m over the
-model, so the unmeasured points there carry the model plus 2 m. Where
-the turns stack, the lower deck is in the upper one's shadow in the
-point cloud and no sheet can be read. On the approaches, where the
-road is on the ground, the surface the line carries is the higher of
-the sheet and the terrain: the two readings of the same hillside
-differ by metres, and the camera must clear both.
+real deck. On the approaches, where the road is on the ground, the
+surface the line carries is the higher of the sheet and the terrain:
+the two readings of the same hillside differ by metres, and the
+camera must clear both.
+
+Inside the loop the turns stack, and there most of the sheet picks
+could not be trusted: within a few metres of a point the point cloud
+holds both decks and the slope between them, and the picks zigzagged
+— a −49% plunge at the loop's entry, then grades of +13, −25, +12,
+−25, +13, +31 and −43% across the second turn — where the real deck
+descends monotonically. Those points (18 to 35 and 37) now carry a
+model instead: the deck is a constant-grade spiral, so its height is
+linear in the winding angle around the loop's centre, between the
+two anchors the measurements support — 242 m at point 17, where the
+entry's sheet sequence ends, and 207 m at point 39. The picks at
+points 36 and 38 sit within about a metre of that line and stay.
+Point 39's own first reading (195.5 m) was the elevation-API model
+plus 3 m, but the API there reads the bare earth of the gully under
+the viaduct's tail; the tileset holds one flat sheet at 207 m, and
+the tail's sheets read the same way (the dominant flat sheet within
+2.5 m) descend smoothly — 207, 204, 202.5, 199, 197, 194, 191.5,
+189.5, 186 — to meet the exit sequence at point 48. With the anchor
+at 195.5 m the modelled core ran about 10 m under the terrain at
+points 36 to 38 and the compile's check failed; at 207 m it passes
+within about a metre of the lowest sheet there.
 
 The follow's smoothing is 30 m. At 60 m the smoothed path cut the
 north approach's bend onto the hillside inside it, and the check put
@@ -81,30 +99,35 @@ The framing height is 2 m on the approaches and 4 m through the loop
 camera in the loop; the hillside is — the slope stands above the road
 within a few metres on the uphill side, and at pitch 84 the sightline
 runs into that face where the road bends into the hill. The extra
-2 m is the room that face needs. The unmeasured points of the stacked
-core also carry one more metre of surface than the model gives them,
-as margin against the sheet's own ±1 m there.
+2 m is the room that face needs.
 
 ## What the check says
 
-358.0 s, 3 shots. Measured on the compiled script:
+384.7 s, 3 shots. Measured on the compiled script:
 
-- against the tileset's sheet, at the 46 points it could be read: the
-  camera is never under the deck — minimum 1.0 m over it (on the south
-  approach; in the loop it rides at the framing's 4 m), median
-  2.7 m.
-- against the terrain the demo draws: in the loop the camera now
-  keeps 5.7 to 6.0 m (it kept 1.2 to 1.7 m at 2 m framing). The
-  thinnest margin left is 1.2 m, on the north approach, where the two
-  elevation models disagree by metres; against the tileset's road
-  there the camera keeps its 2 m.
-- the follow's speed (0.25 s samples): 5 to 14 m/s, with no local
-  dips — one planned profile, where the eye chain pulsed every few
-  seconds.
-- turning: one warning, peak 19.8 degrees per second in the loop,
-  where the eye chain had 21 warnings peaking at 28.4. A car on this
-  road (40 m radius at about 40 km/h) turns at about 16 degrees per
-  second sustained.
+- against the tileset's sheet (the camera sampled every 0.25 s, each
+  position assigned to the line point it passes): at the points
+  outside the stacked core the minimum is 0.1 m over the sheet, on
+  the south approach — the same measurement on the previous plan
+  gives the same 0.1 m, so the surface fix does not regress it; the
+  figure is the lead geometry on a steep grade, the camera's height
+  being set from the road ahead. Against the tail's sheets (points
+  39 to 47) the camera now keeps 2.2 m or more, where the previous
+  plan ran up to 5.1 m under them. Over the surface the line itself
+  carries, through points 15 to 53, the camera keeps 1.3 m or more.
+- against the terrain the demo draws: in the loop the camera keeps
+  5.8 m (it kept 1.2 to 1.7 m at 2 m framing). The thinnest margin
+  left is 1.2 m, on the north approach, where the two elevation
+  models disagree by metres; against the tileset's road there the
+  camera keeps its 2 m.
+- the follow's speed (0.25 s samples): a steady 5 m/s through the
+  loop, the planned floor. The previous plan's 358.0 s was shorter
+  because its two cliff dives (peaks of 14 m/s) borrowed the time;
+  with the deck's profile monotonic the run takes 384.7 s.
+- turning: no warnings. The previous plan had one, peaking at 19.8
+  degrees per second in the loop, where the eye chain had 21 warnings
+  peaking at 28.4. A car on this road (40 m radius at about 40 km/h)
+  turns at about 16 degrees per second sustained.
 - clearance warnings of one note: the camera is under the demo's
   15 m clearance, where a clearance-aware player lowers the pitch
   while playing. That lowering is what road level tests against; the
