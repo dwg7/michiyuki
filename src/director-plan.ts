@@ -73,8 +73,14 @@ export interface PlanPlace { name: string; at: [number, number]; alt_m?: number 
  */
 export interface PlanVia { place: string; height_m?: number; /** E053: instead of `height_m`, the camera at `height_share` of the standing subject `of` (0: its foot, 1: its top). */ of?: string; height_share?: number; max_ground_flow?: number; round?: { radius_m: number; sweep_deg: number } }
 
-/** E057: a line on the ground to fly along (a waterfront, a railway, a list of places), [lng, lat] in the order flown. */
-export interface PlanLine { name: string; path: Array<[number, number]> }
+/**
+ * E057: a line on the ground to fly along (a waterfront, a railway, a list of places), [lng, lat] in the order flown.
+ * A line may carry its own heights instead: [lng, lat, height] on every point, the height in metres above sea level.
+ * A follow over such a line runs on the line's own surface (a bridge deck, a surveyed path) rather than the ground
+ * model's: the surface, the envelope and the clearance are all read from the line, and the ground is not asked.
+ * All of a line's points carry a height, or none do.
+ */
+export interface PlanLine { name: string; path: Array<[number, number] | [number, number, number]> }
 
 /**
  * E058: the framing as a follow's gaze reaches the line's point `point` (1 is the first): its height and pitch there, either left out being
@@ -192,7 +198,7 @@ const DEG = Math.PI / 180;
 const EARTH_RADIUS_M = 6378137;
 
 /** Metres east and north of `o` (the player's local frame, a sphere of radius 6378137). */
-function local(o: LngLat, p: [number, number]): [number, number] {
+function local(o: LngLat, p: readonly [number, number] | readonly [number, number, number]): [number, number] {
   return [(p[0] - o.lng) * DEG * EARTH_RADIUS_M * Math.cos(o.lat * DEG), (p[1] - o.lat) * DEG * EARTH_RADIUS_M];
 }
 function unlocal(o: LngLat, e: number, n: number): [number, number] {
@@ -303,11 +309,11 @@ export function dollyDuration(d0: number, d1: number, maxGroundFlow: number, pit
 }
 
 /** The bearing (degrees clockwise from north) from a toward b, in a's local frame. */
-function bearingTo(a: [number, number], b: [number, number]): number {
+function bearingTo(a: readonly [number, number] | readonly [number, number, number], b: readonly [number, number] | readonly [number, number, number]): number {
   const [e, n] = local({ lng: a[0], lat: a[1] }, b);
   return ((Math.atan2(e, n) / DEG) % 360 + 360) % 360;
 }
-function distanceTo(a: [number, number], b: [number, number]): number {
+function distanceTo(a: readonly [number, number] | readonly [number, number, number], b: readonly [number, number] | readonly [number, number, number]): number {
   const [e, n] = local({ lng: a[0], lat: a[1] }, b);
   return Math.hypot(e, n);
 }
@@ -430,24 +436,30 @@ function framingAlong(keys: readonly FollowKey[], a: number): { h: number; p: nu
  * climbing and sinking no steeper than `FOLLOW_MAX_GRADIENT`, then smoothed likewise, plus the framing's height; smoothing a height raised
  * over that window leaves it no lower than the ground under the line of sight needs.
  */
-function followPath(line: ReadonlyArray<[number, number]>, keys: readonly FollowKey[], ctx: CompileContext, smoothM: number = FOLLOW_SMOOTH_M): { at: Array<[number, number]>; camera: number[]; clearance: number[]; leads: number[]; drops: number[]; length: number; error?: string } {
+function followPath(line: ReadonlyArray<readonly [number, number] | readonly [number, number, number]>, keys: readonly FollowKey[], ctx: CompileContext, smoothM: number = FOLLOW_SMOOTH_M): { at: Array<[number, number]>; camera: number[]; clearance: number[]; leads: number[]; drops: number[]; length: number; error?: string } {
   const o = { lng: line[0]![0], lat: line[0]![1] };
-  const xy = line.map((p) => local(o, p)).filter((p, i, a) => i === 0 || Math.hypot(p[0] - a[i - 1]![0], p[1] - a[i - 1]![1]) > 0.5);
+  /** The line's own heights, when it carries them (the caller has checked: all of its points, or none). */
+  const carried = line.every((p) => p.length === 3);
+  const kept = line.map((p) => ({ at: local(o, p), h: p.length === 3 ? p[2]! : 0 })).filter((p, i, a) => i === 0 || Math.hypot(p.at[0] - a[i - 1]!.at[0], p.at[1] - a[i - 1]!.at[1]) > 0.5);
+  const xy = kept.map((p) => p.at), lineH = kept.map((p) => p.h);
   const back = framingAlong(keys, 0).lead;
   const [a, b] = [xy[0]!, xy[1]!], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
   xy.unshift([a[0] - ((b[0] - a[0]) / d) * back, a[1] - ((b[1] - a[1]) / d) * back]);
+  lineH.unshift(lineH[0]!);
   const arc = arcLengths(xy);
   const total = arc[arc.length - 1]!;
   const n = Math.max(2, Math.ceil(total / FOLLOW_STEP_M) + 1), ds = total / (n - 1);
   let j = 1;
-  const sampled = Array.from({ length: n }, (_, i): [number, number] => {
+  const sampled: Array<[number, number]> = [], sampledH: number[] = [];
+  for (let i = 0; i < n; i++) {
     const s = i * ds;
     while (j < arc.length - 1 && arc[j]! < s) j++;
     const f = arc[j]! > arc[j - 1]! ? Math.min(1, (s - arc[j - 1]!) / (arc[j]! - arc[j - 1]!)) : 0;
     const p = xy[j - 1]!, q = xy[j]!;
-    return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
-  });
-  const w = Math.ceil(FOLLOW_SMOOTH_M / ds), half = Math.floor(Math.ceil(smoothM / ds) / 2);
+    sampled.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]);
+    sampledH.push(lineH[j - 1]! + (lineH[j]! - lineH[j - 1]!) * f);
+  }
+  const w = carried ? 0 : Math.ceil(FOLLOW_SMOOTH_M / ds), half = Math.floor(Math.ceil(smoothM / ds) / 2);
   /** A box mean over ±`half` samples, the values mirrored through each end (a straight run stays what it is, the ends stay). */
   const mean = (v: number[]): number[] => {
     const at = (k: number): number => (k < 0 ? 2 * v[0]! - v[Math.min(n - 1, -k)]! : k > n - 1 ? 2 * v[n - 1]! - v[Math.max(0, 2 * (n - 1) - k)]! : v[k]!);
@@ -486,7 +498,10 @@ function followPath(line: ReadonlyArray<[number, number]>, keys: readonly Follow
   // Smoothed as the line is: easing to rest at each key and off again, over short pieces of line, bent the camera's path sharply there.
   const leads = mean(mean(eased.map((v) => v.lead))), drops = mean(mean(eased.map((v) => v.h)));
   const here = leads.map((lead, i) => ({ lead, h: drops[i]! }));
-  const ground = at.map((p) => ctx.ground(p[0], p[1]) ?? 0);
+  // A line that carries its heights is its own ground: smoothed as the line is, and the envelope below runs only
+  // from the camera to its gaze (w is 0), since the surface is known at the line itself and the wide window that
+  // guards against unknown ground beside the line would lift the camera toward the highest deck within it.
+  const ground = carried ? mean(mean(sampledH)) : at.map((p) => ctx.ground(p[0], p[1]) ?? 0);
   let seen = 0;
   const top = ground.map((_, i) => {
     while (seen < n - 1 && arcS[seen]! < arcS[i]! + here[i]!.lead) seen++;
@@ -660,6 +675,7 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
       prev = null; // a follow ends where its line does; the beat after it starts afresh
       const line = plan.lines?.[m.line];
       if (!line) { err("motion", i, `unknown line "${m.line}" (the plan names ${Object.keys(plan.lines ?? {}).join(", ") || "none"})`); return; }
+      if (line.path.some((p) => p.length === 3) && !line.path.every((p) => p.length === 3)) { err("motion", i, `line "${m.line}": heights on some of its points only (all of a line's points carry a height, or none do)`); return; }
       if (line.path.length < 2 || distanceTo(line.path[0]!, line.path[1]!) < 0.5) { err("motion", i, `line "${m.line}" needs at least two points apart`); return; }
       const h = beat.framing?.height_m;
       if (!(h !== undefined && h > 0)) { err("framing", i, "a follow needs framing.height_m"); return; }

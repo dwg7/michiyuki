@@ -90,10 +90,16 @@ export interface PlanVia {
         sweep_deg: number;
     };
 }
-/** E057: a line on the ground to fly along (a waterfront, a railway, a list of places), [lng, lat] in the order flown. */
+/**
+ * E057: a line on the ground to fly along (a waterfront, a railway, a list of places), [lng, lat] in the order flown.
+ * A line may carry its own heights instead: [lng, lat, height] on every point, the height in metres above sea level.
+ * A follow over such a line runs on the line's own surface (a bridge deck, a surveyed path) rather than the ground
+ * model's: the surface, the envelope and the clearance are all read from the line, and the ground is not asked.
+ * All of a line's points carry a height, or none do.
+ */
 export interface PlanLine {
     name: string;
-    path: Array<[number, number]>;
+    path: Array<[number, number] | [number, number, number]>;
 }
 /**
  * E058: the framing as a follow's gaze reaches the line's point `point` (1 is the first): its height and pitch there, either left out being

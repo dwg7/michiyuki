@@ -2,6 +2,14 @@
 
 ## 0.3.0 (unreleased)
 
+Lines that carry their heights.
+
+- A plan's line may give a height on every point (`[lng, lat, height]`, metres above sea level). A `follow` over
+  such a line runs on the line's own surface — a bridge deck, a surveyed path — instead of the ground model's:
+  the surface, the height envelope and the clearance are read from the line, the envelope runs only from the
+  camera to its gaze, and the ground is not asked. Heights on some of a line's points only are a compile error.
+  See `documents/line-heights.md`.
+
 Packed shot scripts.
 
 - A shot script can be written packed (`"packed": "delta1"` at the top): a track's per-point arrays — `path`,
