@@ -1,8 +1,8 @@
 # Data in the examples
 
-The rest of this repository is CC0. The data here is not: each file keeps the licence it came from, and says so inside the file.
+The rest of this repository is CC0. The data here is not: each file keeps the license it came from, and says so inside the file.
 
-| File | From | Licence |
+| File | From | License |
 | --- | --- | --- |
 | `chuo-line-kanda-tokyo.geojson` | OpenStreetMap (ways listed in the file, data of 2025-09-14), simplified to six points | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); credit: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) |
 
