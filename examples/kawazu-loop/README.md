@@ -1,41 +1,81 @@
-# Kawazu loop bridge
+# Kawazu loop bridge: a driver's run down Route 414
 
-A tour of the Kawazu-Nanadaru loop bridge (the Nanadaru viaduct) on Route 414 in Kawazu, Shizuoka: a double loop that drops the road some 45 m in two full turns. The camera sees the whole spiral from across the river, flies to the road, follows it down — in over the approach, twice round, out along the valley — and pulls up to look back.
+The Kawazu-Nanadaru loop bridge (the Nanadaru viaduct) on Route 414 in
+Kawazu, Shizuoka: a double loop, 1,064 m long and 45 m of fall, that
+winds the road twice round a circle 80 m across. The tour opens with
+the whole spiral from across the river, then drives the road at road
+level: about 2 m over the deck, looking along the road (pitch 84,
+nearly level), in over the Amagi-side approach, twice round, and out
+along the valley to the Kawazu side.
 
-The road is the subject here, not a building, and it leaves the hillside: the elevation model under the line is the valley, not the deck. Heights are over the modelled ground, and the framing height (110 m) carries the deck's clearance inside it; see *What check() says*.
+Road level is the point of this version. The vegetation beside the
+road comes in at about 4 m over the surface, so from higher up the
+camera looks at the tops of trees; the first version of this tour flew
+the descent at 110 m over the ground, and the fix, directed by the
+owner on 2026-12-09 after watching it, was to put the camera on the
+road. It replaces that version's single follow.
 
-| File | What it is |
+## Files
+
+| file | what it is |
 | --- | --- |
-| `plan.json` | the director plan (subjects, the road as a line, five beats) |
-| `shots.json` | the shot script, compiled by `michiyuki compile` over the elevation model, with `_check` |
-| `path.json` | the road's centre line, 1,860 m, densified to about 8 m |
-| `make-plan.py` | writes `plan.json` from `path.json`; its docstring records how the line was chained and why the plan is shaped this way |
+| `plan.json` | the director plan: one establishing eye, one eye down to the road, then a chain of eyes along the road, one every ~30 m |
+| `shots.json` | the compiled shot script (Mapterhorn Japan Bridge, zoom 16, shift 2) |
+| `path.json` | the road's line, the source the eye chain is sampled from |
+| `make-plan.py` | builds `plan.json` from `path.json`; the deck model and the sources are in its docstring |
 
-Compile: `michiyuki compile plan.json -o shots.json --dem "https://stars.optgeo.org/mapterhorn-japan-bridge/{z}/{x}/{y}" --dem-zoom 16 --dem-shift 2`.
+Compile:
 
-## The tour (235.9 s)
+```
+node cli/michiyuki.mjs compile examples/kawazu-loop/plan.json -o examples/kawazu-loop/shots.json \
+  --dem https://stars.optgeo.org/mapterhorn-japan-bridge/{z}/{x}/{y} --dem-zoom 16 --dem-shift 2
+```
 
-| # | Beat | Time |
-| --- | --- | --- |
-| 1 | The whole spiral from the north-west, across the river (eye, hold) | 0–6 s |
-| 2 | Across and down to the road's start, above the north approach (eye) | 6–29 s |
-| 3 | Down the road: the approach, the two turns, the exit (follow, stated 20 m/s) | 29–192 s |
-| 4 | Pull up beyond the exit, turning half-way back (eye) | 192–216 s |
-| 5 | Pull up and back: the whole spiral, the way it came (eye) | 216–236 s |
+## The line, and the deck under it
 
-## The line
+The line is OpenStreetMap's: the ways of route relation 8824623
+(Route 414) chained in relation order and read backwards, so the tour
+runs downhill. The road graph alone cannot be chained through the
+loop (the two turns share junctions; shortest and straightest chains
+both leave the spiral): the relation chain winds 860 degrees around
+the loop's centre, the graph chains about 220.
 
-Route 414's centre line is OpenStreetMap's, chained from the ways of route relation [8824623](https://www.openstreetmap.org/relation/8824623) that cross the bridge, taken in relation order and reversed so the tour descends. The relation order is the driven order, and it is load-bearing: the two turns share junctions in the road graph, so chaining by shortest or straightest continuation threads through the crossings and misses the loops (both were tried; the longest such chain winds only about 220° around the loop centre, against the relation chain's 860°).
+The eyes state their altitude outright (`alt_m`), which is what makes
+road level possible: a follow's height is over the ground envelope
+under its line, and here the envelope is the hillside, not the road.
+The deck's profile is modelled, because the elevation model is bare
+earth. The Geospatial Information Authority of Japan elevation API
+values along the line descend smoothly on the two approaches, where
+the road is on the ground (277.5 m down to 223 m; 174 m down to
+159 m), and oscillate by about ±15 m through the loop, where they read
+the slope the viaduct crosses. The loop's deck is a steady −4.5% grade
+between those anchors. Each eye stands at the higher of the deck and
+the terrain at its point, plus 2 m: where the road is in a cut the
+terrain is the road, and where the terrain reads higher than the deck
+the camera rides a few metres above the deck for a few beats.
 
-## What `check()` says (2026-12-08; compiled over the Mapterhorn Japan Bridge elevation model, zoom 16, lowered 2 m)
+## What the check says
 
-One warning remains: **turning, shot 3: 19.3 degrees per second**, against the limit of 15. It is localised at the entry to the first turn (about t = 90 s), where the camera is still at 17 m/s and its look-ahead point, 92 m ahead at pitch 40, is already around the turn. The pitch is the lever that moved it — 25.2 at pitch 60 (a 191 m look-ahead), 21.0 at pitch 50, 19.3 at pitch 40 — and the rest of the flight is inside every limit: inside the turns the follow's own speed plan slows it to 6–7 m/s (bearing 9–12 degrees per second), the pull ups peak at 13.5, and the lowest the camera flies is about 110 m over the modelled ground. Not checked: data-edge.
+406.4 s, 65 shots. Measured on the compiled script (0.25 s samples
+over the same ground):
 
-Two things the measurements settled while the plan was shaped:
-
-- **The height is 110 m because the ground is the valley.** At a framing height of 40 m the compiled camera fell as much as 45 m *below* the modelled ground where the line passes under its own upper turn — the compiler's ground envelope reads the hillside the upper road is cut into, not the lower deck. At 95 m the deficit was 1.8 m; 110 m clears it.
-- **The descent is one follow.** Splitting it at the loops, with or without an orbit stop at the top, made the joints whip the camera (a measured 143 m/s at a follow-to-orbit joint), while the single follow's speed plan handles the turns itself.
+- height over the ground: minimum 1.3 m, median 4.5 m — on the road,
+  as intended; the median is above 2 m because the viaduct stands
+  over lower ground.
+- turning: 21 warnings, peak 28.4 degrees per second, all in the
+  loop. A car on this road (40 m radius at about 40 km/h) turns at
+  about 16 degrees per second sustained; the peaks are the eye
+  easing's, three times its mean, and the plan's pace (2) sets them.
+- 55 warnings of one note: the camera is under the demo's 15 m
+  clearance, where a clearance-aware player lowers the pitch while
+  playing. That lowering is what road level tests against; the demo
+  site's player does not apply it, so the tour plays at pitch 84 as
+  compiled.
+- not checked: data-edge, as with the other tours here.
 
 ## Credit
 
-The road line is © OpenStreetMap contributors, available under the Open Database License (ODbL). The elevation model is the Mapterhorn Japan Bridge model, served from stars.optgeo.org.
+The road line is © OpenStreetMap contributors, ODbL
+(https://www.openstreetmap.org/copyright). Elevations are the
+Geospatial Information Authority of Japan's, via its elevation API
+and the Mapterhorn Japan Bridge terrain.
