@@ -182,3 +182,52 @@ test("E067: an eye after a follow flies from where the follow comes to rest", ()
   assert.equal(eye.join_s, 3);
   assert.ok(tour.duration > tour.reports[0]!.duration_s! + 1, "and it is a flight, not a cut");
 });
+
+test("a line that carries its heights: the follow runs on the line's own surface, and the ground is not asked", () => {
+  // A steady climb, 100 to 180 m over 8 km; the ground model claims 900 m everywhere.
+  const p: DirectorPlan = {
+    title: "t", subjects: {},
+    lines: { deck: { name: "deck", path: [[10, 50, 100], [10, 50 + 8000 / M_PER_DEG, 180]] } },
+    beats: [{ purpose: "along the deck", subject: "deck", framing: { height_m: 30, pitch_deg: 60 }, motion: { type: "follow", line: "deck" } }],
+  };
+  let asked = 0;
+  const tour = compileTour(p, { viewport, world: { ground: () => { asked++; return 900; } } });
+  for (let t = tour.duration * 0.2; t <= tour.duration * 0.8; t += tour.duration / 12) {
+    const e = eye(tour.sample(t).camera);
+    const onLine = 100 + 80 * (e.n / 8000);
+    assert.ok(Math.abs(e.up - (onLine + 30)) < 3, `at ${e.n.toFixed(0)} m along, the camera is ${e.up.toFixed(1)} m up; the line's surface + 30 is ${(onLine + 30).toFixed(1)}`);
+  }
+  assert.equal(asked, 0, "the ground model was never asked");
+});
+
+test("a line that carries its heights: on a steady grade the camera is not lifted toward the highest surface in the window", () => {
+  // 200 down to 20 m over 3 km (a 6% grade). Read from the ground model, the envelope lifts the camera toward the
+  // ground 200 m behind it (12 m higher); on the line's own heights it holds its framing height over the deck.
+  const ground = (_: number, lat: number): number => 200 - 180 * Math.min(1, Math.max(0, north(lat) / 3000));
+  const withHeights: DirectorPlan = {
+    title: "t", subjects: {},
+    lines: { deck: { name: "deck", path: [[10, 50, 200], [10, 50 + 3000 / M_PER_DEG, 20]] } },
+    beats: [{ purpose: "down the deck", subject: "deck", framing: { height_m: 10, pitch_deg: 60 }, motion: { type: "follow", line: "deck" } }],
+  };
+  const over = (tour: ReturnType<typeof compileTour>): number => {
+    let worst = 0;
+    for (let t = tour.duration * 0.25; t <= tour.duration * 0.75; t += tour.duration / 24) {
+      const e = eye(tour.sample(t).camera);
+      worst = Math.max(worst, Math.abs(e.up - (ground(10, 50 + e.n / M_PER_DEG) + 10)));
+    }
+    return worst;
+  };
+  assert.ok(over(compileTour(withHeights, { viewport, world: { ground } })) < 2, "the camera holds its height over the deck");
+  const without: DirectorPlan = { ...withHeights, lines: { deck: { name: "deck", path: [[10, 50], [10, 50 + 3000 / M_PER_DEG]] } } };
+  const lifted = over(compileTour(without, { viewport, world: { ground } }));
+  assert.ok(lifted > 5, `from the ground model the same ride is lifted ${lifted.toFixed(1)} m by the envelope`);
+});
+
+test("heights on some of a line's points only are refused", () => {
+  const p: DirectorPlan = {
+    title: "t", subjects: {},
+    lines: { deck: { name: "deck", path: [[10, 50, 100], [10, 50 + 1000 / M_PER_DEG]] } },
+    beats: [{ purpose: "along", subject: "deck", framing: { height_m: 30, pitch_deg: 60 }, motion: { type: "follow", line: "deck" } }],
+  };
+  assert.throws(() => compileTour(p, { viewport }), (e) => e instanceof TourError && /some of its points only/.test(e.message));
+});

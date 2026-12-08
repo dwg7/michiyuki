@@ -152,8 +152,8 @@
               "type": "number"
             },
             "minItems": 2,
-            "maxItems": 2,
-            "description": "[lng, lat]"
+            "maxItems": 3,
+            "description": "[lng, lat], or [lng, lat, height] with the height in metres above sea level on every point: a follow then runs on the line's own surface instead of the ground model's"
           },
           "minItems": 2
         }

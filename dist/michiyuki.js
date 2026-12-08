@@ -1098,22 +1098,27 @@ function framingAlong(keys, a) {
 }
 function followPath(line, keys, ctx, smoothM = FOLLOW_SMOOTH_M) {
   const o = { lng: line[0][0], lat: line[0][1] };
-  const xy = line.map((p) => local(o, p)).filter((p, i, a2) => i === 0 || Math.hypot(p[0] - a2[i - 1][0], p[1] - a2[i - 1][1]) > 0.5);
+  const carried = line.every((p) => p.length === 3);
+  const kept = line.map((p) => ({ at: local(o, p), h: p.length === 3 ? p[2] : 0 })).filter((p, i, a2) => i === 0 || Math.hypot(p.at[0] - a2[i - 1].at[0], p.at[1] - a2[i - 1].at[1]) > 0.5);
+  const xy = kept.map((p) => p.at), lineH = kept.map((p) => p.h);
   const back = framingAlong(keys, 0).lead;
   const [a, b] = [xy[0], xy[1]], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
   xy.unshift([a[0] - (b[0] - a[0]) / d * back, a[1] - (b[1] - a[1]) / d * back]);
+  lineH.unshift(lineH[0]);
   const arc = arcLengths(xy);
   const total = arc[arc.length - 1];
   const n = Math.max(2, Math.ceil(total / FOLLOW_STEP_M) + 1), ds = total / (n - 1);
   let j = 1;
-  const sampled = Array.from({ length: n }, (_, i) => {
+  const sampled = [], sampledH = [];
+  for (let i = 0; i < n; i++) {
     const s = i * ds;
     while (j < arc.length - 1 && arc[j] < s) j++;
     const f = arc[j] > arc[j - 1] ? Math.min(1, (s - arc[j - 1]) / (arc[j] - arc[j - 1])) : 0;
     const p = xy[j - 1], q = xy[j];
-    return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
-  });
-  const w = Math.ceil(FOLLOW_SMOOTH_M / ds), half = Math.floor(Math.ceil(smoothM / ds) / 2);
+    sampled.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]);
+    sampledH.push(lineH[j - 1] + (lineH[j] - lineH[j - 1]) * f);
+  }
+  const w = carried ? 0 : Math.ceil(FOLLOW_SMOOTH_M / ds), half = Math.floor(Math.ceil(smoothM / ds) / 2);
   const mean = (v) => {
     const at3 = (k) => k < 0 ? 2 * v[0] - v[Math.min(n - 1, -k)] : k > n - 1 ? 2 * v[n - 1] - v[Math.max(0, 2 * (n - 1) - k)] : v[k];
     return v.map((_, i) => {
@@ -1151,7 +1156,7 @@ function followPath(line, keys, ctx, smoothM = FOLLOW_SMOOTH_M) {
   });
   const leads = mean(mean(eased.map((v) => v.lead))), drops = mean(mean(eased.map((v) => v.h)));
   const here = leads.map((lead, i) => ({ lead, h: drops[i] }));
-  const ground = at2.map((p) => ctx.ground(p[0], p[1]) ?? 0);
+  const ground = carried ? mean(mean(sampledH)) : at2.map((p) => ctx.ground(p[0], p[1]) ?? 0);
   let seen = 0;
   const top = ground.map((_, i) => {
     while (seen < n - 1 && arcS[seen] < arcS[i] + here[i].lead) seen++;
@@ -1354,6 +1359,10 @@ function compilePlan(plan, ctx) {
       const line = plan.lines?.[m.line];
       if (!line) {
         err("motion", i, `unknown line "${m.line}" (the plan names ${Object.keys(plan.lines ?? {}).join(", ") || "none"})`);
+        return;
+      }
+      if (line.path.some((p2) => p2.length === 3) && !line.path.every((p2) => p2.length === 3)) {
+        err("motion", i, `line "${m.line}": heights on some of its points only (all of a line's points carry a height, or none do)`);
         return;
       }
       if (line.path.length < 2 || distanceTo(line.path[0], line.path[1]) < 0.5) {
