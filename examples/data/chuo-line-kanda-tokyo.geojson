@@ -1,0 +1,65 @@
+{
+  "type": "FeatureCollection",
+  "name": "chuo-line-kanda-tokyo",
+  "attribution": "© OpenStreetMap contributors",
+  "license": "Open Database License (ODbL) 1.0",
+  "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "copyright_url": "https://www.openstreetmap.org/copyright",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "JR Chuo Line, Kanda to Tokyo (one track of the viaduct)",
+        "note": "Traced from OpenStreetMap and simplified to the points below (about 3 m off the track, rounded to 4 decimals). For trying the camera, not a survey.",
+        "osm_ways": [
+          171225071,
+          897118561,
+          171225085,
+          638655481,
+          638655480,
+          211148550,
+          211148583,
+          211148527,
+          211148507,
+          211148551,
+          211148607,
+          211148506,
+          362230914,
+          1352560858,
+          1352560860,
+          362230915
+        ],
+        "osm_data_timestamp": "2025-09-14T23:59:55Z"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            139.7708,
+            35.6918
+          ],
+          [
+            139.7702,
+            35.6902
+          ],
+          [
+            139.7689,
+            35.687
+          ],
+          [
+            139.7677,
+            35.684
+          ],
+          [
+            139.7668,
+            35.6822
+          ],
+          [
+            139.7664,
+            35.6813
+          ]
+        ]
+      }
+    }
+  ]
+}

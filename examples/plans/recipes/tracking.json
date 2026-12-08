@@ -1,0 +1,56 @@
+{
+  "title": "Recipe: tracking along a railway",
+  "intent": "The gaze runs the Chuo Line's viaduct from Kanda to Tokyo Station, first point to last, the camera behind it on the same track, at a speed asked for. The line is the subject. The course is examples/data/chuo-line-kanda-tokyo.geojson: the track traced from OpenStreetMap (c) OpenStreetMap contributors, ODbL, kept to 6 points, about 1.2 km. It is for trying the camera, not a survey.",
+  "subjects": {},
+  "lines": {
+    "chuo": {
+      "name": "Chuo Line, Kanda to Tokyo",
+      "path": [
+        [
+          139.7708,
+          35.6918
+        ],
+        [
+          139.7702,
+          35.6902
+        ],
+        [
+          139.7689,
+          35.687
+        ],
+        [
+          139.7677,
+          35.684
+        ],
+        [
+          139.7668,
+          35.6822
+        ],
+        [
+          139.7664,
+          35.6813
+        ]
+      ]
+    }
+  },
+  "defaults": {
+    "from": {
+      "bearing_deg": 0
+    }
+  },
+  "beats": [
+    {
+      "purpose": "Along the viaduct into Tokyo Station",
+      "subject": "Chuo Line, Kanda to Tokyo",
+      "framing": {
+        "height_m": 800,
+        "pitch_deg": 55
+      },
+      "motion": {
+        "type": "follow",
+        "line": "chuo",
+        "speed_mps": 60
+      }
+    }
+  ]
+}

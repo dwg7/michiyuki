@@ -1,0 +1,70 @@
+{
+  "title": "Recipe: push-in landing",
+  "intent": "A wide hold shows where the station is among its surroundings; one dolly brings the camera along its view axis to fill the screen with it; a hold lets the viewer read it. The bearing and the pitch do not change: only the distance does. The station's footprint (about 320 x 80 m, the Marunouchi side) and the street's course are approximate, for trying the camera, not a survey.",
+  "subjects": {
+    "station": {
+      "name": "Tokyo Station",
+      "footprint": [
+        [
+          139.7664,
+          35.6797
+        ],
+        [
+          139.7674,
+          35.6797
+        ],
+        [
+          139.7674,
+          35.6826
+        ],
+        [
+          139.7664,
+          35.6826
+        ]
+      ]
+    }
+  },
+  "defaults": {
+    "from": {
+      "bearing_deg": 0
+    }
+  },
+  "beats": [
+    {
+      "purpose": "Where the station lies among its surroundings",
+      "subject": "station",
+      "framing": {
+        "fill": 0.0881
+      },
+      "motion": {
+        "type": "hold"
+      },
+      "timing": {
+        "duration_s": 3
+      }
+    },
+    {
+      "purpose": "Push in until the station fills the screen",
+      "subject": "station",
+      "framing": {
+        "fill": 0.176
+      },
+      "motion": {
+        "type": "dolly"
+      }
+    },
+    {
+      "purpose": "Landed: time to read it",
+      "subject": "station",
+      "framing": {
+        "fill": 0.176
+      },
+      "motion": {
+        "type": "hold"
+      },
+      "timing": {
+        "duration_s": 3
+      }
+    }
+  ]
+}

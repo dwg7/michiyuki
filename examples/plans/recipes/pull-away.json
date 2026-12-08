@@ -1,0 +1,58 @@
+{
+  "title": "Recipe: pull away",
+  "intent": "A close hold on the station, then the camera rises above it until the surroundings show, the look-at point kept, and rests there. The rise is a crane, not a dolly: the height changes, the bearing does not. A hold after the crane would go back to the close framing (a hold frames by fill, not by height), so the tour ends on the crane. The station's footprint (about 320 x 80 m, the Marunouchi side) and the street's course are approximate, for trying the camera, not a survey.",
+  "subjects": {
+    "station": {
+      "name": "Tokyo Station",
+      "footprint": [
+        [
+          139.7664,
+          35.6797
+        ],
+        [
+          139.7674,
+          35.6797
+        ],
+        [
+          139.7674,
+          35.6826
+        ],
+        [
+          139.7664,
+          35.6826
+        ]
+      ]
+    }
+  },
+  "defaults": {
+    "from": {
+      "bearing_deg": 0
+    }
+  },
+  "beats": [
+    {
+      "purpose": "Close to the station",
+      "subject": "station",
+      "framing": {
+        "fill": 0.193
+      },
+      "motion": {
+        "type": "hold"
+      },
+      "timing": {
+        "duration_s": 3
+      }
+    },
+    {
+      "purpose": "Rise to show what surrounds it",
+      "subject": "station",
+      "framing": {
+        "fill": 0.193,
+        "height_m": 2540
+      },
+      "motion": {
+        "type": "crane"
+      }
+    }
+  ]
+}
