@@ -34,6 +34,13 @@
     },
     "$schema": {
       "type": "string"
+    },
+    "packed": {
+      "type": "string",
+      "enum": [
+        "delta1"
+      ],
+      "description": "The tracks' per-point arrays (path, speeds_mps, leads_m, drops_m, timing) are packed: integers on a stated quantum, the first whole, each after it the difference from the one before. The reader unpacks before it reads, so the shots are the same either way. See documents/packed-shot-scripts.md."
     }
   },
   "additionalProperties": false,

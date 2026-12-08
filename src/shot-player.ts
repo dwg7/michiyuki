@@ -32,6 +32,7 @@
  *   cut, except `traverse`, which travels.
  */
 import { distanceForZoom, FOV, zoomForDistance } from "./camera.js";
+import { unpackShotScript } from "./shot-packing.js";
 import { arcAt, DEFAULT_TRACK_MOTION, roundCorners, speedProfile, type TrackMotion } from "./track-motion.js";
 import { blended, blendOf, type JointBlend } from "./joint-blend.js";
 
@@ -170,11 +171,13 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 /**
- * Reads a shot script (parsed JSON). Throws on anything it cannot play (an unknown type, a missing look-at point, a `track`
+ * Reads a shot script (parsed JSON). A packed script (`packed: "delta1"`, shot-packing.ts) is unpacked first, so what is
+ * read is the same either way. Throws on anything it cannot play (an unknown type, a missing look-at point, a `track`
  * path of fewer than two points or of no length, heights on some path points only, a duration that is not a positive number, a value that is not a number); keys it does not
  * use (`intent`, `subject`, `_note`, ...) are ignored. `warnings` lists what it plays differently from what the script says.
  */
 export function parseShotScript(json: unknown): ShotScript {
+  if (isObject(json) && json.packed !== undefined) json = unpackShotScript(json);
   if (!isObject(json) || !Array.isArray(json.shots)) throw new Error("a shot script is an object with a `shots` array");
   const warnings: string[] = [];
   const shots = json.shots.map((raw, i): Shot => {

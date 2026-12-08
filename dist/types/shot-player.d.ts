@@ -173,7 +173,8 @@ export interface ShotScript {
     warnings: string[];
 }
 /**
- * Reads a shot script (parsed JSON). Throws on anything it cannot play (an unknown type, a missing look-at point, a `track`
+ * Reads a shot script (parsed JSON). A packed script (`packed: "delta1"`, shot-packing.ts) is unpacked first, so what is
+ * read is the same either way. Throws on anything it cannot play (an unknown type, a missing look-at point, a `track`
  * path of fewer than two points or of no length, heights on some path points only, a duration that is not a positive number, a value that is not a number); keys it does not
  * use (`intent`, `subject`, `_note`, ...) are ignored. `warnings` lists what it plays differently from what the script says.
  */

@@ -10,6 +10,7 @@ export * from "./tour.js";
 export * from "./camera.js";
 export * from "./track-motion.js";
 export * from "./shot-player.js";
+export * from "./shot-packing.js";
 export * from "./shot-control.js";
 export * from "./director-plan.js";
 export * from "./plan-revise.js";
