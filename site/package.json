@@ -1,0 +1,1 @@
+{"dependencies":{"maplibre-gl":"6.16.0"},"description":"The michiyuki demo site. Built with Vite into a single self-contained ../docs/index.html.","devDependencies":{"vite":"^6.0.0","vite-plugin-singlefile":"^2.3.0"},"license":"CC0-1.0","name":"michiyuki-site","private":true,"scripts":{"build":"vite build","dev":"vite","preview":"vite preview"},"type":"module","version":"0.0.0"}

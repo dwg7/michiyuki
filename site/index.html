@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>michiyuki: a camera over a map</title>
+<meta name="description" content="michiyuki is a camera over a map. A tour is written as JSON, checked before it plays, and played on a MapLibre map. This page plays the tours.">
+<style>
+  html, body, #map { margin: 0; height: 100%; }
+  body { font: 14px/1.5 system-ui, sans-serif; }
+  #panel {
+    position: absolute; top: 10px; left: 10px; z-index: 1;
+    width: 350px; max-width: calc(100% - 20px); box-sizing: border-box;
+    background: rgba(255, 255, 255, .93); border-radius: 6px; padding: 12px 14px;
+  }
+  #panel h1 { font-size: 20px; margin: 0 0 2px; }
+  #panel .sub { margin: 0 0 10px; color: #444; }
+  #panel select { width: 100%; font: inherit; padding: 5px; margin-bottom: 8px; }
+  #look { margin: 0 0 4px; }
+  #stats { margin: 0; color: #555; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  #links { margin-top: 10px; font-size: 12.5px; color: #555; }
+  #links code { background: rgba(0, 0, 0, .06); padding: 0 3px; border-radius: 3px; }
+  #note {
+    position: absolute; bottom: 24px; left: 10px; right: 10px; z-index: 1;
+    margin: 0; padding: 6px 8px; background: #fff6d6; font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+  <h1>michiyuki</h1>
+  <p class="sub">A camera over a map. A tour is written as JSON, checked before it plays, and played here on a MapLibre map.</p>
+  <select id="pick" aria-label="Tour"></select>
+  <p id="look"></p>
+  <p id="stats"></p>
+  <div id="links">
+    <a href="https://github.com/dwg7/michiyuki">GitHub</a> ·
+    <a href="https://github.com/dwg7/dorayaki">Dorayaki, which uses it</a> ·
+    <a href="https://github.com/dwg7/michiyuki/blob/main/documents/shot-recipes.md">The recipes, in words</a><br>
+    Install: <code>npm install github:dwg7/michiyuki</code><br>
+    Basemap: bvmap-koicha-nightsky (GSI vector tiles). Terrain: Mapterhorn Japan Bridge.
+  </div>
+</div>
+<p id="note" hidden></p>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
