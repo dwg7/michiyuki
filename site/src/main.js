@@ -46,7 +46,7 @@ const TOURS = [
   },
   {
     id: "kawazu-loop", group: "Kawazu loop bridge", name: "Kawazu loop bridge",
-    look: "Four minutes down Route 414's double loop in Kawazu, Shizuoka. The whole spiral from across the river, then the road itself: twice round as it descends, and out along the valley.",
+    look: "A driver's run down Route 414's double loop in Kawazu, Shizuoka. The whole spiral from across the river, then on the road itself, looking along it: twice round as it descends, and out along the valley.",
     view: KAWAZU, tour: kawazuLoop, attribution: OSM_CREDIT,
   },
   { id: "push-in", group: "Shot recipes: Tokyo Station", name: "Push-in", view: TOKYO_STATION, tour: recipePushIn },

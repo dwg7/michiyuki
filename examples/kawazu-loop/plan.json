@@ -1,924 +1,1334 @@
 {
- "_note": "Kawazu loop bridge: Route 414's double loop (the Nanadaru viaduct) in Kawazu, Shizuoka, flown the way the road goes: in from the Amagi side, twice round the spiral, out to the Kawazu side. The line is OpenStreetMap's, chained in route-relation order (see make-plan.py); heights are over the elevation model, which under a bridge is the valley, not the deck.",
- "title": "Kawazu loop bridge",
- "intent": "The whole spiral from across the river, then down it: in over the approach, twice round as the road descends, and out along the valley, looking back at the end.",
- "subjects": {
-  "loop-bridge": {
-   "name": "Kawazu-Nanadaru loop bridge (Nanadaru viaduct), Route 414",
-   "footprint": [
-    [
-     138.93787960340745,
-     34.79132151257463
-    ],
-    [
-     138.93952039659257,
-     34.79132151257463
-    ],
-    [
-     138.93952039659257,
-     34.79267848742537
-    ],
-    [
-     138.93787960340745,
-     34.79267848742537
-    ]
-   ],
-   "look_at": [
-    138.9387,
-    34.792
-   ],
-   "structure": {
-    "radius_m": 70,
-    "top_m": 240
-   }
-  }
- },
- "lines": {
-  "route-414": {
-   "name": "Route 414 over the loop bridge, Amagi side to Kawazu side (OpenStreetMap, route relation 8824623)",
-   "path": [
-    [
-     138.93715,
-     34.796279
-    ],
-    [
-     138.937102,
-     34.796202
-    ],
-    [
-     138.937055,
-     34.796126
-    ],
-    [
-     138.937008,
-     34.796049
-    ],
-    [
-     138.936961,
-     34.795982
-    ],
-    [
-     138.936914,
-     34.795914
-    ],
-    [
-     138.936867,
-     34.795846
-    ],
-    [
-     138.93682,
-     34.795779
-    ],
-    [
-     138.936773,
-     34.795711
-    ],
-    [
-     138.936725,
-     34.795643
-    ],
-    [
-     138.936674,
-     34.795548
-    ],
-    [
-     138.936661,
-     34.795475
-    ],
-    [
-     138.936678,
-     34.795399
-    ],
-    [
-     138.936727,
-     34.79531
-    ],
-    [
-     138.936818,
-     34.795246
-    ],
-    [
-     138.936918,
-     34.795206
-    ],
-    [
-     138.937008,
-     34.7952
-    ],
-    [
-     138.937098,
-     34.795193
-    ],
-    [
-     138.937199,
-     34.795184
-    ],
-    [
-     138.9373,
-     34.795176
-    ],
-    [
-     138.937401,
-     34.795167
-    ],
-    [
-     138.937501,
-     34.795159
-    ],
-    [
-     138.937602,
-     34.79515
-    ],
-    [
-     138.937759,
-     34.795136
-    ],
-    [
-     138.937875,
-     34.795102
-    ],
-    [
-     138.937956,
-     34.795025
-    ],
-    [
-     138.938017,
-     34.794911
-    ],
-    [
-     138.938012,
-     34.794801
-    ],
-    [
-     138.93796,
-     34.794724
-    ],
-    [
-     138.937908,
-     34.794646
-    ],
-    [
-     138.937856,
-     34.794569
-    ],
-    [
-     138.937804,
-     34.794492
-    ],
-    [
-     138.937783,
-     34.794385
-    ],
-    [
-     138.937812,
-     34.794269
-    ],
-    [
-     138.937892,
-     34.794168
-    ],
-    [
-     138.937966,
-     34.794103
-    ],
-    [
-     138.938041,
-     34.794039
-    ],
-    [
-     138.938103,
-     34.793984
-    ],
-    [
-     138.938165,
-     34.793929
-    ],
-    [
-     138.938228,
-     34.793875
-    ],
-    [
-     138.938282,
-     34.793812
-    ],
-    [
-     138.938336,
-     34.79375
-    ],
-    [
-     138.938398,
-     34.793642
-    ],
-    [
-     138.938426,
-     34.793563
-    ],
-    [
-     138.938455,
-     34.793484
-    ],
-    [
-     138.938484,
-     34.793406
-    ],
-    [
-     138.938506,
-     34.793329
-    ],
-    [
-     138.938527,
-     34.793251
-    ],
-    [
-     138.938548,
-     34.793174
-    ],
-    [
-     138.938577,
-     34.793091
-    ],
-    [
-     138.938605,
-     34.793007
-    ],
-    [
-     138.938634,
-     34.792924
-    ],
-    [
-     138.938682,
-     34.792826
-    ],
-    [
-     138.938731,
-     34.792728
-    ],
-    [
-     138.938806,
-     34.792619
-    ],
-    [
-     138.938852,
-     34.792553
-    ],
-    [
-     138.938897,
-     34.792487
-    ],
-    [
-     138.938943,
-     34.79242
-    ],
-    [
-     138.93899,
-     34.792353
-    ],
-    [
-     138.939037,
-     34.792285
-    ],
-    [
-     138.939084,
-     34.792217
-    ],
-    [
-     138.939145,
-     34.792109
-    ],
-    [
-     138.939181,
-     34.791993
-    ],
-    [
-     138.939181,
-     34.79189
-    ],
-    [
-     138.939168,
-     34.791815
-    ],
-    [
-     138.93913,
-     34.79174
-    ],
-    [
-     138.939063,
-     34.791665
-    ],
-    [
-     138.938973,
-     34.791602
-    ],
-    [
-     138.938867,
-     34.791571
-    ],
-    [
-     138.938722,
-     34.791566
-    ],
-    [
-     138.938587,
-     34.791591
-    ],
-    [
-     138.938472,
-     34.791641
-    ],
-    [
-     138.93839,
-     34.791718
-    ],
-    [
-     138.938336,
-     34.791803
-    ],
-    [
-     138.938312,
-     34.791894
-    ],
-    [
-     138.938322,
-     34.791989
-    ],
-    [
-     138.938366,
-     34.792091
-    ],
-    [
-     138.938435,
-     34.792169
-    ],
-    [
-     138.938538,
-     34.792218
-    ],
-    [
-     138.938666,
-     34.792249
-    ],
-    [
-     138.93879,
-     34.792249
-    ],
-    [
-     138.93892,
-     34.792227
-    ],
-    [
-     138.939012,
-     34.792181
-    ],
-    [
-     138.939105,
-     34.792135
-    ],
-    [
-     138.93915,
-     34.792072
-    ],
-    [
-     138.939195,
-     34.79201
-    ],
-    [
-     138.939216,
-     34.791883
-    ],
-    [
-     138.939189,
-     34.79179
-    ],
-    [
-     138.939155,
-     34.79173
-    ],
-    [
-     138.939089,
-     34.791667
-    ],
-    [
-     138.939007,
-     34.791617
-    ],
-    [
-     138.938929,
-     34.791581
-    ],
-    [
-     138.938827,
-     34.791557
-    ],
-    [
-     138.938679,
-     34.79155
-    ],
-    [
-     138.938551,
-     34.791568
-    ],
-    [
-     138.938461,
-     34.791604
-    ],
-    [
-     138.938383,
-     34.791646
-    ],
-    [
-     138.938319,
-     34.791699
-    ],
-    [
-     138.938278,
-     34.791773
-    ],
-    [
-     138.93826,
-     34.791863
-    ],
-    [
-     138.93826,
-     34.791964
-    ],
-    [
-     138.938298,
-     34.792055
-    ],
-    [
-     138.938352,
-     34.792139
-    ],
-    [
-     138.93842,
-     34.792195
-    ],
-    [
-     138.938507,
-     34.792235
-    ],
-    [
-     138.938589,
-     34.792255
-    ],
-    [
-     138.938672,
-     34.792269
-    ],
-    [
-     138.938774,
-     34.79227
-    ],
-    [
-     138.938866,
-     34.792254
-    ],
-    [
-     138.938967,
-     34.792224
-    ],
-    [
-     138.939062,
-     34.792181
-    ],
-    [
-     138.939121,
-     34.792136
-    ],
-    [
-     138.93918,
-     34.792055
-    ],
-    [
-     138.939221,
-     34.791958
-    ],
-    [
-     138.939242,
-     34.791874
-    ],
-    [
-     138.939263,
-     34.791789
-    ],
-    [
-     138.939295,
-     34.791692
-    ],
-    [
-     138.939327,
-     34.791596
-    ],
-    [
-     138.939363,
-     34.791502
-    ],
-    [
-     138.939399,
-     34.791409
-    ],
-    [
-     138.93947,
-     34.791288
-    ],
-    [
-     138.939532,
-     34.791221
-    ],
-    [
-     138.939594,
-     34.791155
-    ],
-    [
-     138.939672,
-     34.791097
-    ],
-    [
-     138.93975,
-     34.791039
-    ],
-    [
-     138.939825,
-     34.790995
-    ],
-    [
-     138.939899,
-     34.790951
-    ],
-    [
-     138.939988,
-     34.790915
-    ],
-    [
-     138.940078,
-     34.790879
-    ],
-    [
-     138.940167,
-     34.790843
-    ],
-    [
-     138.940257,
-     34.790807
-    ],
-    [
-     138.940337,
-     34.790778
-    ],
-    [
-     138.940417,
-     34.790749
-    ],
-    [
-     138.940497,
-     34.790719
-    ],
-    [
-     138.940577,
-     34.79069
-    ],
-    [
-     138.940668,
-     34.790651
-    ],
-    [
-     138.94076,
-     34.790613
-    ],
-    [
-     138.940852,
-     34.790574
-    ],
-    [
-     138.940941,
-     34.790533
-    ],
-    [
-     138.94103,
-     34.790492
-    ],
-    [
-     138.941119,
-     34.790451
-    ],
-    [
-     138.941203,
-     34.790406
-    ],
-    [
-     138.941287,
-     34.790362
-    ],
-    [
-     138.941368,
-     34.790312
-    ],
-    [
-     138.941448,
-     34.790262
-    ],
-    [
-     138.941529,
-     34.790212
-    ],
-    [
-     138.94161,
-     34.790163
-    ],
-    [
-     138.941699,
-     34.790104
-    ],
-    [
-     138.941788,
-     34.790045
-    ],
-    [
-     138.941877,
-     34.789986
-    ],
-    [
-     138.94196,
-     34.789924
-    ],
-    [
-     138.942043,
-     34.789863
-    ],
-    [
-     138.94211,
-     34.789811
-    ],
-    [
-     138.942176,
-     34.789758
-    ],
-    [
-     138.942242,
-     34.789706
-    ],
-    [
-     138.942307,
-     34.789657
-    ],
-    [
-     138.942372,
-     34.789608
-    ],
-    [
-     138.942436,
-     34.789559
-    ],
-    [
-     138.942501,
-     34.78951
-    ],
-    [
-     138.942565,
-     34.789461
-    ],
-    [
-     138.94263,
-     34.789412
-    ],
-    [
-     138.942695,
-     34.789363
-    ],
-    [
-     138.942757,
-     34.789311
-    ],
-    [
-     138.942819,
-     34.789259
-    ],
-    [
-     138.942881,
-     34.789206
-    ],
-    [
-     138.942943,
-     34.789154
-    ],
-    [
-     138.943005,
-     34.789102
-    ],
-    [
-     138.943067,
-     34.78905
-    ],
-    [
-     138.943129,
-     34.788998
-    ],
-    [
-     138.943191,
-     34.788941
-    ],
-    [
-     138.943253,
-     34.788884
-    ],
-    [
-     138.943315,
-     34.788826
-    ],
-    [
-     138.943377,
-     34.788769
-    ],
-    [
-     138.943439,
-     34.788712
-    ],
-    [
-     138.943501,
-     34.788655
-    ],
-    [
-     138.943563,
-     34.788597
-    ],
-    [
-     138.943626,
-     34.78854
-    ],
-    [
-     138.943688,
-     34.788483
-    ],
-    [
-     138.943754,
-     34.78842
-    ],
-    [
-     138.94382,
-     34.788357
-    ],
-    [
-     138.943886,
-     34.788295
-    ],
-    [
-     138.943992,
-     34.788204
-    ],
-    [
-     138.944068,
-     34.788154
-    ],
-    [
-     138.944143,
-     34.788104
-    ],
-    [
-     138.944237,
-     34.788037
-    ],
-    [
-     138.94433,
-     34.787971
-    ],
-    [
-     138.944406,
-     34.787906
-    ],
-    [
-     138.944482,
-     34.787841
-    ],
-    [
-     138.944558,
-     34.787776
-    ],
-    [
-     138.944639,
-     34.787689
-    ],
-    [
-     138.944663,
-     34.787638
-    ],
-    [
-     138.944638,
-     34.787587
-    ],
-    [
-     138.944591,
-     34.787542
-    ],
-    [
-     138.944524,
-     34.787527
-    ]
-   ]
-  }
- },
- "defaults": {
-  "pitch_deg": 60,
-  "max_ground_flow": 1.5
- },
- "beats": [
-  {
-   "purpose": "The whole spiral from the north-west, across the river.",
-   "subject": "loop-bridge",
-   "framing": {
-    "height_m": 200,
-    "pitch_deg": 65
-   },
-   "motion": {
-    "type": "eye",
-    "at": [
-     138.933,
-     34.796
-    ],
-    "bearing_deg": 130
-   },
-   "timing": {
-    "duration_s": 6
-   }
+  "_note": "Kawazu loop bridge: Route 414's double loop (the Nanadaru viaduct) in Kawazu, Shizuoka, driven at road level: 1.5 m over the deck, looking along the road. The line is OpenStreetMap's, chained in route-relation order, and the deck profile is modelled from the elevation API's approach values (see make-plan.py).",
+  "subjects": {
+    "loop-bridge": {
+      "name": "Kawazu-Nanadaru loop bridge (Nanadaru viaduct), Route 414",
+      "footprint": [
+        [
+          138.93787960340745,
+          34.79132151257463
+        ],
+        [
+          138.93952039659257,
+          34.79132151257463
+        ],
+        [
+          138.93952039659257,
+          34.79267848742537
+        ],
+        [
+          138.93787960340745,
+          34.79267848742537
+        ]
+      ],
+      "look_at": [
+        138.9387,
+        34.792
+      ],
+      "structure": {
+        "radius_m": 70,
+        "top_m": 240
+      }
+    }
   },
-  {
-   "purpose": "Across and down to the road's start, above the north approach.",
-   "subject": "loop-bridge",
-   "framing": {
-    "height_m": 110,
-    "pitch_deg": 40
-   },
-   "motion": {
-    "type": "eye",
-    "at": [
-     138.937613,
-     34.797021
-    ],
-    "bearing_deg": 207.3,
-    "speed_mps": 60
-   },
-   "timing": {
-    "pace": 2
-   }
-  },
-  {
-   "purpose": "Down the road: in over the approach, twice round the spiral as it descends, and out along the valley.",
-   "subject": "loop-bridge",
-   "framing": {
-    "height_m": 110,
-    "pitch_deg": 40
-   },
-   "timing": {
-    "join_s": 4
-   },
-   "motion": {
-    "type": "follow",
-    "line": "route-414",
-    "speed_mps": 20,
-    "swing_s": 4,
-    "smooth_m": 30
-   }
-  },
-  {
-   "purpose": "Pull up beyond the exit, turning half-way back.",
-   "subject": "loop-bridge",
-   "framing": {
-    "height_m": 150,
-    "pitch_deg": 62
-   },
-   "motion": {
-    "type": "eye",
-    "at": [
-     138.945124,
-     34.786927
-    ],
-    "bearing_deg": 230,
-    "speed_mps": 40
-   },
-   "timing": {
-    "pace": 1.2,
-    "join_s": 3
-   }
-  },
-  {
-   "purpose": "Pull up and back: the whole spiral, the way it came.",
-   "subject": "loop-bridge",
-   "framing": {
-    "height_m": 210,
-    "pitch_deg": 58
-   },
-   "motion": {
-    "type": "eye",
-    "at": [
-     138.945724,
-     34.786527
-    ],
-    "bearing_deg": 318,
-    "speed_mps": 40
-   },
-   "timing": {
-    "pace": 1.0,
-    "join_s": 5
-   }
-  }
- ]
+  "beats": [
+    {
+      "purpose": "The whole spiral from the north-west, across the river.",
+      "subject": "loop-bridge",
+      "framing": {
+        "height_m": 200,
+        "pitch_deg": 65
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.933,
+          34.796
+        ],
+        "bearing_deg": 130
+      },
+      "timing": {
+        "duration_s": 6
+      }
+    },
+    {
+      "purpose": "Down to the road's start, and onto the road.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.93715,
+          34.796279
+        ],
+        "bearing_deg": 207.6,
+        "alt_m": 279.5,
+        "speed_mps": 60
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.936961,
+          34.795982
+        ],
+        "bearing_deg": 208.5,
+        "alt_m": 277.2,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.93682,
+          34.795779
+        ],
+        "bearing_deg": 208.5,
+        "alt_m": 275.5,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.936674,
+          34.795548
+        ],
+        "bearing_deg": 180.2,
+        "alt_m": 273.6,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.936818,
+          34.795246
+        ],
+        "bearing_deg": 135.6,
+        "alt_m": 270.9,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.937098,
+          34.795193
+        ],
+        "bearing_deg": 99.4,
+        "alt_m": 268.9,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.937401,
+          34.795167
+        ],
+        "bearing_deg": 96.0,
+        "alt_m": 266.9,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.937759,
+          34.795136
+        ],
+        "bearing_deg": 107.3,
+        "alt_m": 264.6,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.937956,
+          34.795025
+        ],
+        "bearing_deg": 158.2,
+        "alt_m": 263,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.93796,
+          34.794724
+        ],
+        "bearing_deg": 193.2,
+        "alt_m": 260.5,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.937804,
+          34.794492
+        ],
+        "bearing_deg": 195.0,
+        "alt_m": 258.5,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.937812,
+          34.794269
+        ],
+        "bearing_deg": 156.7,
+        "alt_m": 256.9,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938041,
+          34.794039
+        ],
+        "bearing_deg": 139.8,
+        "alt_m": 254.6,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938282,
+          34.793812
+        ],
+        "bearing_deg": 146.4,
+        "alt_m": 253.5,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938426,
+          34.793563
+        ],
+        "bearing_deg": 159.2,
+        "alt_m": 245.0,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938506,
+          34.793329
+        ],
+        "bearing_deg": 165.3,
+        "alt_m": 238.2,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938577,
+          34.793091
+        ],
+        "bearing_deg": 164.0,
+        "alt_m": 226.5,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938682,
+          34.792826
+        ],
+        "bearing_deg": 157.2,
+        "alt_m": 226.6,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938852,
+          34.792553
+        ],
+        "bearing_deg": 151.9,
+        "alt_m": 223.5,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.93899,
+          34.792353
+        ],
+        "bearing_deg": 151.5,
+        "alt_m": 221.0,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.939145,
+          34.792109
+        ],
+        "bearing_deg": 164.8,
+        "alt_m": 219.7,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.939168,
+          34.791815
+        ],
+        "bearing_deg": 195.6,
+        "alt_m": 218.2,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938973,
+          34.791602
+        ],
+        "bearing_deg": 235.8,
+        "alt_m": 216.9,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938722,
+          34.791566
+        ],
+        "bearing_deg": 283.6,
+        "alt_m": 215.8,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.93839,
+          34.791718
+        ],
+        "bearing_deg": 322.2,
+        "alt_m": 214.3,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938322,
+          34.791989
+        ],
+        "bearing_deg": 4.7,
+        "alt_m": 212.9,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938435,
+          34.792169
+        ],
+        "bearing_deg": 55.9,
+        "alt_m": 211.9,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.93879,
+          34.792249
+        ],
+        "bearing_deg": 93.5,
+        "alt_m": 210.4,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.939105,
+          34.792135
+        ],
+        "bearing_deg": 136.3,
+        "alt_m": 212.6,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.939216,
+          34.791883
+        ],
+        "bearing_deg": 181.6,
+        "alt_m": 210.8,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.939089,
+          34.791667
+        ],
+        "bearing_deg": 224.4,
+        "alt_m": 206.4,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938827,
+          34.791557
+        ],
+        "bearing_deg": 263.0,
+        "alt_m": 205.2,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938461,
+          34.791604
+        ],
+        "bearing_deg": 295.6,
+        "alt_m": 203.7,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938278,
+          34.791773
+        ],
+        "bearing_deg": 343.5,
+        "alt_m": 202.6,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938298,
+          34.792055
+        ],
+        "bearing_deg": 22.1,
+        "alt_m": 201.2,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938507,
+          34.792235
+        ],
+        "bearing_deg": 66.9,
+        "alt_m": 199.9,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.938866,
+          34.792254
+        ],
+        "bearing_deg": 101.1,
+        "alt_m": 213.6,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.939121,
+          34.792136
+        ],
+        "bearing_deg": 140.9,
+        "alt_m": 212.6,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.939242,
+          34.791874
+        ],
+        "bearing_deg": 162.6,
+        "alt_m": 210.7,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.939327,
+          34.791596
+        ],
+        "bearing_deg": 162.3,
+        "alt_m": 197,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.93947,
+          34.791288
+        ],
+        "bearing_deg": 153.6,
+        "alt_m": 192.9,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.939594,
+          34.791155
+        ],
+        "bearing_deg": 133.7,
+        "alt_m": 192.0,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.939899,
+          34.790951
+        ],
+        "bearing_deg": 123.5,
+        "alt_m": 190.5,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.940167,
+          34.790843
+        ],
+        "bearing_deg": 115.3,
+        "alt_m": 189.3,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.940497,
+          34.790719
+        ],
+        "bearing_deg": 115.3,
+        "alt_m": 187.8,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.94076,
+          34.790613
+        ],
+        "bearing_deg": 117.4,
+        "alt_m": 186.6,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.94103,
+          34.790492
+        ],
+        "bearing_deg": 121.1,
+        "alt_m": 185.4,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.941368,
+          34.790312
+        ],
+        "bearing_deg": 124.6,
+        "alt_m": 183.8,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.94161,
+          34.790163
+        ],
+        "bearing_deg": 127.9,
+        "alt_m": 182.5,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.941877,
+          34.789986
+        ],
+        "bearing_deg": 130.6,
+        "alt_m": 181.2,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.94211,
+          34.789811
+        ],
+        "bearing_deg": 133.0,
+        "alt_m": 180.7,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.942307,
+          34.789657
+        ],
+        "bearing_deg": 133.1,
+        "alt_m": 179,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.942565,
+          34.789461
+        ],
+        "bearing_deg": 133.4,
+        "alt_m": 177.4,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.942819,
+          34.789259
+        ],
+        "bearing_deg": 134.9,
+        "alt_m": 175.9,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.943067,
+          34.78905
+        ],
+        "bearing_deg": 136.5,
+        "alt_m": 174.4,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.943253,
+          34.788884
+        ],
+        "bearing_deg": 137.9,
+        "alt_m": 173.2,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.943501,
+          34.788655
+        ],
+        "bearing_deg": 138.3,
+        "alt_m": 171.4,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.943688,
+          34.788483
+        ],
+        "bearing_deg": 138.2,
+        "alt_m": 169.9,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.943992,
+          34.788204
+        ],
+        "bearing_deg": 135.4,
+        "alt_m": 167.6,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.944143,
+          34.788104
+        ],
+        "bearing_deg": 131.2,
+        "alt_m": 166.7,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.944406,
+          34.787906
+        ],
+        "bearing_deg": 135.5,
+        "alt_m": 165.1,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Down the road, twice round the spiral.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.944639,
+          34.787689
+        ],
+        "bearing_deg": 165.7,
+        "alt_m": 162.7,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Out at the bottom, looking down the valley.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.944524,
+          34.787527
+        ],
+        "bearing_deg": 210.2,
+        "alt_m": 161.1,
+        "speed_mps": 11
+      },
+      "timing": {
+        "pace": 2
+      }
+    },
+    {
+      "purpose": "Hold at the bottom of the loop.",
+      "subject": "loop-bridge",
+      "framing": {
+        "pitch_deg": 84
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          138.944524,
+          34.787527
+        ],
+        "bearing_deg": 210.2,
+        "alt_m": 161.1
+      },
+      "timing": {
+        "duration_s": 5
+      }
+    }
+  ]
 }

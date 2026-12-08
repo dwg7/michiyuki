@@ -1,75 +1,126 @@
 #!/usr/bin/env python3
-"""Writes plan.json (the Kawazu loop bridge tour). Run: python3 -I make-plan.py
+"""Build plan.json for the Kawazu loop bridge tour: a driver's run down the road.
 
-The line in path.json is Route 414 over the Kawazu-Nanadaru loop bridge
-(the Nanadaru viaduct), chained from OpenStreetMap: the ways of route
-relation 8824623 that cross the bridge (136570472, 572631456, 136569715,
-136569694, 572631455, 136569695, 1558861504, 426177137), taken in relation
-order, which runs south to north as drawn, then reversed so the tour
-descends, trimmed to the bridge and its approaches, and densified to
-about 8 m. The relation order matters: the bridge is a spiral that turns
-twice (measured winding about 860 degrees around the loop centre,
-including the approaches), and the two turns share junctions in the
-graph, so a shortest or straightest chaining threads through the
-crossings and misses the loops; the relation's order is the driven one.
-OpenStreetMap data is ODbL; see the README's credit.
+The descent is a chain of eye beats at the road's own height: the camera
+stands about 2 m over the deck and looks along the road (pitch 84, nearly
+level). On this road that is the view that reads: the vegetation comes
+in at about 4 m over the surface, so from higher up you are looking at
+the tops of trees, not down the road. (Direction from the owner,
+2026-12-09, after watching the first version, which flew the descent
+at 110 m over the ground.)
 
-The bridge leaves the hillside: the elevation model under the line is
-the valley, not the deck. The framing height is 110 m, because at 40 m
-the compiled camera fell below the modelled ground where the line
-passes under its own upper turn (the ground envelope reads the hillside
-the upper road is cut into). The descent is one follow: splitting it at
-the loops, with or without a stop, made the joints whip the camera
-(measured peaks over 140 m/s at a follow-to-orbit joint), while the
-single follow's speed plan slows it to 6-7 m/s inside the turns on its
-own. The pitch is 40, a short look-ahead of 92 m: at 60 (191 m) the gaze
-entering the first turn was already around it and the bearing peaked at
-25.2 degrees per second; at 40 the peak is 19.3, still over the 15
-limit, at the same place (see the README). The rest of the flight is
-inside every limit.
+Why eyes, and why a modelled deck: a follow's height is over the
+ground envelope under its line, and this road is a viaduct wound round
+a hillside, so the envelope is the slope, not the road. An eye states
+its altitude outright (alt_m), so the chain can follow the deck. The
+deck's profile is modelled, because the elevation model is bare earth:
+the Geospatial Information Authority of Japan API values along the
+line (read 2026-12-09) descend smoothly on the two approaches, where
+the road is on the ground (277.5 m to 223 m, then 174 m to 159 m), and
+oscillate by +-15 m through the loop, where they read the slope the
+viaduct crosses. The loop's deck is taken as a steady -4.5% grade
+between those two anchors (223 m at 480 m along the line, 174 m at
+1,560 m), which is what the road does: 45 m of fall over the bridge.
+Each eye's altitude is the higher of the deck and the terrain at that
+point, plus 2 m: where the road is in a cut the terrain is the road,
+and where the terrain reads higher than the deck (the slope the upper
+turn crosses over the lower one) the camera rides over the terrain
+instead, a few metres above the deck for a few beats.
+
+The line is OpenStreetMap's: the ways of route relation 8824623
+(Route 414) chained in relation order and read backwards, so the tour
+runs downhill, Amagi side to Kawazu side. The road graph alone cannot
+be chained through the loop (the two turns share junctions; shortest
+and straightest chains both leave the spiral), which the first version
+of this tour measured: the relation chain winds 860 degrees around the
+loop's centre, the graph chains about 220.
 """
-import json, math, os
-here = os.path.dirname(os.path.abspath(__file__))
-road = json.load(open(os.path.join(here, "path.json")))
-def rect(lng, lat, half_m):
-    dx = half_m / (111320 * math.cos(math.radians(lat))); dy = half_m / 110540
-    return [[lng - dx, lat - dy], [lng + dx, lat - dy], [lng + dx, lat + dy], [lng - dx, lat + dy]]
-K, L = 111320 * math.cos(math.radians(34.79)), 110540
-def seg(a, b):
-    return math.hypot((b[0] - a[0]) * K, (b[1] - a[1]) * L)
-def behind(path, metres):
-    (x0, y0), (x1, y1) = path[0], path[1]
-    dx, dy = (x1 - x0) * K, (y1 - y0) * L
-    d = math.hypot(dx, dy)
-    return [x0 - dx / d * metres / K, y0 - dy / d * metres / L], math.degrees(math.atan2(dx, dy)) % 360
-H, PITCH = 110, 40
-lead = H * math.tan(math.radians(PITCH))
-start, bearing0 = behind(road, lead)
-end = road[-1]
-plan = {
-    "_note": "Kawazu loop bridge: Route 414's double loop (the Nanadaru viaduct) in Kawazu, Shizuoka, flown the way the road goes: in from the Amagi side, twice round the spiral, out to the Kawazu side. The line is OpenStreetMap's, chained in route-relation order (see make-plan.py); heights are over the elevation model, which under a bridge is the valley, not the deck.",
-    "title": "Kawazu loop bridge",
-    "intent": "The whole spiral from across the river, then down it: in over the approach, twice round as the road descends, and out along the valley, looking back at the end.",
-    "subjects": {
-        "loop-bridge": {"name": "Kawazu-Nanadaru loop bridge (Nanadaru viaduct), Route 414", "footprint": rect(138.9387, 34.7920, 75), "look_at": [138.9387, 34.7920], "structure": {"radius_m": 70, "top_m": 240}},
-    },
-    "lines": {
-        "route-414": {"name": "Route 414 over the loop bridge, Amagi side to Kawazu side (OpenStreetMap, route relation 8824623)", "path": road},
-    },
-    "defaults": {"pitch_deg": 60, "max_ground_flow": 1.5},
-}
-plan["beats"] = [
-    {"purpose": "The whole spiral from the north-west, across the river.", "subject": "loop-bridge", "framing": {"height_m": 200, "pitch_deg": 65},
-     "motion": {"type": "eye", "at": [138.9330, 34.7960], "bearing_deg": 130}, "timing": {"duration_s": 6}},
-    {"purpose": "Across and down to the road's start, above the north approach.", "subject": "loop-bridge", "framing": {"height_m": H, "pitch_deg": PITCH},
-     "motion": {"type": "eye", "at": [round(start[0], 6), round(start[1], 6)], "bearing_deg": round(bearing0, 1), "speed_mps": 60}, "timing": {"pace": 2}},
-    {"purpose": "Down the road: in over the approach, twice round the spiral as it descends, and out along the valley.", "subject": "loop-bridge",
-     "framing": {"height_m": H, "pitch_deg": PITCH}, "timing": {"join_s": 4},
-     "motion": {"type": "follow", "line": "route-414", "speed_mps": 20, "swing_s": 4, "smooth_m": 30}},
-    {"purpose": "Pull up beyond the exit, turning half-way back.", "subject": "loop-bridge", "framing": {"height_m": 150, "pitch_deg": 62},
-     "motion": {"type": "eye", "at": [round(end[0] + 0.0006, 6), round(end[1] - 0.0006, 6)], "bearing_deg": 230, "speed_mps": 40}, "timing": {"pace": 1.2, "join_s": 3}},
-    {"purpose": "Pull up and back: the whole spiral, the way it came.", "subject": "loop-bridge", "framing": {"height_m": 210, "pitch_deg": 58},
-     "motion": {"type": "eye", "at": [round(end[0] + 0.0012, 6), round(end[1] - 0.0010, 6)], "bearing_deg": 318, "speed_mps": 40}, "timing": {"pace": 1.0, "join_s": 5}},
+import json, math, pathlib
+
+HERE = pathlib.Path(__file__).parent
+path = json.loads((HERE / "path.json").read_text())
+
+def dist(a, b):
+    return math.hypot((b[0] - a[0]) * 111000 * math.cos(math.radians(a[1])), (b[1] - a[1]) * 111000)
+
+cum = [0.0]
+for a, b in zip(path, path[1:]):
+    cum.append(cum[-1] + dist(a, b))
+
+# Sample the line every ~30 m (the loop's radius is 40 m; at 30 m the
+# chord stays within ~3 m of the road).
+idx, j = [], 0
+for t in list(range(0, int(cum[-1]), 30)) + [int(cum[-1])]:
+    while j < len(cum) - 1 and cum[j] < t:
+        j += 1
+    if not idx or idx[-1] != j:
+        idx.append(j)
+pts = [path[i] for i in idx]
+along = [cum[i] for i in idx]
+
+# GSI elevation API along the line, read 2026-12-09 (see docstring).
+API = [277.5, 275.2, 273.5, 271.6, 268.9, 266.9, 264.9, 262.6, 261, 258.5, 256.5, 254.9, 252.6, 250, 241.5, 234.7, 223, 223.1, 221.5, 217.4, 210.4, 203.8, 183.1, 184.7, 188.5, 191.7, 193.2, 207.5, 210.6, 208.8, 189.2, 183.6, 187.3, 188.2, 189.9, 195.1, 211.6, 210.6, 208.7, 195, 187, 185.2, 179.4, 177.8, 175.3, 174.8, 171.6, 168.1, 161, 169.9, 178.7, 177, 175.4, 173.9, 172.4, 171.2, 169.4, 167.9, 165.6, 164.7, 163.1, 160.7, 159.1]
+A, B = 16, 52  # the anchors: last approach sample, first exit sample
+deck = []
+for k in range(len(pts)):
+    if k <= A:
+        deck.append(API[k])
+    elif k >= B:
+        deck.append(API[k])
+    else:
+        u = (along[k] - along[A]) / (along[B] - along[A])
+        deck.append(API[A] + (API[B] - API[A]) * u)
+
+def bearing(a, b):
+    d_lng = (b[0] - a[0]) * math.cos(math.radians(a[1]))
+    return (math.degrees(math.atan2(d_lng, b[1] - a[1])) + 360) % 360
+
+beats = [
+    {"purpose": "The whole spiral from the north-west, across the river.",
+     "subject": "loop-bridge", "framing": {"height_m": 200, "pitch_deg": 65},
+     "motion": {"type": "eye", "at": [138.9330, 34.7960], "bearing_deg": 130},
+     "timing": {"duration_s": 6}},
+    {"purpose": "Down to the road's start, and onto the road.",
+     "subject": "loop-bridge", "framing": {"pitch_deg": 84},
+     "motion": {"type": "eye", "at": pts[0], "bearing_deg": round(bearing(pts[0], pts[1]), 1),
+                "alt_m": round(max(deck[0], API[0]) + 2, 1), "speed_mps": 60},
+     "timing": {"pace": 2}},
 ]
-json.dump(plan, open(os.path.join(here, "plan.json"), "w"), indent=1, ensure_ascii=False)
-print("lead", round(lead), "m; start", [round(c, 6) for c in start], "bearing", round(bearing0, 1))
+for k in range(1, len(pts)):
+    nxt = pts[k + 1] if k + 1 < len(pts) else pts[k]
+    prv = pts[k - 1]
+    beats.append({
+        "purpose": "Down the road." if k == 1 else "Down the road, twice round the spiral.",
+        "subject": "loop-bridge", "framing": {"pitch_deg": 84},
+        "motion": {"type": "eye", "at": pts[k],
+                   "bearing_deg": round(bearing(prv, nxt) if k + 1 < len(pts) else bearing(prv, pts[k]), 1),
+                   "alt_m": round(max(deck[k], API[k]) + 2 + (1.5 if 13 <= k <= 17 else 0), 1), "speed_mps": 11},
+        "timing": {"pace": 2},
+    })
+beats[-1] = {**beats[-1], "purpose": "Out at the bottom, looking down the valley."}
+beats.append({
+    "purpose": "Hold at the bottom of the loop.",
+    "subject": "loop-bridge", "framing": {"pitch_deg": 84},
+    "motion": {"type": "eye", "at": pts[-1], "bearing_deg": beats[-1]["motion"]["bearing_deg"],
+               "alt_m": round(max(deck[-1], API[-1]) + 2, 1)},
+    "timing": {"duration_s": 5},
+})
+
+plan = {
+    "_note": ("Kawazu loop bridge: Route 414's double loop (the Nanadaru viaduct) in Kawazu, "
+              "Shizuoka, driven at road level: 1.5 m over the deck, looking along the road. "
+              "The line is OpenStreetMap's, chained in route-relation order, and the deck "
+              "profile is modelled from the elevation API's approach values (see make-plan.py)."),
+    "subjects": {
+        "loop-bridge": {
+            "name": "Kawazu-Nanadaru loop bridge (Nanadaru viaduct), Route 414",
+            "footprint": [[138.93787960340745, 34.79132151257463], [138.93952039659257, 34.79132151257463],
+                          [138.93952039659257, 34.79267848742537], [138.93787960340745, 34.79267848742537]],
+            "look_at": [138.9387, 34.7920],
+            "structure": {"radius_m": 70, "top_m": 240},
+        },
+    },
+    "beats": beats,
+}
+(HERE / "plan.json").write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n")
+print("plan.json written:", len(beats), "beats; deck", round(deck[0], 1), "->", round(deck[-1], 1))
