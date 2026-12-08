@@ -3,26 +3,35 @@
 The Kawazu-Nanadaru loop bridge (the Nanadaru viaduct) on Route 414 in
 Kawazu, Shizuoka: a double loop, 1,064 m long and 45 m of fall, that
 winds the road twice round a circle 80 m across. The tour opens with
-the whole spiral from across the river, then drives the road at road
-level: about 2 m over the deck, looking along the road (pitch 84,
-nearly level), in over the Amagi-side approach, twice round, and out
-along the valley to the Kawazu side.
+the whole spiral from across the river, flies down to the road, then
+drives it at road level: one follow at about 2 m over the deck,
+looking along the road (pitch 84, nearly level), in over the
+Amagi-side approach, twice round, and out along the valley to the
+Kawazu side.
 
-Road level is the point of this version. The vegetation beside the
-road comes in at about 4 m over the surface, so from higher up the
-camera looks at the tops of trees; the first version of this tour flew
-the descent at 110 m over the ground, and the fix, directed by the
-owner on 2026-12-09 after watching it, was to put the camera on the
-road. It replaces that version's single follow.
+Road level is the point. The vegetation beside the road comes in at
+about 4 m over the surface, so from higher up the camera looks at the
+tops of trees; the first version of this tour flew the descent at
+110 m over the ground, and the fix, directed by the owner on
+2026-12-09 after watching it, was to put the camera on the road.
+
+The descent was a chain of 64 eye beats in the version before this
+one, because a follow's height was over the ground envelope under its
+line, and here the envelope is the hillside, not the road. The chain
+flew, but in pulses: each eye eased in and out, so the speed surged
+and settled about every six seconds. A line can now carry its own
+heights, and a follow over such a line runs on the line's surface —
+so the descent is one follow, its speed planned along the whole run,
+and the pulses are gone (measured below).
 
 ## Files
 
 | file | what it is |
 | --- | --- |
-| `plan.json` | the director plan: one establishing eye, one eye down to the road, then a chain of eyes along the road, one every ~30 m |
+| `plan.json` | the director plan: one establishing eye, one eye down to the road, then one follow down it; the line carries the deck's heights |
 | `shots.json` | the compiled shot script (Mapterhorn Japan Bridge, zoom 16, shift 2) |
-| `path.json` | the road's line, the source the eye chain is sampled from |
-| `make-plan.py` | builds `plan.json` from `path.json`; the deck model and the sources are in its docstring |
+| `path.json` | the road's line as chained from OpenStreetMap, the source the plan's line is sampled from |
+| `make-plan.py` | builds `plan.json` from `path.json`; the deck profile and the sources are in its docstring |
 
 Compile:
 
@@ -31,7 +40,7 @@ node cli/michiyuki.mjs compile examples/kawazu-loop/plan.json -o examples/kawazu
   --dem https://stars.optgeo.org/mapterhorn-japan-bridge/{z}/{x}/{y} --dem-zoom 16 --dem-shift 2
 ```
 
-## The line, and the deck under it
+## The line, and the deck it carries
 
 The line is OpenStreetMap's: the ways of route relation 8824623
 (Route 414) chained in relation order and read backwards, so the tour
@@ -40,51 +49,52 @@ loop (the two turns share junctions; shortest and straightest chains
 both leave the spiral): the relation chain winds 860 degrees around
 the loop's centre, the graph chains about 220.
 
-The eyes state their altitude outright (`alt_m`), which is what makes
-road level possible: a follow's height is over the ground envelope
-under its line, and here the envelope is the hillside, not the road.
-The deck's profile is modelled, because the elevation model is bare
-earth. The Geospatial Information Authority of Japan elevation API
-values along the line descend smoothly on the two approaches, where
-the road is on the ground (277.5 m down to 223 m; 174 m down to
-159 m), and oscillate by about ±15 m through the loop, where they read
-the slope the viaduct crosses. The loop's deck is a steady −4.5% grade
-between those anchors. Each eye stands at the higher of the deck and
-the terrain at its point, plus 2 m: where the road is in a cut the
-terrain is the road, and where the terrain reads higher than the deck
-the camera rides a few metres above the deck for a few beats.
+The heights on the line are the deck's profile, because the elevation
+model is bare earth and cannot see a viaduct. The Geospatial
+Information Authority of Japan elevation API values along the line
+descend smoothly on the two approaches, where the road is on the
+ground (277.5 m down to 223 m; 174 m down to 159 m), and oscillate by
+about ±15 m through the loop, where they read the slope the viaduct
+crosses. The loop's deck is modelled as a steady −4.5% grade between
+those anchors.
 
-The modelled profile was then measured against the ground the viewer
+That profile was then measured against the ground the viewer
 actually draws — the surfels of the dorayaki-kawazu tileset (read
-2026-12-09 with dorayaki's tile-tops tooling) — and corrected where
-the two disagreed. At the loop's entry the model followed the
-elevation API down the slope the viaduct crosses and ran up to 18 m
-under the real deck; through the loop the real deck sits about 2 m
-over the model; on the south approach the model sat about 1 m under
-the sheet in places. `make-plan.py` carries the measured sheet
-(`SHEET`) and holds every eye it covers at least 1.2 m over it.
-Where the turns stack, the lower deck is in the upper one's shadow
-in the point cloud and no sheet can be read; those eyes keep the
-modelled profile, and in the stacked core the sheet can only be read
-to about ±1 m in any case.
+2026-12-09 with dorayaki's tile-tops tooling) — and the measurements
+replace the model where they could be read (`SHEET` in
+`make-plan.py`). At the loop's entry the model followed the elevation
+API down the slope the viaduct crosses and ran up to 18 m under the
+real deck; through the loop the real deck sits about 2 m over the
+model, so the unmeasured points there carry the model plus 2 m. Where
+the turns stack, the lower deck is in the upper one's shadow in the
+point cloud and no sheet can be read. On the approaches, where the
+road is on the ground, the surface the line carries is the higher of
+the sheet and the terrain: the two readings of the same hillside
+differ by metres, and the camera must clear both.
+
+The follow's smoothing is 30 m. At 60 m the smoothed path cut the
+north approach's bend onto the hillside inside it, and the check put
+the camera up to 5 m under that slope; at 30 m it stays on the road.
 
 ## What the check says
 
-406.4 s, 65 shots. Measured on the compiled script (0.25 s samples
-over the same ground):
+365.3 s, 3 shots. Measured on the compiled script:
 
-- height over the ground: minimum 1.3 m, median 4.5 m — on the road,
-  as intended; the median is above 2 m because the viaduct stands
-  over lower ground.
-- turning: 21 warnings, peak 28.4 degrees per second, all in the
-  loop. A car on this road (40 m radius at about 40 km/h) turns at
-  about 16 degrees per second sustained; the peaks are the eye
-  easing's, three times its mean, and the plan's pace (2) sets them.
-- 55 warnings of one note: the camera is under the demo's 15 m
-  clearance, where a clearance-aware player lowers the pitch while
-  playing. That lowering is what road level tests against; the demo
-  site's player does not apply it, so the tour plays at pitch 84 as
-  compiled.
+- against the tileset's sheet, at the 46 points it could be read: the
+  camera is never under the deck — minimum 0.3 m over it, median
+  2.0 m, the framing's height.
+- the follow's speed (0.25 s samples): 5 to 12 m/s, with no local
+  dips — one planned profile, where the eye chain pulsed every few
+  seconds.
+- turning: one warning, peak 18.4 degrees per second at the loop's
+  entry, where the eye chain had 21 warnings peaking at 28.4. A car
+  on this road (40 m radius at about 40 km/h) turns at about
+  16 degrees per second sustained.
+- clearance warnings of one note: the camera is under the demo's
+  15 m clearance (its least height over the terrain is 1.2 m), where
+  a clearance-aware player lowers the pitch while playing. That
+  lowering is what road level tests against; the demo site's player
+  does not apply it, so the tour plays at pitch 84 as compiled.
 - not checked: data-edge, as with the other tours here.
 
 ## Credit

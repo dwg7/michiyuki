@@ -1,43 +1,49 @@
 #!/usr/bin/env python3
 """Build plan.json for the Kawazu loop bridge tour: a driver's run down the road.
 
-The descent is a chain of eye beats at the road's own height: the camera
-stands about 2 m over the deck and looks along the road (pitch 84, nearly
-level). On this road that is the view that reads: the vegetation comes
-in at about 4 m over the surface, so from higher up you are looking at
-the tops of trees, not down the road. (Direction from the owner,
-2026-12-09, after watching the first version, which flew the descent
-at 110 m over the ground.)
+The descent is one follow over a line that carries the deck's heights:
+the camera rides about 2 m over the deck and looks along the road
+(pitch 84, nearly level), and its speed is planned along the whole run.
+On this road that is the view that reads: the vegetation comes in at
+about 4 m over the surface, so from higher up you are looking at the
+tops of trees, not down the road. (Direction from the owner, 2026-12-09,
+after watching the first version, which flew the descent at 110 m over
+the ground.)
 
-Why eyes, and why a modelled deck: a follow's height is over the
+The tour's second version ran the descent as a chain of 64 eye beats
+stating each camera outright, because a follow's height was over the
 ground envelope under its line, and this road is a viaduct wound round
-a hillside, so the envelope is the slope, not the road. An eye states
-its altitude outright (alt_m), so the chain can follow the deck. The
-deck's profile is modelled, because the elevation model is bare earth:
-the Geospatial Information Authority of Japan API values along the
-line (read 2026-12-09) descend smoothly on the two approaches, where
-the road is on the ground (277.5 m to 223 m, then 174 m to 159 m), and
-oscillate by +-15 m through the loop, where they read the slope the
-viaduct crosses. The loop's deck is taken as a steady -4.5% grade
-between those two anchors (223 m at 480 m along the line, 174 m at
-1,560 m), which is what the road does: 45 m of fall over the bridge.
-Each eye's altitude is the higher of the deck and the terrain at that
-point, plus 2 m: where the road is in a cut the terrain is the road,
-and where the terrain reads higher than the deck (the slope the upper
-turn crosses over the lower one) the camera rides over the terrain
-instead, a few metres above the deck for a few beats.
+a hillside, so the envelope was the slope, not the road. The chain flew,
+but in pulses, one easing per eye (about every six seconds). A line can
+now carry its own heights, and a follow over such a line runs on the
+line's surface, so the chain is gone: the deck's profile is the line.
 
-That modelled profile was then checked against the ground the viewer
-actually draws: the surfels of the dorayaki-kawazu tileset (measured
-2026-12-09, the sheet of splat heights within a few metres of each
-point). Where the sheet is unambiguous, an eye now sits at least
-1.2 m over it (SHEET below, keyed by point). The largest corrections
-are at the loop's entry (points 14 to 17), where the modelled profile
-followed the elevation API down the slope the viaduct crosses and ran
-up to 18 m under the real deck; the loop's own deck sits about 2 m
-over the modelled profile throughout. Where the turns stack, the
-lower deck is in the upper one's shadow in the point cloud and no
-sheet can be read; those points keep the modelled profile.
+The profile the line carries, point by point: where the deck was
+measured (SHEET below), the measurement; elsewhere the modelled deck.
+The model, because the elevation model is bare earth: the Geospatial
+Information Authority of Japan API values along the line (read
+2026-12-09) descend smoothly on the two approaches, where the road is
+on the ground (277.5 m to 223 m, then 174 m to 159 m), and oscillate
+by +-15 m through the loop, where they read the slope the viaduct
+crosses. The loop's deck is taken as a steady -4.5% grade between
+those two anchors (223 m at 480 m along the line, 174 m at 1,560 m),
+which is what the road does: 45 m of fall over the bridge. The
+measurements were read from the ground the viewer actually draws: the
+surfels of the dorayaki-kawazu tileset (measured 2026-12-09, the sheet
+of splat heights within a few metres of each point). Where the sheet
+is unambiguous it replaces the model; it showed the modelled profile
+running up to 18 m under the real deck at the loop's entry (points 14
+to 17, where the model followed the elevation API down the slope the
+viaduct crosses) and about 2 m under it through the loop, so the
+unmeasured points inside the loop (where the turns stack, the lower
+deck is in the upper one's shadow in the point cloud and no sheet can
+be read) carry the model plus that 2 m.
+
+The follow's smoothing is 30 m, not the wider width a line usually
+wants: at 60 m the smoothed path cut the north approach's bend onto
+the hillside inside it, and the check (against the terrain the demo
+draws) put the camera up to 5 m under that slope; at 30 m it stays on
+the road, and no frame of the check is under the ground.
 
 The line is OpenStreetMap's: the ways of route relation 8824623
 (Route 414) chained in relation order and read backwards, so the tour
@@ -93,7 +99,23 @@ SHEET = {5: 267, 6: 265.5, 7: 265.5, 8: 262.5, 9: 259, 10: 258.5, 11: 255.5,
          49: 181.5, 50: 179, 51: 178, 52: 176.5, 53: 175.5, 54: 175, 55: 174,
          56: 172, 57: 170.5, 58: 167, 59: 167.5, 60: 164, 61: 161.5}
 
+def surface(k):
+    """The surface at point k: the measured sheet where it could be read, else the
+    model (plus the 2 m the measurements found it low by, inside the loop). On the
+    approaches the road is on the ground, so the surface is the higher of the sheet
+    and the terrain there: the two readings of the same hillside differ by metres,
+    and the camera must clear both (the eye version's altitudes did the same)."""
+    if k in SHEET:
+        s = SHEET[k]
+    else:
+        s = deck[k] + (2 if A < k < B else 0)
+    if k <= A or k >= B:
+        s = max(s, API[k])
+    return s
+
 def alt_at(k):
+    """The eye beats' altitudes: the higher of the deck and the terrain, plus 2 m
+    (and never under the measured sheet + 1.2 m, as the eye version was corrected)."""
     alt = max(deck[k], API[k]) + 2 + (1.5 if 13 <= k <= 17 else 0)
     if k in SHEET:
         alt = max(alt, SHEET[k] + 1.2)
@@ -102,6 +124,8 @@ def alt_at(k):
 def bearing(a, b):
     d_lng = (b[0] - a[0]) * math.cos(math.radians(a[1]))
     return (math.degrees(math.atan2(d_lng, b[1] - a[1])) + 360) % 360
+
+line = [[round(p[0], 7), round(p[1], 7), round(surface(k), 1)] for k, p in enumerate(pts)]
 
 beats = [
     {"purpose": "The whole spiral from the north-west, across the river.",
@@ -113,32 +137,17 @@ beats = [
      "motion": {"type": "eye", "at": pts[0], "bearing_deg": round(bearing(pts[0], pts[1]), 1),
                 "alt_m": alt_at(0), "speed_mps": 60},
      "timing": {"pace": 2}},
+    {"purpose": "Down the road, twice round the spiral, and out at the bottom.",
+     "subject": "loop-bridge", "framing": {"height_m": 2, "pitch_deg": 84},
+     "motion": {"type": "follow", "line": "descent", "smooth_m": 30},
+     "timing": {"pace": 2, "join_s": 3}},
 ]
-for k in range(1, len(pts)):
-    nxt = pts[k + 1] if k + 1 < len(pts) else pts[k]
-    prv = pts[k - 1]
-    beats.append({
-        "purpose": "Down the road." if k == 1 else "Down the road, twice round the spiral.",
-        "subject": "loop-bridge", "framing": {"pitch_deg": 84},
-        "motion": {"type": "eye", "at": pts[k],
-                   "bearing_deg": round(bearing(prv, nxt) if k + 1 < len(pts) else bearing(prv, pts[k]), 1),
-                   "alt_m": alt_at(k), "speed_mps": 11},
-        "timing": {"pace": 2},
-    })
-beats[-1] = {**beats[-1], "purpose": "Out at the bottom, looking down the valley."}
-beats.append({
-    "purpose": "Hold at the bottom of the loop.",
-    "subject": "loop-bridge", "framing": {"pitch_deg": 84},
-    "motion": {"type": "eye", "at": pts[-1], "bearing_deg": beats[-1]["motion"]["bearing_deg"],
-               "alt_m": beats[-1]["motion"]["alt_m"]},
-    "timing": {"duration_s": 5},
-})
 
 plan = {
     "_note": ("Kawazu loop bridge: Route 414's double loop (the Nanadaru viaduct) in Kawazu, "
-              "Shizuoka, driven at road level: 1.5 m over the deck, looking along the road. "
-              "The line is OpenStreetMap's, chained in route-relation order, and the deck "
-              "profile is modelled from the elevation API's approach values (see make-plan.py)."),
+              "Shizuoka, driven at road level: one follow at 2 m over a deck whose measured "
+              "heights the line itself carries (see make-plan.py). The line is OpenStreetMap's, "
+              "chained in route-relation order."),
     "subjects": {
         "loop-bridge": {
             "name": "Kawazu-Nanadaru loop bridge (Nanadaru viaduct), Route 414",
@@ -148,7 +157,10 @@ plan = {
             "structure": {"radius_m": 70, "top_m": 240},
         },
     },
+    "lines": {
+        "descent": {"name": "descent", "path": line},
+    },
     "beats": beats,
 }
 (HERE / "plan.json").write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n")
-print("plan.json written:", len(beats), "beats; deck", round(deck[0], 1), "->", round(deck[-1], 1))
+print("plan.json written:", len(beats), "beats; line", len(line), "points; deck", line[0][2], "->", line[-1][2])
