@@ -1,0 +1,64 @@
+{
+  "title": "Recipe: orbit",
+  "intent": "A hold shows the station, then the camera goes a quarter of the way round it. The look-at point, the distance and the pitch stay; only the bearing turns, so the station's sides show one after the other. The station's footprint (about 320 x 80 m, the Marunouchi side) and the street's course are approximate, for trying the camera, not a survey.",
+  "subjects": {
+    "station": {
+      "name": "Tokyo Station",
+      "footprint": [
+        [
+          139.7664,
+          35.6797
+        ],
+        [
+          139.7674,
+          35.6797
+        ],
+        [
+          139.7674,
+          35.6826
+        ],
+        [
+          139.7664,
+          35.6826
+        ]
+      ]
+    }
+  },
+  "defaults": {
+    "from": {
+      "bearing_deg": 0
+    },
+    "max_bearing_rate_dps": 12
+  },
+  "beats": [
+    {
+      "purpose": "The station, seen from the south",
+      "subject": "station",
+      "framing": {
+        "fill": 0.183,
+        "pitch_deg": 60
+      },
+      "motion": {
+        "type": "hold"
+      },
+      "timing": {
+        "duration_s": 3
+      }
+    },
+    {
+      "purpose": "A quarter of the way round, clockwise",
+      "subject": "station",
+      "framing": {
+        "fill": 0.233,
+        "pitch_deg": 60
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 90
+      },
+      "timing": {
+        "pace": 6
+      }
+    }
+  ]
+}

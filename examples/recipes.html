@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>michiyuki: shot recipes</title>
+<link rel="stylesheet" href="../node_modules/maplibre-gl/dist/maplibre-gl.css">
+<style>
+  html, body, #map { margin: 0; height: 100%; }
+  #panel { position: absolute; top: 10px; left: 10px; z-index: 1; width: 340px; max-width: calc(100% - 270px); font: 13px/1.45 system-ui, sans-serif;
+           background: rgba(255, 255, 255, .92); padding: 8px 10px; border-radius: 4px; }
+  #panel select { width: 100%; font: inherit; padding: 4px; }
+  #panel p { margin: 6px 0 0; }
+  #look { color: #134; }
+  #stats { color: #555; font-size: 12px; font-variant-numeric: tabular-nums; }
+</style>
+<script type="importmap">{ "imports": { "maplibre-gl": "../node_modules/maplibre-gl/dist/maplibre-gl.mjs" } }</script>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+  <select id="pick" aria-label="Recipe"></select>
+  <p id="intent"></p>
+  <p id="look"></p>
+  <p id="stats"></p>
+</div>
+<p id="note" hidden style="position:absolute;bottom:24px;left:10px;right:10px;margin:0;padding:6px 8px;background:#fff6d6;font:12px system-ui"></p>
+<script type="module">
+  // The six recipes of documents/shot-recipes.md, each a director plan compiled here over a flat basemap (the plans assume flat ground,
+  // as the tests do). They all look at Tokyo Station (its Marunouchi building as a rough rectangle; tracking runs along the Chuo Line from Kanda). Press play in the control; the rail button draws the camera's path.
+  import { AttributionControl, Map, NavigationControl } from "maplibre-gl";
+  import { attachTour } from "../dist/maplibre.js";
+
+  const RECIPES = [
+    { id: "push-in", name: "Push-in", look: "A hold, then one smooth push toward the station, slowing as it lands. The bearing and the pitch do not change." },
+    { id: "orbit", name: "Orbit", look: "A hold, then a quarter of the way round the station, clockwise. The station stays where it is on the screen; only the view turns." },
+    { id: "tracking", name: "Tracking", look: "The gaze runs the Chuo Line's viaduct from Kanda toward Tokyo Station (south-southwest), the camera behind it. It starts and ends at rest.", attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>' },
+    { id: "pull-away", name: "Pull-away", look: "Close on the station, then straight up: the height grows, the station stays at the center, the bearing does not turn." },
+    { id: "dive", name: "Dive", look: "A hold high above the station, then the camera sinks toward the street; the station stays in the middle and the view tips toward the horizon." },
+    { id: "spiral-in", name: "Spiral in", look: "A wide hold, then half a turn round the station while it closes in at one height; the view tips toward straight down." },
+    { id: "tilt-reveal", name: "Tilt reveal", look: "The camera does not move: it looks straight down, then tilts up to the horizon, and the city opens out." },
+    { id: "panorama", name: "Panorama", look: "The camera does not move: it turns from north to east where it stands, and the ground sweeps by." },
+  ];
+
+  const q = new URLSearchParams(location.search);
+  const style = q.get("basemap") ?? "https://stars.optgeo.org/style/bvmap-nightsky";
+  const map = new Map({ container: "map", style, center: [139.7669, 35.6811], zoom: Number(q.get("zoom") ?? 13), pitch: 50, maxPitch: 85, attributionControl: false });
+  map.addControl(new NavigationControl({ visualizePitch: true }));
+
+  const pick = document.getElementById("pick");
+  const intent = document.getElementById("intent"), look = document.getElementById("look"), stats = document.getElementById("stats");
+  const note = document.getElementById("note");
+  for (const r of RECIPES) pick.add(new Option(r.name, r.id));
+  pick.value = RECIPES.some((r) => r.id === q.get("recipe")) ? q.get("recipe") : RECIPES[0].id;
+  let tour = null, credit = null;
+
+  // The basemap's own credit stays; a recipe that is drawn from open data adds the data's (the tracking one: OpenStreetMap), and only
+  // while it is the one chosen.
+  function setCredit(recipe) {
+    if (credit) map.removeControl(credit);
+    credit = new AttributionControl(recipe.attribution ? { customAttribution: recipe.attribution } : {});
+    map.addControl(credit, "bottom-right");
+  }
+
+  async function load() {
+    const recipe = RECIPES.find((r) => r.id === pick.value);
+    tour?.remove();
+    setCredit(recipe);
+    const url = `./plans/recipes/${recipe.id}.json`;
+    const plan = await (await fetch(url)).json();
+    intent.textContent = plan.intent ?? "";
+    look.textContent = `Look for: ${recipe.look}`;
+    tour = await attachTour(map, { url, path: true });
+    const c = tour.compiled;
+    stats.textContent = c ? `${c.duration.toFixed(1)} s: ` + c.reports.map((r, i) => `${i + 1}. ${plan.beats[i].motion.type} ${r.duration_s} s, ${r.range_m} m, pitch ${r.pitch}`).join("  ") : "";
+    note.textContent = tour.warnings.join(" / ");
+    note.hidden = tour.warnings.length === 0;
+  }
+  pick.addEventListener("change", () => load().then(() => tour.play()));
+  window.michiyuki = { map, play: () => tour.play(), tour: () => tour };
+  load();
+</script>
+</body>
+</html>

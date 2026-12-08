@@ -1,0 +1,69 @@
+{
+  "title": "Recipe: panorama",
+  "intent": "The camera stands 1000 m over the station and does not move: it turns a quarter of the way round, north to east, at one pitch. Two eyes at one place, differing in the bearing only. The station's footprint (about 320 x 80 m, the Marunouchi side) is approximate, for trying the camera, not a survey.",
+  "subjects": {
+    "station": {
+      "name": "Tokyo Station",
+      "footprint": [
+        [
+          139.7664,
+          35.6797
+        ],
+        [
+          139.7674,
+          35.6797
+        ],
+        [
+          139.7674,
+          35.6826
+        ],
+        [
+          139.7664,
+          35.6826
+        ]
+      ]
+    }
+  },
+  "defaults": {
+    "from": {
+      "bearing_deg": 0
+    }
+  },
+  "beats": [
+    {
+      "purpose": "Looking north",
+      "subject": "station",
+      "framing": {
+        "pitch_deg": 70
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          139.7669,
+          35.6811
+        ],
+        "bearing_deg": 0,
+        "alt_m": 1000
+      },
+      "timing": {
+        "duration_s": 3
+      }
+    },
+    {
+      "purpose": "Turn to look east",
+      "subject": "station",
+      "framing": {
+        "pitch_deg": 70
+      },
+      "motion": {
+        "type": "eye",
+        "at": [
+          139.7669,
+          35.6811
+        ],
+        "bearing_deg": 90,
+        "alt_m": 1000
+      }
+    }
+  ]
+}

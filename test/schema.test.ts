@@ -58,19 +58,21 @@ function errors(root: Schema, s: Schema, v: unknown, at = "$"): string[] {
 }
 
 const files = (dir: string): string[] => readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => join(dir, f));
+/** The JSON files of a directory and of the directories under it (the recipes are in `examples/plans/recipes/`). */
+const filesDeep = (dir: string): string[] => [...files(dir), ...readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).flatMap((e) => filesDeep(join(dir, e.name)))];
 const read = (f: string): unknown => JSON.parse(readFileSync(f, "utf8"));
 
 test("every committed shot script and plan fits its schema", () => {
   const shots = [...files("examples/shots"), ...files("test/fixtures")];
   assert.ok(shots.length >= 7);
   for (const f of shots) assert.deepEqual(errors(shotSchema, shotSchema, read(f)), [], f);
-  const plans = [...files("examples/plans"), ...files("test/fixtures/plans")];
+  const plans = [...filesDeep("examples/plans"), ...files("test/fixtures/plans")];
   assert.ok(plans.length >= 5);
   for (const f of plans) assert.deepEqual(errors(planSchema, planSchema, read(f)), [], f);
 });
 
 test("what the compiler writes fits the shot schema", () => {
-  const plans = files("examples/plans");
+  const plans = filesDeep("examples/plans");
   assert.ok(plans.length >= 3);
   for (const f of plans) {
     const plan = read(f) as DirectorPlan;
