@@ -27,6 +27,18 @@ and where the terrain reads higher than the deck (the slope the upper
 turn crosses over the lower one) the camera rides over the terrain
 instead, a few metres above the deck for a few beats.
 
+That modelled profile was then checked against the ground the viewer
+actually draws: the surfels of the dorayaki-kawazu tileset (measured
+2026-12-09, the sheet of splat heights within a few metres of each
+point). Where the sheet is unambiguous, an eye now sits at least
+1.2 m over it (SHEET below, keyed by point). The largest corrections
+are at the loop's entry (points 14 to 17), where the modelled profile
+followed the elevation API down the slope the viaduct crosses and ran
+up to 18 m under the real deck; the loop's own deck sits about 2 m
+over the modelled profile throughout. Where the turns stack, the
+lower deck is in the upper one's shadow in the point cloud and no
+sheet can be read; those points keep the modelled profile.
+
 The line is OpenStreetMap's: the ways of route relation 8824623
 (Route 414) chained in relation order and read backwards, so the tour
 runs downhill, Amagi side to Kawazu side. The road graph alone cannot
@@ -71,6 +83,22 @@ for k in range(len(pts)):
         u = (along[k] - along[A]) / (along[B] - along[A])
         deck.append(API[A] + (API[B] - API[A]) * u)
 
+# The deck as the tileset's surfels give it (see docstring): point
+# index -> the sheet's height in metres. Read 2026-12-09.
+SHEET = {5: 267, 6: 265.5, 7: 265.5, 8: 262.5, 9: 259, 10: 258.5, 11: 255.5,
+         12: 253, 13: 250.5, 14: 248.5, 15: 246.5, 16: 244.5, 17: 242, 18: 224.5,
+         19: 220, 20: 221.5, 21: 219, 22: 217.5, 23: 216.5, 24: 214.5, 25: 215,
+         26: 214, 27: 207.5, 28: 212.5, 29: 209.5, 30: 202.5, 33: 203.5,
+         34: 195.5, 35: 199.5, 36: 212, 37: 213.5, 38: 209.5, 48: 183.5,
+         49: 181.5, 50: 179, 51: 178, 52: 176.5, 53: 175.5, 54: 175, 55: 174,
+         56: 172, 57: 170.5, 58: 167, 59: 167.5, 60: 164, 61: 161.5}
+
+def alt_at(k):
+    alt = max(deck[k], API[k]) + 2 + (1.5 if 13 <= k <= 17 else 0)
+    if k in SHEET:
+        alt = max(alt, SHEET[k] + 1.2)
+    return round(alt, 1)
+
 def bearing(a, b):
     d_lng = (b[0] - a[0]) * math.cos(math.radians(a[1]))
     return (math.degrees(math.atan2(d_lng, b[1] - a[1])) + 360) % 360
@@ -83,7 +111,7 @@ beats = [
     {"purpose": "Down to the road's start, and onto the road.",
      "subject": "loop-bridge", "framing": {"pitch_deg": 84},
      "motion": {"type": "eye", "at": pts[0], "bearing_deg": round(bearing(pts[0], pts[1]), 1),
-                "alt_m": round(max(deck[0], API[0]) + 2, 1), "speed_mps": 60},
+                "alt_m": alt_at(0), "speed_mps": 60},
      "timing": {"pace": 2}},
 ]
 for k in range(1, len(pts)):
@@ -94,7 +122,7 @@ for k in range(1, len(pts)):
         "subject": "loop-bridge", "framing": {"pitch_deg": 84},
         "motion": {"type": "eye", "at": pts[k],
                    "bearing_deg": round(bearing(prv, nxt) if k + 1 < len(pts) else bearing(prv, pts[k]), 1),
-                   "alt_m": round(max(deck[k], API[k]) + 2 + (1.5 if 13 <= k <= 17 else 0), 1), "speed_mps": 11},
+                   "alt_m": alt_at(k), "speed_mps": 11},
         "timing": {"pace": 2},
     })
 beats[-1] = {**beats[-1], "purpose": "Out at the bottom, looking down the valley."}
@@ -102,7 +130,7 @@ beats.append({
     "purpose": "Hold at the bottom of the loop.",
     "subject": "loop-bridge", "framing": {"pitch_deg": 84},
     "motion": {"type": "eye", "at": pts[-1], "bearing_deg": beats[-1]["motion"]["bearing_deg"],
-               "alt_m": round(max(deck[-1], API[-1]) + 2, 1)},
+               "alt_m": beats[-1]["motion"]["alt_m"]},
     "timing": {"duration_s": 5},
 })
 
