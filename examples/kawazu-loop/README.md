@@ -54,6 +54,20 @@ the terrain at its point, plus 2 m: where the road is in a cut the
 terrain is the road, and where the terrain reads higher than the deck
 the camera rides a few metres above the deck for a few beats.
 
+The modelled profile was then measured against the ground the viewer
+actually draws — the surfels of the dorayaki-kawazu tileset (read
+2026-12-09 with dorayaki's tile-tops tooling) — and corrected where
+the two disagreed. At the loop's entry the model followed the
+elevation API down the slope the viaduct crosses and ran up to 18 m
+under the real deck; through the loop the real deck sits about 2 m
+over the model; on the south approach the model sat about 1 m under
+the sheet in places. `make-plan.py` carries the measured sheet
+(`SHEET`) and holds every eye it covers at least 1.2 m over it.
+Where the turns stack, the lower deck is in the upper one's shadow
+in the point cloud and no sheet can be read; those eyes keep the
+modelled profile, and in the stacked core the sheet can only be read
+to about ±1 m in any case.
+
 ## What the check says
 
 406.4 s, 65 shots. Measured on the compiled script (0.25 s samples
