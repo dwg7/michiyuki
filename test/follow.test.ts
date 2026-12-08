@@ -134,6 +134,44 @@ test("a follow looks sideways at a landmark it passes, and goes back to the line
   assert.throws(() => compileTour({ ...p, beats: [{ ...p.beats[0]!, motion: { type: "follow", line: "road", landmarks: [{ subject: "nowhere" }] } }] }, { viewport }), TourError);
 });
 
+/** A line with one hard corner: 1 km due north, then 1 km due east. */
+const corner = (smooth_m?: number): DirectorPlan => ({
+  title: "t", subjects: {},
+  lines: { road: { name: "road", path: [[10, 50], [10, 50 + 1000 / M_PER_DEG], [10 + 1000 / (M_PER_DEG * Math.cos(50 * DEG)), 50 + 1000 / M_PER_DEG]] } },
+  beats: [{ purpose: "round the corner", subject: "road", framing: { height_m: 100, pitch_deg: 70 }, motion: { type: "follow", line: "road", ...(smooth_m !== undefined ? { smooth_m } : {}) } }],
+});
+/** The compiled path in local metres, and how hard its heading steps, measured over 50 m chords. */
+const pathOf = (p: DirectorPlan): Array<[number, number]> => {
+  const shot = compileTour(p, { viewport, world: { ground: () => 0 } }).script.shots[0] as unknown as { path: Array<[number, number, number]> };
+  const [lng0, lat0] = shot.path[0]!;
+  return shot.path.map(([lng, lat]): [number, number] => [(lng - lng0) * M_PER_DEG * Math.cos(lat0 * DEG), (lat - lat0) * M_PER_DEG]);
+};
+const headingStep = (xy: Array<[number, number]>): number => {
+  const bearings: number[] = [];
+  for (let i = 0; i + 10 < xy.length; i++) {
+    const [ax, ay] = xy[i]!, [bx, by] = xy[i + 10]!;
+    bearings.push(Math.atan2(bx - ax, by - ay) / DEG);
+  }
+  let worst = 0;
+  for (let i = 1; i < bearings.length; i++) worst = Math.max(worst, Math.abs(((bearings[i]! - bearings[i - 1]! + 540) % 360) - 180));
+  return worst;
+};
+
+test("a follow's smooth_m widens the smoothing of its line: the corner's heading steps shrink and the corner is cut further", () => {
+  const plain = pathOf(corner()), wide = pathOf(corner(800));
+  assert.ok(headingStep(wide) < headingStep(plain), `heading steps: ${headingStep(plain)} plain, ${headingStep(wide)} at smooth_m 800`);
+  const cornerAt: [number, number] = [0, 1000];
+  const cut = (xy: Array<[number, number]>): number => Math.min(...xy.map(([x, y]) => Math.hypot(x - cornerAt[0], y - cornerAt[1])));
+  assert.ok(cut(wide) > cut(plain), `the corner is cut further: ${cut(plain)} plain, ${cut(wide)} at smooth_m 800`);
+});
+
+test("a follow without smooth_m compiles as it always has (smooth_m at its default, 200, is the same plan)", () => {
+  const a = compileTour(corner(), { viewport, world: { ground: () => 0 } });
+  const b = compileTour(corner(200), { viewport, world: { ground: () => 0 } });
+  assert.deepEqual(JSON.stringify(b.script.shots), JSON.stringify(a.script.shots));
+  assert.throws(() => compileTour(corner(0), { viewport }), (e) => e instanceof TourError && /smooth_m/.test(e.message));
+});
+
 test("E067: an eye after a follow flies from where the follow comes to rest", () => {
   const p = plan();
   p.beats.push({ purpose: "pull up", subject: "road", framing: { pitch_deg: 55, height_m: 400 }, motion: { type: "eye", at: [10.001, 50.07], bearing_deg: 0 }, timing: { join_s: 3 } });

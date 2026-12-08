@@ -93,9 +93,12 @@ export type PlanMotion =
   | { type: "crane" }
   /**
    * E057 (proposed): along `line`, from a cut to a cut, at the framing's `height_m` and `pitch_deg`: the gaze runs the whole line, the
-   * camera behind it on the same line. `speed_mps`: a ceiling on the speed (else the ground-flow limit alone).
+   * camera behind it on the same line. `speed_mps`: a ceiling on the speed (else the ground-flow limit alone). `smooth_m`: the width
+   * in metres of the smoothing the compiler lays on the line (and on the framing's leads and heights along it); a mapped centre line
+   * has a kink at every vertex, and a wider smoothing cuts its corners further and turns the camera more gently (default
+   * `FOLLOW_SMOOTH_M`, 200: what every follow has had).
    */
-  | { type: "follow"; line: string; speed_mps?: number; framing_at?: PlanFramingAt[]; landmarks?: PlanLandmark[]; swing_s?: number }
+  | { type: "follow"; line: string; speed_mps?: number; framing_at?: PlanFramingAt[]; landmarks?: PlanLandmark[]; swing_s?: number; smooth_m?: number }
   /**
    * E059 (proposed): the camera standing at `at`, looking toward `bearing_deg` at the framing's `pitch_deg`, `height_m` above the ground
    * there (the framing's) or at `alt_m` above sea level (a roof, which the ground does not hold). After another `eye` beat the camera
@@ -397,7 +400,7 @@ export function eyeDuration(a: EyePose, b: EyePose, rise: number, speed: number,
 
 /** E057: a follow's path points, metres apart. */
 export const FOLLOW_STEP_M = 5;
-/** E057: the half width of a follow's height envelope, and the width of the box means that smooth its line and heights, metres. */
+/** E057: the half width of a follow's height envelope, metres; also the default width of the box means that smooth its line and heights (a follow's `smooth_m` overrides that width). */
 export const FOLLOW_SMOOTH_M = 200;
 /** E057: the steepest climb or descent of a follow's camera, metres per metre of line. */
 export const FOLLOW_MAX_GRADIENT = 0.15;
@@ -420,14 +423,14 @@ function framingAlong(keys: readonly FollowKey[], a: number): { h: number; p: nu
 
 /**
  * E057: a line made ready to fly. In metres around its first point: run back before its start by the first lead (so the gaze starts there),
- * sampled every `FOLLOW_STEP_M`, and the samples smoothed twice by a box mean of `FOLLOW_SMOOTH_M` (corners cut by some tens of metres;
+ * sampled every `FOLLOW_STEP_M`, and the samples smoothed twice by a box mean of `smoothM` (corners cut by some tens of metres;
  * the ends, mirrored through their points, stay). Corners rounded into a few straight pieces, as the player's `round_m` does, gave the
  * camera a kink at each. E058: the framing is given along the line as the gaze meets it, so each sample's lead and height are those of the
  * gaze it looks to. The camera's height at each sample: the highest ground from there to its gaze (and `FOLLOW_SMOOTH_M` either way),
  * climbing and sinking no steeper than `FOLLOW_MAX_GRADIENT`, then smoothed likewise, plus the framing's height; smoothing a height raised
  * over that window leaves it no lower than the ground under the line of sight needs.
  */
-function followPath(line: ReadonlyArray<[number, number]>, keys: readonly FollowKey[], ctx: CompileContext): { at: Array<[number, number]>; camera: number[]; clearance: number[]; leads: number[]; drops: number[]; length: number; error?: string } {
+function followPath(line: ReadonlyArray<[number, number]>, keys: readonly FollowKey[], ctx: CompileContext, smoothM: number = FOLLOW_SMOOTH_M): { at: Array<[number, number]>; camera: number[]; clearance: number[]; leads: number[]; drops: number[]; length: number; error?: string } {
   const o = { lng: line[0]![0], lat: line[0]![1] };
   const xy = line.map((p) => local(o, p)).filter((p, i, a) => i === 0 || Math.hypot(p[0] - a[i - 1]![0], p[1] - a[i - 1]![1]) > 0.5);
   const back = framingAlong(keys, 0).lead;
@@ -444,7 +447,7 @@ function followPath(line: ReadonlyArray<[number, number]>, keys: readonly Follow
     const p = xy[j - 1]!, q = xy[j]!;
     return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
   });
-  const w = Math.ceil(FOLLOW_SMOOTH_M / ds), half = Math.floor(w / 2);
+  const w = Math.ceil(FOLLOW_SMOOTH_M / ds), half = Math.floor(Math.ceil(smoothM / ds) / 2);
   /** A box mean over ±`half` samples, the values mirrored through each end (a straight run stays what it is, the ends stay). */
   const mean = (v: number[]): number[] => {
     const at = (k: number): number => (k < 0 ? 2 * v[0]! - v[Math.min(n - 1, -k)]! : k > n - 1 ? 2 * v[n - 1]! - v[Math.max(0, 2 * (n - 1) - k)]! : v[k]!);
@@ -663,6 +666,7 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
       const pitch = beat.framing?.pitch_deg ?? plan.defaults?.pitch_deg ?? DEFAULT_PITCH_DEG;
       if (!(pitch > 0 && pitch < 85)) { err("framing", i, "a follow needs framing.pitch_deg between 0 and 85"); return; }
       if (m.speed_mps !== undefined && !(m.speed_mps > 0)) { err("motion", i, "speed_mps must be positive"); return; }
+      if (m.smooth_m !== undefined && !(m.smooth_m > 0)) { err("motion", i, "smooth_m must be positive"); return; }
       if (beat.timing?.duration_s !== undefined) warn("timing", i, "a follow's seconds come from its speed; duration_s is not used (pace, speed_mps)");
       // E058: the line's points as framing keys, in metres along it.
       const along = [0];
@@ -677,7 +681,7 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
       const keys = [...new Set([1, ...given.keys(), line.path.length])].sort((x, y) => x - y)
         .map((point): FollowKey => ({ point, a: along[point - 1]!, h: given.get(point)?.height_m ?? h, p: given.get(point)?.pitch_deg ?? pitch }));
       const varies = keys.some((k) => k.h !== keys[0]!.h || k.p !== keys[0]!.p);
-      const f = followPath(line.path, keys, ctx);
+      const f = followPath(line.path, keys, ctx, m.smooth_m);
       if (f.error) { err("framing", i, f.error); return; }
       const first = keys[0]!, last = keys[keys.length - 1]!;
       const lead = first.h * Math.tan(first.p * DEG), leadEnd = last.h * Math.tan(last.p * DEG);

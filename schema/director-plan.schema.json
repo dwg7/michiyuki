@@ -426,6 +426,11 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "description": "seconds the gaze takes to swing to a landmark and back (default 3)"
+        },
+        "smooth_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "the width in metres of the smoothing the compiler lays on the line (default 200)"
         }
       },
       "additionalProperties": false,

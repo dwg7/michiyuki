@@ -143,7 +143,7 @@ test("the plan schema names the keys the plan types have", () => {
   assert.deepEqual(of(planSchema, "crane"), keys<M<"crane">>({ type: true }));
   assert.deepEqual(of(planSchema, "orbit"), keys<M<"orbit">>({ type: true, sweep_deg: true }));
   assert.deepEqual(of(planSchema, "travel"), keys<M<"travel">>({ type: true, via: true, look_on_the_way: true, clearance_m: true }));
-  assert.deepEqual(of(planSchema, "follow"), keys<M<"follow">>({ type: true, line: true, speed_mps: true, framing_at: true, landmarks: true, swing_s: true }));
+  assert.deepEqual(of(planSchema, "follow"), keys<M<"follow">>({ type: true, line: true, speed_mps: true, framing_at: true, landmarks: true, swing_s: true, smooth_m: true }));
   assert.deepEqual(of(planSchema, "landmark"), keys<PlanLandmark>({ subject: true, near_m: true, far_m: true, height_share: true }));
   assert.deepEqual(of(planSchema, "eye"), keys<M<"eye">>({ type: true, at: true, bearing_deg: true, alt_m: true, speed_mps: true, rise_m: true }));
   // Every motion has its branch.
