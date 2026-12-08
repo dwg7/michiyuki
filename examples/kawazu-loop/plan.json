@@ -403,25 +403,7 @@
       "motion": {
         "type": "follow",
         "line": "descent",
-        "smooth_m": 30,
-        "framing_at": [
-          {
-            "point": 15,
-            "height_m": 2
-          },
-          {
-            "point": 19,
-            "height_m": 4
-          },
-          {
-            "point": 48,
-            "height_m": 4
-          },
-          {
-            "point": 53,
-            "height_m": 2
-          }
-        ]
+        "smooth_m": 30
       },
       "timing": {
         "pace": 1.9,

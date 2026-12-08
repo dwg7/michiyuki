@@ -70,13 +70,17 @@ terrain the check reads at points 36 to 38 and the compile failed;
 at 207 m it passes within about a metre of the lowest sheet the
 tileset holds at those points.
 
-The framing height is 2 m on the approaches and 4 m through the loop
-(framing_at, points 15 to 53). The deck is not what crowds the camera
-in the loop; the hillside is: the slope stands above the road within a
-few metres on the uphill side, the check's thinnest margins over the
-terrain (1.2 to 1.7 m) were all there, and at pitch 84 the sightline
-runs into that face where the road bends into the hill. The extra 2 m
-is the room that face needs; the approaches keep the driver's 2 m.
+The framing height is 2 m throughout. For one version it was 4 m
+through the loop (framing_at, points 15 to 53): the lift was added
+while the surface the line carries was still wrong in the core and
+the tail, and it bought the camera room against a deck the plan did
+not yet have right. With the surface since made faithful to the
+measurements -- the winding model in the core, the tail's sheets read
+from the tileset -- the owner watched the tour (2026-12-09) and
+reported the camera riding too high inside the loop. The lift had
+been compensating for the old surface; over the corrected one the
+framing follows the deck again, at the driver's 2 m the tour began
+with.
 
 The follow's smoothing is 30 m, not the wider width a line usually
 wants: at 60 m the smoothed path cut the north approach's bend onto
@@ -222,9 +226,7 @@ beats = [
      "timing": {"pace": 2}},
     {"purpose": "Down the road, twice round the spiral, and out at the bottom.",
      "subject": "loop-bridge", "framing": {"height_m": 2, "pitch_deg": 84},
-     "motion": {"type": "follow", "line": "descent", "smooth_m": 30,
-                "framing_at": [{"point": 15, "height_m": 2}, {"point": 19, "height_m": 4},
-                               {"point": 48, "height_m": 4}, {"point": 53, "height_m": 2}]},
+     "motion": {"type": "follow", "line": "descent", "smooth_m": 30},
      "timing": {"pace": 1.9, "join_s": 3}},
 ]
 
