@@ -16,7 +16,7 @@ test("tracking data: the line is a GeoJSON file that says where it comes from", 
   assert.equal(f.geometry.type, "LineString");
   assert.ok(f.geometry.coordinates.length >= 2);
   for (const [lng, lat] of f.geometry.coordinates) assert.ok(lng > 139.7 && lng < 139.8 && lat > 35.6 && lat < 35.7, `${lng},${lat} is not by Tokyo Station`);
-  // Open data with a licence of its own, kept in the file: who made it, under what, and which OpenStreetMap ways it was traced from.
+  // Open data with a license of its own, kept in the file: who made it, under what, and which OpenStreetMap ways it was traced from.
   assert.match(g.attribution ?? "", /© OpenStreetMap contributors/);
   assert.match(g.license ?? "", /ODbL/);
   assert.equal(g.license_url, "https://opendatacommons.org/licenses/odbl/1-0/");

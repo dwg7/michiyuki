@@ -1,0 +1,64 @@
+{
+  "title": "Recipe: orbit, once round",
+  "intent": "A hold, then once all the way round the station and back to where the camera began. The look-at point, the distance and the pitch stay; only the bearing turns. The orbit's fill equals the hold's, which keeps the distance for a full turn (the quarter-turn orbit needs a larger one). The station's footprint (about 320 x 80 m, the Marunouchi side) is approximate, for trying the camera, not a survey.",
+  "subjects": {
+    "station": {
+      "name": "Tokyo Station",
+      "footprint": [
+        [
+          139.7664,
+          35.6797
+        ],
+        [
+          139.7674,
+          35.6797
+        ],
+        [
+          139.7674,
+          35.6826
+        ],
+        [
+          139.7664,
+          35.6826
+        ]
+      ]
+    }
+  },
+  "defaults": {
+    "from": {
+      "bearing_deg": 0
+    },
+    "max_bearing_rate_dps": 12
+  },
+  "beats": [
+    {
+      "purpose": "The station, seen from the south",
+      "subject": "station",
+      "framing": {
+        "fill": 0.183,
+        "pitch_deg": 60
+      },
+      "motion": {
+        "type": "hold"
+      },
+      "timing": {
+        "duration_s": 3
+      }
+    },
+    {
+      "purpose": "Once round, clockwise",
+      "subject": "station",
+      "framing": {
+        "fill": 0.183,
+        "pitch_deg": 60
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 360
+      },
+      "timing": {
+        "pace": 7
+      }
+    }
+  ]
+}
