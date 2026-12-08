@@ -11,6 +11,7 @@ import { attachTour } from "../../src/maplibre.ts";
 setWorkerUrl(URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" })));
 
 import radioDepartment from "../../examples/radio-department/shots.json";
+import kawazuLoop from "../../examples/kawazu-loop/shots.json";
 import muroranFramed from "../../examples/shots/muroran-framed.json";
 import muroranScenic from "../../examples/shots/muroran-scenic.json";
 import muroranCityhall from "../../examples/shots/muroran-cityhall.json";
@@ -30,6 +31,7 @@ import recipeFlyOver from "../../examples/plans/recipes/fly-over.json";
 const AKIHABARA = { center: [139.772, 35.7], zoom: 15.5, pitch: 55 };
 const TOKYO_STATION = { center: [139.7669, 35.6811], zoom: 15, pitch: 50 };
 const MURORAN = { center: [140.9737, 42.3152], zoom: 13, pitch: 52 };
+const KAWAZU = { center: [138.9405, 34.7915], zoom: 14.5, pitch: 55 };
 
 const OSM_CREDIT = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>';
 
@@ -41,6 +43,11 @@ const TOURS = [
     id: "radio-department", group: "Radio department", name: "Radio department",
     look: "Ninety-five seconds over Akihabara. Down from high over Suehirocho, then a run along Chuo-dori at 44 m: the radio buildings, the station and Manseibashi pass sideways, and the camera pulls up and back.",
     view: AKIHABARA, tour: radioDepartment,
+  },
+  {
+    id: "kawazu-loop", group: "Kawazu loop bridge", name: "Kawazu loop bridge",
+    look: "Four minutes down Route 414's double loop in Kawazu, Shizuoka. The whole spiral from across the river, then the road itself: twice round as it descends, and out along the valley.",
+    view: KAWAZU, tour: kawazuLoop, attribution: OSM_CREDIT,
   },
   { id: "push-in", group: "Shot recipes: Tokyo Station", name: "Push-in", view: TOKYO_STATION, tour: recipePushIn },
   { id: "orbit", group: "Shot recipes: Tokyo Station", name: "Orbit", view: TOKYO_STATION, tour: recipeOrbit },
