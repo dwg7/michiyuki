@@ -10,6 +10,9 @@ Smooth joints, for the radio department tour.
   then: nothing stops, and a jump becomes a flight. The place, bearing, pitch and the distance's logarithm are blended (`joint-blend.ts`);
   `Timeline.joints` holds the windows, `sampleTimeline` applies them, so the player, the checks and the track all see them.
 - An `eye` beat after a `follow` flies from where the follow comes to rest (same place, height, bearing and pitch), as after another eye.
+- A `follow` can say how widely the compiler smooths its line: `motion.smooth_m`, the width in metres of the box means laid on the line
+  (and on the framing's leads and heights along it). A mapped centre line has a kink at every vertex; a wider smoothing cuts its corners
+  further and turns the camera more gently. Left out, it is 200 m, what every follow has had: the compiled shots are unchanged.
 - The radio department tour (95 s) uses both: its joint beats and the `joints.mjs` that matched poses are gone; the run is 44 m up (v2: 56 m).
 
 ## 0.2.2 (unreleased)

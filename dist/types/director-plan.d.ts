@@ -127,7 +127,10 @@ export type PlanMotion = {
 }
 /**
  * E057 (proposed): along `line`, from a cut to a cut, at the framing's `height_m` and `pitch_deg`: the gaze runs the whole line, the
- * camera behind it on the same line. `speed_mps`: a ceiling on the speed (else the ground-flow limit alone).
+ * camera behind it on the same line. `speed_mps`: a ceiling on the speed (else the ground-flow limit alone). `smooth_m`: the width
+ * in metres of the smoothing the compiler lays on the line (and on the framing's leads and heights along it); a mapped centre line
+ * has a kink at every vertex, and a wider smoothing cuts its corners further and turns the camera more gently (default
+ * `FOLLOW_SMOOTH_M`, 200: what every follow has had).
  */
  | {
     type: "follow";
@@ -136,6 +139,7 @@ export type PlanMotion = {
     framing_at?: PlanFramingAt[];
     landmarks?: PlanLandmark[];
     swing_s?: number;
+    smooth_m?: number;
 }
 /**
  * E059 (proposed): the camera standing at `at`, looking toward `bearing_deg` at the framing's `pitch_deg`, `height_m` above the ground
@@ -291,7 +295,7 @@ export declare const EYE_LIMITS: {
 export declare function eyeDuration(a: EyePose, b: EyePose, rise: number, speed: number, pace: number): number;
 /** E057: a follow's path points, metres apart. */
 export declare const FOLLOW_STEP_M = 5;
-/** E057: the half width of a follow's height envelope, and the width of the box means that smooth its line and heights, metres. */
+/** E057: the half width of a follow's height envelope, metres; also the default width of the box means that smooth its line and heights (a follow's `smooth_m` overrides that width). */
 export declare const FOLLOW_SMOOTH_M = 200;
 /** E057: the steepest climb or descent of a follow's camera, metres per metre of line. */
 export declare const FOLLOW_MAX_GRADIENT = 0.15;

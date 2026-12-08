@@ -1008,7 +1008,7 @@ function framingAlong(keys, a) {
   const h = k0.h + (k1.h - k0.h) * e, p = k0.p + (k1.p - k0.p) * e;
   return { h, p, lead: h * Math.tan(p * DEG3), after: i };
 }
-function followPath(line, keys, ctx) {
+function followPath(line, keys, ctx, smoothM = FOLLOW_SMOOTH_M) {
   const o = { lng: line[0][0], lat: line[0][1] };
   const xy = line.map((p) => local(o, p)).filter((p, i, a2) => i === 0 || Math.hypot(p[0] - a2[i - 1][0], p[1] - a2[i - 1][1]) > 0.5);
   const back = framingAlong(keys, 0).lead;
@@ -1025,7 +1025,7 @@ function followPath(line, keys, ctx) {
     const p = xy[j - 1], q = xy[j];
     return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
   });
-  const w = Math.ceil(FOLLOW_SMOOTH_M / ds), half = Math.floor(w / 2);
+  const w = Math.ceil(FOLLOW_SMOOTH_M / ds), half = Math.floor(Math.ceil(smoothM / ds) / 2);
   const mean = (v) => {
     const at3 = (k) => k < 0 ? 2 * v[0] - v[Math.min(n - 1, -k)] : k > n - 1 ? 2 * v[n - 1] - v[Math.max(0, 2 * (n - 1) - k)] : v[k];
     return v.map((_, i) => {
@@ -1286,6 +1286,10 @@ function compilePlan(plan, ctx) {
         err("motion", i, "speed_mps must be positive");
         return;
       }
+      if (m.smooth_m !== void 0 && !(m.smooth_m > 0)) {
+        err("motion", i, "smooth_m must be positive");
+        return;
+      }
       if (beat.timing?.duration_s !== void 0) warn("timing", i, "a follow's seconds come from its speed; duration_s is not used (pace, speed_mps)");
       const along = [0];
       for (let k2 = 1; k2 < line.path.length; k2++) along.push(along[k2 - 1] + distanceTo(line.path[k2 - 1], line.path[k2]));
@@ -1307,7 +1311,7 @@ function compilePlan(plan, ctx) {
       }
       const keys = [.../* @__PURE__ */ new Set([1, ...given.keys(), line.path.length])].sort((x, y) => x - y).map((point) => ({ point, a: along[point - 1], h: given.get(point)?.height_m ?? h, p: given.get(point)?.pitch_deg ?? pitch2 }));
       const varies = keys.some((k2) => k2.h !== keys[0].h || k2.p !== keys[0].p);
-      const f = followPath(line.path, keys, ctx);
+      const f = followPath(line.path, keys, ctx, m.smooth_m);
       if (f.error) {
         err("framing", i, f.error);
         return;
