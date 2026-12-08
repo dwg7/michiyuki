@@ -37,7 +37,16 @@ to 17, where the model followed the elevation API down the slope the
 viaduct crosses) and about 2 m under it through the loop, so the
 unmeasured points inside the loop (where the turns stack, the lower
 deck is in the upper one's shadow in the point cloud and no sheet can
-be read) carry the model plus that 2 m.
+be read) carry the model plus that 2 m, and one metre more where the
+turns stack, as margin against the sheet's own +-1 m there.
+
+The framing height is 2 m on the approaches and 4 m through the loop
+(framing_at, points 15 to 53). The deck is not what crowds the camera
+in the loop; the hillside is: the slope stands above the road within a
+few metres on the uphill side, the check's thinnest margins over the
+terrain (1.2 to 1.7 m) were all there, and at pitch 84 the sightline
+runs into that face where the road bends into the hill. The extra 2 m
+is the room that face needs; the approaches keep the driver's 2 m.
 
 The follow's smoothing is 30 m, not the wider width a line usually
 wants: at 60 m the smoothed path cut the north approach's bend onto
@@ -101,14 +110,16 @@ SHEET = {5: 267, 6: 265.5, 7: 265.5, 8: 262.5, 9: 259, 10: 258.5, 11: 255.5,
 
 def surface(k):
     """The surface at point k: the measured sheet where it could be read, else the
-    model (plus the 2 m the measurements found it low by, inside the loop). On the
+    model (plus the 2 m the measurements found it low by, inside the loop, and one
+    metre more at the unmeasured points of the stacked core, where the sheet can
+    only be read to about +-1 m in any case: that metre is held as margin). On the
     approaches the road is on the ground, so the surface is the higher of the sheet
     and the terrain there: the two readings of the same hillside differ by metres,
     and the camera must clear both (the eye version's altitudes did the same)."""
     if k in SHEET:
         s = SHEET[k]
     else:
-        s = deck[k] + (2 if A < k < B else 0)
+        s = deck[k] + (3 if A < k < B else 0)
     if k <= A or k >= B:
         s = max(s, API[k])
     return s
@@ -139,8 +150,10 @@ beats = [
      "timing": {"pace": 2}},
     {"purpose": "Down the road, twice round the spiral, and out at the bottom.",
      "subject": "loop-bridge", "framing": {"height_m": 2, "pitch_deg": 84},
-     "motion": {"type": "follow", "line": "descent", "smooth_m": 30},
-     "timing": {"pace": 2, "join_s": 3}},
+     "motion": {"type": "follow", "line": "descent", "smooth_m": 30,
+                "framing_at": [{"point": 15, "height_m": 2}, {"point": 19, "height_m": 4},
+                               {"point": 48, "height_m": 4}, {"point": 53, "height_m": 2}]},
+     "timing": {"pace": 1.9, "join_s": 3}},
 ]
 
 plan = {
