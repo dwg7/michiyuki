@@ -32,22 +32,30 @@ const AKIHABARA = { center: [139.772, 35.7], zoom: 15.5, pitch: 55 };
 const TOKYO_STATION = { center: [139.7669, 35.6811], zoom: 15, pitch: 50 };
 const MURORAN = { center: [140.9737, 42.3152], zoom: 13, pitch: 52 };
 const KAWAZU = { center: [138.9405, 34.7915], zoom: 14.5, pitch: 55 };
+const CHITOSE = { center: [141.69, 42.78], zoom: 12, pitch: 55 };
 
 const OSM_CREDIT = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>';
 
 // A tour: a name, one line on what to look for, where the map stands while it
 // loads, and the tour itself (a shot script, or a director plan to compile
-// here over the map's terrain).
+// here over the map's terrain). A tour too heavy to embed in the page instead
+// gives the address of its shot script in its own file (url), and the page
+// fetches it when the tour is chosen.
 const TOURS = [
   {
     id: "radio-department", group: "Radio department", name: "Radio department",
-    look: "Ninety-five seconds over Akihabara. Down from high over Suehirocho, then a run along Chuo-dori at 44 m: the radio buildings, the station and Manseibashi pass sideways, and the camera pulls up and back.",
+    look: "One hundred and thirty-five seconds over Akihabara. Down from high over Suehirocho, then a run along Chuo-dori at 44 m, a stop beside Radio Kaikan, the radio buildings, the station and Manseibashi passing sideways, and the camera pulls up and back.",
     view: AKIHABARA, tour: radioDepartment,
   },
   {
     id: "kawazu-loop", group: "Kawazu loop bridge", name: "Kawazu loop bridge",
     look: "A driver's run down Route 414's double loop in Kawazu, Shizuoka. The whole spiral from across the river, then on the road itself, looking along it: twice round as it descends, and out along the valley.",
     view: KAWAZU, tour: kawazuLoop, attribution: OSM_CREDIT,
+  },
+  {
+    id: "new-chitose-haneda", group: "Flights", name: "New Chitose to Haneda",
+    look: "A flight from New Chitose to Haneda at an airliner's pace: off the runway, south along the Pacific side of Honshu, and down Tokyo Bay to land. About twenty-four minutes. The flight's shot file is heavy, so the page loads it only when you pick this tour.",
+    view: CHITOSE, url: "tours/new-chitose-haneda.json",
   },
   { id: "push-in", group: "Shot recipes: Tokyo Station", name: "Push-in", view: TOKYO_STATION, tour: recipePushIn },
   { id: "orbit", group: "Shot recipes: Tokyo Station", name: "Orbit", view: TOKYO_STATION, tour: recipeOrbit },
@@ -131,14 +139,34 @@ function showStats(def) {
   stats.textContent = parts.join(" · ");
   note.textContent = tour.warnings.join(" / ");
   note.hidden = tour.warnings.length === 0;
-  look.textContent = def.look ?? def.tour.intent ?? "";
+  look.textContent = def.look ?? def.tour?.intent ?? "";
 }
 
+let loadSeq = 0;
+
 async function load(def, play) {
+  const seq = ++loadSeq;
   tour?.remove();
+  tour = null;
   setCredit(def);
   map.jumpTo({ center: def.view.center, zoom: def.view.zoom, pitch: def.view.pitch, bearing: 0 });
-  tour = await attachTour(map, { tour: def.tour, path: true });
+  // A tour kept in its own file is fetched now, which can take a while: say
+  // so in the panel while it comes down, and say plainly if it never arrives.
+  look.textContent = def.look ?? "";
+  stats.textContent = def.url ? "Loading the tour file…" : "";
+  note.hidden = true;
+  let attached;
+  try {
+    attached = await attachTour(map, def.url ? { url: def.url, path: true } : { tour: def.tour, path: true });
+  } catch (error) {
+    if (seq !== loadSeq) return;
+    stats.textContent = "";
+    note.textContent = `The tour file could not be loaded: ${error instanceof Error ? error.message : String(error)}`;
+    note.hidden = false;
+    return;
+  }
+  if (seq !== loadSeq) { attached.remove(); return; }
+  tour = attached;
   showStats(def);
   if (play) tour.play();
   // A plan compiled before its terrain arrived is compiled again once the
