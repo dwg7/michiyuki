@@ -2,6 +2,15 @@
 
 ## 0.3.0 (unreleased)
 
+Packed shot scripts.
+
+- A shot script can be written packed (`"packed": "delta1"` at the top): a track's per-point arrays — `path`,
+  `speeds_mps`, `leads_m`, `drops_m`, `timing` — become integers on a stated quantum, the first whole, each after
+  it the difference from the one before. `parseShotScript` unpacks before it reads, so every reader sees the
+  same shots; `packShotScript` writes the packed form, and `michiyuki compile --pack` asks for it. The New
+  Chitose to Haneda tour's script goes from 12,209,051 bytes to 5,274,516, and parses to the same path at every
+  point. See `documents/packed-shot-scripts.md`.
+
 Smooth joints, for the radio department tour.
 
 - `join_s` on a shot (and `timing.join_s` on a plan beat): the joint with the shot before is made smooth over that many seconds, centred on the joint

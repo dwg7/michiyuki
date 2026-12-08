@@ -3,7 +3,7 @@
 // elevation model, not from whatever terrain a page has loaded, and what was checked travels with the script (`_check`).
 import { readFileSync, writeFileSync } from "node:fs";
 
-import { compilePlan, compileTour, shotScriptOf, TourError } from "../dist/michiyuki.js";
+import { compilePlan, compileTour, packShotScript, shotScriptOf, TourError } from "../dist/michiyuki.js";
 import { demGround } from "./dem.mjs";
 
 const USAGE = `usage: michiyuki compile <plan.json> -o <shots.json> [options]
@@ -12,6 +12,7 @@ const USAGE = `usage: michiyuki compile <plan.json> -o <shots.json> [options]
   --dem-zoom <z>      their zoom (default 14)
   --dem-shift <m>     how far the page that plays the tour lowers its terrain (default 0)
   --dem-cache <dir>   keep fetched tiles here
+  --pack              write the script packed (delta1: the tracks' per-point arrays as integer differences)
 Without --dem the heights are not set and the clearance is not checked, and the output says so.`;
 
 const args = process.argv.slice(2);
@@ -27,6 +28,8 @@ if (args.shift() !== "compile") fail(USAGE);
 const out = opt("-o", opt("--out", ""));
 const size = opt("--size", "1280x800").split("x").map(Number);
 const template = opt("--dem", ""), zoom = Number(opt("--dem-zoom", "14")), shift = Number(opt("--dem-shift", "0")), cache = opt("--dem-cache", "");
+const pack = args.includes("--pack");
+if (pack) args.splice(args.indexOf("--pack"), 1);
 const [planPath, ...rest] = args;
 if (!planPath || !out || rest.length || size.length !== 2 || !size.every((v) => v > 0) || !Number.isInteger(zoom) || zoom < 0 || zoom > 22 || !Number.isFinite(shift)) fail(USAGE);
 
@@ -58,8 +61,9 @@ console.log(`  not checked: ${notChecked.length ? notChecked.join(", ") : "nothi
 const errors = check.diagnostics.filter((d) => d.severity === "error").length;
 if (errors) fail(`not written: ${errors} check error(s)`);
 // The shots as the plan compiled them (the reader fills in more), with the checks beside them.
-const script = shotScriptOf(plan, { shots: compiledShots() }, planPath);
+let script = shotScriptOf(plan, { shots: compiledShots() }, planPath);
 script._check = { viewport, ground: template ? { zoom, shift_m: shift } : null, notChecked, turning: check.turning, diagnostics: check.diagnostics };
+if (pack) script = packShotScript(script);
 writeFileSync(out, JSON.stringify(script).replace('"shots":[{', '"shots":[\n{').replaceAll('},{"type"', '},\n{"type"') + "\n");
 console.log(`written ${out}`);
 

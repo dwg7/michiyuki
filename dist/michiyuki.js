@@ -73,6 +73,93 @@ function visibleBounds(view, maxDistance = 2e4) {
 var CANOPY_M = 85;
 var GROUND_STEP_M = 25;
 
+// src/shot-packing.ts
+var isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+var LNG_LAT_Q = { div: 1e7, dec: 7 };
+var ALT_Q = { div: 1e3, dec: 3 };
+var METRE_Q = { div: 100, dec: 2 };
+var SPEED_Q = { div: 1, dec: 0 };
+var TIME_Q = { div: 1e3, dec: 3 };
+function packArray(values, quantum) {
+  const out = [];
+  let prev = 0;
+  for (const v of values) {
+    const q = Math.round(v * quantum.div);
+    out.push(q - prev);
+    prev = q;
+  }
+  return out;
+}
+function unpackArray(values, quantum, where) {
+  if (!Array.isArray(values)) throw new Error(`${where}: a packed array must be an array`);
+  const out = [];
+  let acc = 0;
+  for (const v of values) {
+    if (typeof v !== "number" || !Number.isInteger(v)) throw new Error(`${where}: packed values are integers`);
+    acc += v;
+    out.push(Number((acc / quantum.div).toFixed(quantum.dec)));
+  }
+  return out;
+}
+var packTrack = (shot) => {
+  const out = { ...shot };
+  const path = shot.path;
+  if (!Array.isArray(path)) throw new Error("packShotScript: a track's path must be an array");
+  const lng = packArray(path.map((p) => p[0]), LNG_LAT_Q);
+  const lat = packArray(path.map((p) => p[1]), LNG_LAT_Q);
+  const withAlt = Array.isArray(path[0]) && path[0].length === 3;
+  const alt = withAlt ? packArray(path.map((p) => p[2]), ALT_Q) : void 0;
+  out.path = lng.map((_, k) => alt ? [lng[k], lat[k], alt[k]] : [lng[k], lat[k]]);
+  if (Array.isArray(shot.speeds_mps)) out.speeds_mps = packArray(shot.speeds_mps, SPEED_Q);
+  if (Array.isArray(shot.leads_m)) out.leads_m = packArray(shot.leads_m, METRE_Q);
+  if (Array.isArray(shot.drops_m)) out.drops_m = packArray(shot.drops_m, METRE_Q);
+  if (isObject(shot.timing)) {
+    const t = { ...shot.timing };
+    if (Array.isArray(t.t)) t.t = packArray(t.t, TIME_Q);
+    if (Array.isArray(t.s)) t.s = packArray(t.s, METRE_Q);
+    out.timing = t;
+  }
+  return out;
+};
+var unpackTrack = (shot, where) => {
+  const out = { ...shot };
+  const path = shot.path;
+  if (!Array.isArray(path)) throw new Error(`${where}: a track's path must be an array`);
+  const lng = unpackArray(path.map((p) => p[0]), LNG_LAT_Q, `${where}: path`);
+  const lat = unpackArray(path.map((p) => p[1]), LNG_LAT_Q, `${where}: path`);
+  const withAlt = Array.isArray(path[0]) && path[0].length === 3;
+  const alt = withAlt ? unpackArray(path.map((p) => p[2]), ALT_Q, `${where}: path`) : void 0;
+  out.path = lng.map((v, k) => alt ? [v, lat[k], alt[k]] : [v, lat[k]]);
+  if (Array.isArray(shot.speeds_mps)) out.speeds_mps = unpackArray(shot.speeds_mps, SPEED_Q, `${where}: speeds_mps`);
+  if (Array.isArray(shot.leads_m)) out.leads_m = unpackArray(shot.leads_m, METRE_Q, `${where}: leads_m`);
+  if (Array.isArray(shot.drops_m)) out.drops_m = unpackArray(shot.drops_m, METRE_Q, `${where}: drops_m`);
+  if (isObject(shot.timing)) {
+    const t = { ...shot.timing };
+    if (Array.isArray(t.t)) t.t = unpackArray(t.t, TIME_Q, `${where}: timing.t`);
+    if (Array.isArray(t.s)) t.s = unpackArray(t.s, METRE_Q, `${where}: timing.s`);
+    out.timing = t;
+  }
+  return out;
+};
+var mapShots = (script, pack) => {
+  if (!isObject(script) || !Array.isArray(script.shots)) throw new Error("a shot script is an object with a `shots` array");
+  const shots = script.shots.map((raw, i) => {
+    if (!isObject(raw) || raw.type !== "track") return raw;
+    return pack ? packTrack(raw) : unpackTrack(raw, `shot ${i + 1}`);
+  });
+  return { ...script, shots };
+};
+function packShotScript(script) {
+  if (isObject(script) && script.packed !== void 0) throw new Error("packShotScript: the script is already packed");
+  return { ...mapShots(script, true), packed: "delta1" };
+}
+function unpackShotScript(script) {
+  if (!isObject(script)) throw new Error("a shot script is an object with a `shots` array");
+  if (script.packed !== "delta1") throw new Error(`unpackShotScript: unknown packing ${JSON.stringify(script.packed)}`);
+  const { packed: _packed, ...rest } = mapShots(script, false);
+  return rest;
+}
+
 // src/track-motion.ts
 var DEFAULT_TRACK_MOTION = { cruise: 40, lateralAccel: 4, accel: 2, headingRate: 15, radius: 40, timeScale: 1 };
 function roundCorners(xy, extra, radius) {
@@ -237,14 +324,15 @@ function cameraAtEye(eye, ground = 0) {
   const lng = eye.lng + h * Math.sin(eye.bearing * DEG2) / (EARTH_RADIUS_M * DEG2 * Math.cos(eye.lat * DEG2));
   return { lng, lat, distance, pitch: eye.pitch, bearing: eye.bearing, elevation: eye.alt - distance * Math.cos(p) };
 }
-var isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+var isObject2 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 var finite = (v) => typeof v === "number" && Number.isFinite(v);
 function parseShotScript(json) {
-  if (!isObject(json) || !Array.isArray(json.shots)) throw new Error("a shot script is an object with a `shots` array");
+  if (isObject2(json) && json.packed !== void 0) json = unpackShotScript(json);
+  if (!isObject2(json) || !Array.isArray(json.shots)) throw new Error("a shot script is an object with a `shots` array");
   const warnings = [];
   const shots = json.shots.map((raw, i) => {
     const where = `shot ${i + 1}`;
-    if (!isObject(raw)) throw new Error(`${where}: not an object`);
+    if (!isObject2(raw)) throw new Error(`${where}: not an object`);
     const num = (o, k, required = false) => {
       const v = o[k];
       if (v === void 0 && !required) return void 0;
@@ -254,12 +342,12 @@ function parseShotScript(json) {
     const point = (k, required) => {
       const v = raw[k];
       if (v === void 0 && !required) return void 0;
-      if (!isObject(v) || !finite(v.lng) || !finite(v.lat)) throw new Error(`${where}: ${k} must be { lng, lat }`);
+      if (!isObject2(v) || !finite(v.lng) || !finite(v.lat)) throw new Error(`${where}: ${k} must be { lng, lat }`);
       return { lng: v.lng, lat: v.lat };
     };
     const spec = (k) => {
       const v = raw[k] ?? {};
-      if (!isObject(v)) throw new Error(`${where}: ${k} must be an object`);
+      if (!isObject2(v)) throw new Error(`${where}: ${k} must be an object`);
       const out = {};
       for (const f of ["zoom", "pitch", "bearing", "alt_m", "radius_m", "range_m"]) {
         const x = num(v, f);
@@ -307,7 +395,7 @@ function parseShotScript(json) {
         const pose = (k, required) => {
           const v = raw[k];
           if (v === void 0 && !required) return void 0;
-          if (!isObject(v) || !finite(v.lng) || !finite(v.lat) || !finite(v.alt) || !finite(v.bearing) || !finite(v.pitch)) throw new Error(`${where}: ${k} must be { lng, lat, alt, bearing, pitch }`);
+          if (!isObject2(v) || !finite(v.lng) || !finite(v.lat) || !finite(v.alt) || !finite(v.bearing) || !finite(v.pitch)) throw new Error(`${where}: ${k} must be { lng, lat, alt, bearing, pitch }`);
           if (!(v.pitch >= 0 && v.pitch <= 85)) throw new Error(`${where}: ${k}.pitch must be between 0 and 85`);
           return { lng: v.lng, lat: v.lat, alt: v.alt, bearing: v.bearing, pitch: v.pitch };
         };
@@ -395,7 +483,7 @@ function parseShotScript(json) {
         }
         if (raw.motion !== void 0) {
           const m = raw.motion;
-          if (!isObject(m)) throw new Error(`${where}: motion must be an object`);
+          if (!isObject2(m)) throw new Error(`${where}: motion must be an object`);
           const motion = {
             cruise: num(m, "cruise_mps") ?? DEFAULT_TRACK_MOTION.cruise,
             lateralAccel: num(m, "lateral_accel_mps2") ?? DEFAULT_TRACK_MOTION.lateralAccel,
@@ -2377,6 +2465,7 @@ export {
   lintTimeline,
   mapViewOf,
   mercator,
+  packShotScript,
   parseRevisions,
   parseShotScript,
   playShots,
@@ -2393,6 +2482,7 @@ export {
   timelineOnMap,
   tourTrack,
   trackPointAt,
+  unpackShotScript,
   visibleBounds,
   zoomForDistance,
   zoomOfRange
