@@ -1,0 +1,110 @@
+{
+  "title": "Recipe: fly-over",
+  "intent": "Round Tokyo Station by a quarter, then across to Nijubashi, the bridge before the Imperial Palace, along Gyoko-dori, over the ground at no less than 100 m, and a quarter of the way round it. The travel joins the two orbits: it leaves the first where it ends and arrives at the second where it begins. Nijubashi's footprint (about 120 x 110 m) is approximate too. The station's footprint (about 320 x 80 m, the Marunouchi side) is approximate, for trying the camera, not a survey.",
+  "subjects": {
+    "station": {
+      "name": "Tokyo Station",
+      "footprint": [
+        [
+          139.7664,
+          35.6797
+        ],
+        [
+          139.7674,
+          35.6797
+        ],
+        [
+          139.7674,
+          35.6826
+        ],
+        [
+          139.7664,
+          35.6826
+        ]
+      ]
+    },
+    "nijubashi": {
+      "name": "Nijubashi",
+      "footprint": [
+        [
+          139.7572,
+          35.6793
+        ],
+        [
+          139.7584,
+          35.6793
+        ],
+        [
+          139.7584,
+          35.6803
+        ],
+        [
+          139.7572,
+          35.6803
+        ]
+      ]
+    }
+  },
+  "defaults": {
+    "from": {
+      "bearing_deg": 0
+    },
+    "pitch_deg": 60,
+    "max_ground_flow": 1.0,
+    "clearance_m": 100
+  },
+  "places": {
+    "gyoko": {
+      "name": "Gyoko-dori, west of the station",
+      "at": [
+        139.765,
+        35.682
+      ]
+    }
+  },
+  "beats": [
+    {
+      "purpose": "A quarter round the station",
+      "subject": "station",
+      "framing": {
+        "fill": 0.25,
+        "pitch_deg": 60
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 90
+      },
+      "timing": {
+        "pace": 6
+      }
+    },
+    {
+      "purpose": "Across, along Gyoko-dori, to the bridge",
+      "subject": "station-to-nijubashi",
+      "motion": {
+        "type": "travel",
+        "via": [
+          {
+            "place": "gyoko",
+            "max_ground_flow": 1.0
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "A quarter round the bridge",
+      "subject": "nijubashi",
+      "framing": {
+        "fill": 0.25,
+        "pitch_deg": 60
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 90
+      },
+      "timing": {
+        "pace": 4
+      }
+    }
+  ]
+}

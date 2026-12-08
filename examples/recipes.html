@@ -27,7 +27,7 @@
 <p id="note" hidden style="position:absolute;bottom:24px;left:10px;right:10px;margin:0;padding:6px 8px;background:#fff6d6;font:12px system-ui"></p>
 <script type="module">
   // The recipes of documents/shot-recipes.md, each a director plan compiled here over a flat basemap (the plans assume flat ground,
-  // as the tests do). They all look at Tokyo Station (its Marunouchi building as a rough rectangle; tracking runs along the Chuo Line from Kanda). Press play in the control; the rail button draws the camera's path.
+  // as the tests do). They all look at Tokyo Station (fly-over goes on to Nijubashi) (its Marunouchi building as a rough rectangle; tracking runs along the Chuo Line from Kanda). Press play in the control; the rail button draws the camera's path.
   import { AttributionControl, Map, NavigationControl } from "maplibre-gl";
   import { attachTour } from "../dist/maplibre.js";
 
@@ -35,11 +35,14 @@
     { id: "push-in", name: "Push-in", look: "A hold, then one smooth push toward the station, slowing as it lands. The bearing and the pitch do not change." },
     { id: "orbit", name: "Orbit", look: "A hold, then a quarter of the way round the station, clockwise. The station stays where it is on the screen; only the view turns." },
     { id: "tracking", name: "Tracking", look: "The gaze runs the Chuo Line's viaduct from Kanda toward Tokyo Station (south-southwest), the camera behind it. It starts and ends at rest.", attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>' },
+    { id: "orbit-360", name: "Orbit, once round", look: "A hold, then all the way round the station and back to where it began, clockwise. The station stays where it is on the screen." },
+    { id: "pull-back", name: "Pull back", look: "Close on the station, then the camera backs straight away from it: only the distance grows, the bearing and the pitch stay." },
     { id: "pull-away", name: "Pull-away", look: "Close on the station, then straight up: the height grows, the station stays at the center, the bearing does not turn." },
     { id: "dive", name: "Dive", look: "A hold high above the station, then the camera sinks toward the street; the station stays in the middle and the view tips toward the horizon." },
     { id: "spiral-in", name: "Spiral in", look: "A wide hold, then half a turn round the station while it closes in at one height; the view tips toward straight down." },
     { id: "tilt-reveal", name: "Tilt reveal", look: "The camera does not move: it looks straight down, then tilts up to the horizon, and the city opens out." },
     { id: "panorama", name: "Panorama", look: "The camera does not move: it turns from north to east where it stands, and the ground sweeps by." },
+    { id: "fly-over", name: "Fly-over", look: "A quarter round the station, then across Gyoko-dori to Nijubashi, and a quarter round the bridge. The flight does not stop between the three." },
   ];
 
   const q = new URLSearchParams(location.search);

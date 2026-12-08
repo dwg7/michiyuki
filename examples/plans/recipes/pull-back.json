@@ -1,0 +1,59 @@
+{
+  "title": "Recipe: pull back",
+  "intent": "A hold close on the station, then the camera backs straight away from it along its view axis until the city around it shows. Only the distance changes: the look-at point, the bearing and the pitch stay. A dolly out, where pull-away is a crane up. The station's footprint (about 320 x 80 m, the Marunouchi side) is approximate, for trying the camera, not a survey.",
+  "subjects": {
+    "station": {
+      "name": "Tokyo Station",
+      "footprint": [
+        [
+          139.7664,
+          35.6797
+        ],
+        [
+          139.7674,
+          35.6797
+        ],
+        [
+          139.7674,
+          35.6826
+        ],
+        [
+          139.7664,
+          35.6826
+        ]
+      ]
+    }
+  },
+  "defaults": {
+    "from": {
+      "bearing_deg": 0
+    }
+  },
+  "beats": [
+    {
+      "purpose": "Close on the station",
+      "subject": "station",
+      "framing": {
+        "fill": 0.2,
+        "pitch_deg": 60
+      },
+      "motion": {
+        "type": "hold"
+      },
+      "timing": {
+        "duration_s": 3
+      }
+    },
+    {
+      "purpose": "Back away to show the city",
+      "subject": "station",
+      "framing": {
+        "fill": 0.08,
+        "pitch_deg": 60
+      },
+      "motion": {
+        "type": "dolly"
+      }
+    }
+  ]
+}
