@@ -189,21 +189,28 @@ function arcLengths(xy) {
   for (let i = 1; i < xy.length; i++) s.push(s[i - 1] + Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]));
   return s;
 }
+function segmentAt(arc, c) {
+  let lo = 1, hi = arc.length - 1;
+  while (lo < hi) {
+    const mid = lo + hi >> 1;
+    if (arc[mid] < c) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
 function speedProfile(xy, s0, s1, m, step = 2, window = 25, caps) {
   const arc = arcLengths(xy);
   const total = arc[arc.length - 1];
   const capAt = (s) => {
     if (!caps) return Infinity;
     const c = Math.min(total, Math.max(0, s));
-    let i = 1;
-    while (i < arc.length - 1 && arc[i] < c) i++;
+    const i = segmentAt(arc, c);
     const a = arc[i - 1], b = arc[i], f = b > a ? (c - a) / (b - a) : 0;
     return caps[i - 1] + (caps[i] - caps[i - 1]) * f;
   };
   const at2 = (s) => {
     const c = Math.min(total, Math.max(0, s));
-    let i = 1;
-    while (i < arc.length - 1 && arc[i] < c) i++;
+    const i = segmentAt(arc, c);
     const a = arc[i - 1], b = arc[i], f = b > a ? (c - a) / (b - a) : 0;
     return [xy[i - 1][0] + (xy[i][0] - xy[i - 1][0]) * f, xy[i - 1][1] + (xy[i][1] - xy[i - 1][1]) * f];
   };
@@ -554,8 +561,7 @@ function localPath(path) {
 }
 function alongPath(p, values, s) {
   const t = Math.min(p.length, Math.max(0, s));
-  let i = 1;
-  while (i < p.arc.length - 1 && p.arc[i] < t) i++;
+  const i = segmentAt(p.arc, t);
   const a = p.arc[i - 1], b = p.arc[i];
   const f = b > a ? (t - a) / (b - a) : 0;
   return { x: lerp(p.xy[i - 1][0], p.xy[i][0], f), y: lerp(p.xy[i - 1][1], p.xy[i][1], f), v: lerp(values[i - 1], values[i], f) };
@@ -1443,6 +1449,8 @@ function compilePlan(plan, ctx) {
         }
         pois.push([where.lng, where.lat, +alt.toFixed(1)]);
       }
+      let cruise = 0;
+      for (const v of speeds) if (v > cruise) cruise = v;
       shots.push({
         type: "track",
         subject: beat.subject,
@@ -1454,10 +1462,12 @@ function compilePlan(plan, ctx) {
         lead_m: Math.round(lead),
         ...pois.length ? { pois, ...reach ? { pois_near_m: reach.near, pois_far_m: reach.far } : {}, ...m.swing_s !== void 0 ? { pois_smooth_s: m.swing_s } : {} } : {},
         ...varies ? { leads_m: f.leads.map((v) => +v.toFixed(2)), drops_m: f.drops.map((v) => +v.toFixed(2)) } : { level_gaze: true },
-        motion: { cruise_mps: Math.max(...speeds), lateral_accel_mps2: pace2(3), accel_mps2: pace2(2.5), heading_dps: round1(10 * pace), round_m: 0, time_scale: 1 }
+        motion: { cruise_mps: cruise, lateral_accel_mps2: pace2(3), accel_mps2: pace2(2.5), heading_dps: round1(10 * pace), round_m: 0, time_scale: 1 }
       });
       const end = f.at[f.at.length - 1];
       const k = Math.max(0, Math.min(f.at.length - 1, Math.round((f.length - leadEnd) / f.length * (f.at.length - 1))));
+      let minClearance = Infinity;
+      for (let q = 0; q <= k; q++) if (f.clearance[q] < minClearance) minClearance = f.clearance[q];
       const bearing = bearingTo(f.at[k], end);
       reports.push({
         beat: i,
@@ -1474,7 +1484,7 @@ function compilePlan(plan, ctx) {
         fill: null,
         duration_s: null,
         length_m: Math.round(f.length - lead),
-        min_clearance_m: Math.round(Math.min(...f.clearance.slice(0, k + 1)))
+        min_clearance_m: Math.round(minClearance)
       });
       eye = { lng: f.at[k][0], lat: f.at[k][1], alt: f.camera[k], bearing, pitch: last.p };
       return;
@@ -2486,6 +2496,7 @@ export {
   sampleFlight,
   sampleTimeline,
   scriptDuration,
+  segmentAt,
   shotScriptOf,
   speedProfile,
   timelineOnMap,

@@ -1,5 +1,23 @@
 # Changes
 
+## Unreleased
+
+Continuous joints: a whole flight as one follow.
+
+- The follow compiler no longer spreads a follow's samples into one call: a follow samples its line every 5 m,
+  and over a long line (an 850 km flight has about 170,000 samples) `Math.max(...speeds)` and
+  `Math.min(...clearance)` overflowed the call stack — which is why tours were written as segments of at most
+  about 180 km. Both are loops now. The speed planner's first-index scans (`at`, `capAt` in `track-motion.ts`,
+  `alongPath` in `shot-player.ts`) are binary searches over the sorted arc lengths (`segmentAt`): the same
+  segments, found without walking the path for every sample — parsing the New Chitose to Haneda script took
+  22.9 s, and takes 1.2 s, with the same shots to the same durations. No format change. See
+  `documents/continuous-joins.md`.
+- The New Chitose to Haneda tour is one follow on one line, with a framing key at every fix. As nine segments
+  its shots stopped at every fix (every track's profile starts and ends at rest) and snapped direction at the
+  corners each segment's smoothing could not see across (up to 83 degrees; at cruise the camera's standpoint
+  jumped about 26 km). As one follow it takes 1,005.9 s against the segments' 1,449.7 s, passes every fix at
+  403 to 1,090 m/s, and rests only on the runway and at touchdown. `check()` is as clean as before.
+
 ## 0.4.0 (2026-12-09)
 
 Lines that carry their heights.

@@ -65,6 +65,17 @@ export function arcLengths(xy: readonly P[]): number[] {
 }
 
 /**
+ * The segment holding arc length `c`: the first index i ≥ 1 with `arc[i] ≥ c`, by binary search (the arc lengths are
+ * sorted). A walk from the start for every look-up made a long path — a whole flight, hundreds of thousands of
+ * points — take minutes to plan; this finds the same segment.
+ */
+export function segmentAt(arc: readonly number[], c: number): number {
+  let lo = 1, hi = arc.length - 1;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (arc[mid]! < c) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+
+/**
  * The time along the path, by arc length, for a stretch from `s0` to `s1` of the path (the part the camera's base point travels):
  * returns increasing times and arc lengths sampled every `step` metres, starting and ending at rest. `caps` (optional, one per vertex of
  * `xy`): a speed limit at each waypoint, so one track can fly fast and high in one part and slow and low in another.
@@ -76,15 +87,13 @@ export function speedProfile(xy: readonly P[], s0: number, s1: number, m: TrackM
   const capAt = (s: number): number => {
     if (!caps) return Infinity;
     const c = Math.min(total, Math.max(0, s));
-    let i = 1;
-    while (i < arc.length - 1 && arc[i]! < c) i++;
+    const i = segmentAt(arc, c);
     const a = arc[i - 1]!, b = arc[i]!, f = b > a ? (c - a) / (b - a) : 0;
     return caps[i - 1]! + (caps[i]! - caps[i - 1]!) * f;
   };
   const at = (s: number): P => {
     const c = Math.min(total, Math.max(0, s));
-    let i = 1;
-    while (i < arc.length - 1 && arc[i]! < c) i++;
+    const i = segmentAt(arc, c);
     const a = arc[i - 1]!, b = arc[i]!, f = b > a ? (c - a) / (b - a) : 0;
     return [xy[i - 1]![0] + (xy[i]![0] - xy[i - 1]![0]) * f, xy[i - 1]![1] + (xy[i]![1] - xy[i - 1]![1]) * f];
   };

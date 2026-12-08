@@ -223,6 +223,28 @@ test("a line that carries its heights: on a steady grade the camera is not lifte
   assert.ok(lifted > 5, `from the ground model the same ride is lifted ${lifted.toFixed(1)} m by the envelope`);
 });
 
+test("a follow over a whole flight's line compiles: no spread of its samples into one call, and it plans its speed", () => {
+  // 850 km due north, as the New Chitose to Haneda plan now writes it: one line, one follow. A follow samples its
+  // line every 5 m, so this is about 170,000 samples; taking their largest by spreading them into Math.max threw
+  // "Maximum call stack size exceeded", which is why the flight used to be nine segments (documents/continuous-joins.md).
+  const p: DirectorPlan = {
+    title: "t", subjects: {},
+    lines: { route: { name: "route", path: [[10, 50], [10, 50 + 850000 / M_PER_DEG]] } },
+    beats: [{ purpose: "the whole way", subject: "route", framing: { height_m: 10000, pitch_deg: 75 }, motion: { type: "follow", line: "route", smooth_m: 3000 }, timing: { pace: 4 } }],
+  };
+  const tour = compileTour(p, { viewport, world: { ground: () => 0 } });
+  assert.equal(tour.script.shots.length, 1);
+  const shot = tour.script.shots[0]!;
+  assert.equal(shot.type, "track");
+  if (shot.type !== "track") return;
+  assert.ok(shot.path.length > 150000, `${shot.path.length} path points`);
+  assert.ok((shot.motion?.cruise ?? 0) > 0, "the shot's cruise was found over all its samples");
+  const timing = shot.timing!;
+  assert.ok(timing.t.length > 300000, `${timing.t.length} timing samples, planned without walking the path for each`);
+  for (let i = 1; i < timing.t.length; i += 997) assert.ok(timing.t[i]! > timing.t[i - 1]!, "the planned times increase");
+  assert.ok(Number.isFinite(tour.duration) && tour.duration > 60, `one planned flight of ${tour.duration.toFixed(0)} s`);
+});
+
 test("heights on some of a line's points only are refused", () => {
   const p: DirectorPlan = {
     title: "t", subjects: {},

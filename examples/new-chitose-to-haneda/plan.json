@@ -1,5 +1,5 @@
 {
-  "_note": "New Chitose to Haneda: the real route (Y10/Y11) flown as the aeroplane, runway 01 out of RJCC to runway 34L at RJTT. The cruise is in segments because one 850 km follow overflows the compiler (see make-plan.py).",
+  "_note": "New Chitose to Haneda: the real route (Y10/Y11) flown as the aeroplane, runway 01 out of RJCC to runway 34L at RJTT, as one follow on one line (documents/continuous-joins.md).",
   "subjects": {
     "rjcc": {
       "name": "New Chitose Airport (RJCC)",
@@ -53,8 +53,8 @@
     }
   },
   "lines": {
-    "departure": {
-      "name": "departure",
+    "route": {
+      "name": "route",
       "path": [
         [
           141.6923,
@@ -96,15 +96,6 @@
           141.78625,
           42.818749999999994
         ],
-        [
-          141.8,
-          42.8
-        ]
-      ]
-    },
-    "climb": {
-      "name": "climb",
-      "path": [
         [
           141.8,
           42.8
@@ -160,15 +151,6 @@
         [
           141.76,
           41.9187
-        ]
-      ]
-    },
-    "tohoku-1": {
-      "name": "tohoku-1",
-      "path": [
-        [
-          141.76,
-          41.9187
         ],
         [
           141.76641666666666,
@@ -190,15 +172,6 @@
           141.79208333333332,
           41.57245
         ],
-        [
-          141.7985,
-          41.5032
-        ]
-      ]
-    },
-    "tohoku-2": {
-      "name": "tohoku-2",
-      "path": [
         [
           141.7985,
           41.5032
@@ -251,15 +224,6 @@
           141.20616666666666,
           40.86575
         ],
-        [
-          141.1574,
-          40.8089
-        ]
-      ]
-    },
-    "tohoku-3": {
-      "name": "tohoku-3",
-      "path": [
         [
           141.1574,
           40.8089
@@ -316,15 +280,6 @@
           140.89322142857142,
           39.90242857142857
         ],
-        [
-          140.8729,
-          39.8327
-        ]
-      ]
-    },
-    "tohoku-4": {
-      "name": "tohoku-4",
-      "path": [
         [
           140.8729,
           39.8327
@@ -413,15 +368,6 @@
           140.47504545454544,
           38.41329090909091
         ],
-        [
-          140.4561,
-          38.3457
-        ]
-      ]
-    },
-    "descent-1": {
-      "name": "descent-1",
-      "path": [
         [
           140.4561,
           38.3457
@@ -517,15 +463,6 @@
         [
           140.0358,
           36.7827
-        ]
-      ]
-    },
-    "descent-2": {
-      "name": "descent-2",
-      "path": [
-        [
-          140.0358,
-          36.7827
         ],
         [
           140.04948333333334,
@@ -599,15 +536,6 @@
           140.38857142857142,
           35.65714285714286
         ],
-        [
-          140.42,
-          35.6
-        ]
-      ]
-    },
-    "arrival": {
-      "name": "arrival",
-      "path": [
         [
           140.42,
           35.6
@@ -748,16 +676,15 @@
       }
     },
     {
-      "purpose": "Take off, climb north, and make the big right turn to the south, up to 1,800 m.",
-      "subject": "rjcc",
+      "purpose": "Take off from New Chitose, climb out over the Pacific, cruise down the Tohoku coast at FL340, and descend from Nasu across Boso and Tokyo Bay onto runway 34L at Haneda -- one flight, no stops.",
+      "subject": "rjtt",
       "framing": {
         "height_m": 25,
         "pitch_deg": 80
       },
       "motion": {
         "type": "follow",
-        "line": "departure",
-        "speed_mps": 260,
+        "line": "route",
         "framing_at": [
           {
             "point": 1,
@@ -768,258 +695,67 @@
             "point": 11,
             "height_m": 1708,
             "pitch_deg": 74
-          }
-        ],
-        "smooth_m": 1000
-      },
-      "timing": {
-        "pace": 3
-      }
-    },
-    {
-      "purpose": "Climb away from Hokkaido, out over the Pacific, up to 8,000 m at TOBBY.",
-      "subject": "rjcc",
-      "framing": {
-        "height_m": 1708,
-        "pitch_deg": 74
-      },
-      "motion": {
-        "type": "follow",
-        "line": "climb",
-        "speed_mps": 2400,
-        "framing_at": [
-          {
-            "point": 1,
-            "height_m": 1708,
-            "pitch_deg": 74
-          },
-          {
-            "point": 14,
-            "height_m": 8000,
-            "pitch_deg": 75
-          }
-        ],
-        "smooth_m": 3000
-      },
-      "timing": {
-        "pace": 4
-      }
-    },
-    {
-      "purpose": "Up to FL340 by LARCH.",
-      "subject": "rjtt",
-      "framing": {
-        "height_m": 8000,
-        "pitch_deg": 75
-      },
-      "motion": {
-        "type": "follow",
-        "line": "tohoku-1",
-        "speed_mps": 3200,
-        "framing_at": [
-          {
-            "point": 1,
-            "height_m": 8000,
-            "pitch_deg": 75
-          },
-          {
-            "point": 7,
-            "height_m": 10363,
-            "pitch_deg": 75
-          }
-        ],
-        "smooth_m": 3000
-      },
-      "timing": {
-        "pace": 4
-      }
-    },
-    {
-      "purpose": "Cruise down the Pacific side: to MWE, off Sanriku.",
-      "subject": "rjtt",
-      "framing": {
-        "height_m": 10363,
-        "pitch_deg": 75
-      },
-      "motion": {
-        "type": "follow",
-        "line": "tohoku-2",
-        "speed_mps": 3200,
-        "framing_at": [
-          {
-            "point": 1,
-            "height_m": 10363,
-            "pitch_deg": 75
-          },
-          {
-            "point": 14,
-            "height_m": 10247,
-            "pitch_deg": 72
-          }
-        ],
-        "smooth_m": 3000
-      },
-      "timing": {
-        "pace": 4
-      }
-    },
-    {
-      "purpose": "Cruise on to PEONY.",
-      "subject": "rjtt",
-      "framing": {
-        "height_m": 10247,
-        "pitch_deg": 72
-      },
-      "motion": {
-        "type": "follow",
-        "line": "tohoku-3",
-        "speed_mps": 3200,
-        "framing_at": [
-          {
-            "point": 1,
-            "height_m": 10247,
-            "pitch_deg": 72
-          },
-          {
-            "point": 15,
-            "height_m": 9629,
-            "pitch_deg": 72
-          }
-        ],
-        "smooth_m": 3000
-      },
-      "timing": {
-        "pace": 4
-      }
-    },
-    {
-      "purpose": "Cruise on to KAEDE, the last fix at FL340.",
-      "subject": "rjtt",
-      "framing": {
-        "height_m": 9629,
-        "pitch_deg": 72
-      },
-      "motion": {
-        "type": "follow",
-        "line": "tohoku-4",
-        "speed_mps": 3200,
-        "framing_at": [
-          {
-            "point": 1,
-            "height_m": 9629,
-            "pitch_deg": 72
-          },
-          {
-            "point": 23,
-            "height_m": 9935,
-            "pitch_deg": 72
-          }
-        ],
-        "smooth_m": 3000
-      },
-      "timing": {
-        "pace": 4
-      }
-    },
-    {
-      "purpose": "Descend from KAEDE to Nasu (NZE), 5,500 m.",
-      "subject": "rjtt",
-      "framing": {
-        "height_m": 9935,
-        "pitch_deg": 72
-      },
-      "motion": {
-        "type": "follow",
-        "line": "descent-1",
-        "speed_mps": 2600,
-        "framing_at": [
-          {
-            "point": 1,
-            "height_m": 9935,
-            "pitch_deg": 72
           },
           {
             "point": 24,
-            "height_m": 5282,
-            "pitch_deg": 65
-          }
-        ],
-        "smooth_m": 3000
-      },
-      "timing": {
-        "pace": 4
-      }
-    },
-    {
-      "purpose": "Descend on to the Boso coast, 2,600 m.",
-      "subject": "rjtt",
-      "framing": {
-        "height_m": 5282,
-        "pitch_deg": 65
-      },
-      "motion": {
-        "type": "follow",
-        "line": "descent-2",
-        "speed_mps": 1600,
-        "framing_at": [
+            "height_m": 8000,
+            "pitch_deg": 75
+          },
           {
-            "point": 1,
+            "point": 30,
+            "height_m": 10363,
+            "pitch_deg": 75
+          },
+          {
+            "point": 43,
+            "height_m": 10247,
+            "pitch_deg": 72
+          },
+          {
+            "point": 57,
+            "height_m": 9629,
+            "pitch_deg": 72
+          },
+          {
+            "point": 79,
+            "height_m": 9935,
+            "pitch_deg": 72
+          },
+          {
+            "point": 102,
             "height_m": 5282,
             "pitch_deg": 65
           },
           {
-            "point": 20,
-            "height_m": 2595,
-            "pitch_deg": 62
-          }
-        ],
-        "smooth_m": 3000
-      },
-      "timing": {
-        "pace": 4
-      }
-    },
-    {
-      "purpose": "Across the Boso peninsula, over Tokyo Bay past Umihotaru, and onto runway 34L at Haneda.",
-      "subject": "rjtt",
-      "framing": {
-        "height_m": 2595,
-        "pitch_deg": 72
-      },
-      "motion": {
-        "type": "follow",
-        "line": "arrival",
-        "speed_mps": 700,
-        "framing_at": [
-          {
-            "point": 1,
+            "point": 121,
             "height_m": 2595,
             "pitch_deg": 72
           },
           {
-            "point": 19,
+            "point": 139,
             "height_m": 897,
             "pitch_deg": 62
           },
           {
-            "point": 22,
+            "point": 142,
             "height_m": 350,
             "pitch_deg": 58
           },
           {
-            "point": 25,
+            "point": 145,
             "height_m": 130,
             "pitch_deg": 55
           },
           {
-            "point": 29,
+            "point": 149,
             "height_m": 15,
             "pitch_deg": 50
           }
-        ]
+        ],
+        "smooth_m": 3000
       },
       "timing": {
-        "pace": 3
+        "pace": 4
       }
     }
   ]
