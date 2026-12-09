@@ -83,6 +83,22 @@ terrain the check reads at points 36 to 38 and the compile failed;
 at 207 m it passes within about a metre of the lowest sheet the
 tileset holds at those points.
 
+The tail beyond point 48 at first carried values the band method
+had not read -- among them a +0.5 m bump across points 58 to 59
+(167.0 to 167.5 m) that the deck does not make. The lateral
+diagnosis (2026-12-09) read the tail's band the way the core was
+read -- the flat band of splat heights at each point, chosen by a
+global pass anchored at point 48's measured 183.9 m, which
+reproduces points 44 to 48 within 0.4 m -- and found the carried
+surface running up to 2.6 m over the deck (worst at point 55),
+the camera with it: +4.4 m over the real deck near the run's end,
+in the last fifty seconds. Those readings are in SHEET below for
+points 49 to 61; the profile descends monotonically, and the
+camera now holds its 2 m over the measured deck to the end of
+the tail. Point 62 holds no splats within 6 m -- the tiles'
+edge -- and keeps the value it had; the camera rests 19 m short
+of it in any case.
+
 The framing height is 2 m throughout. For one version it was 4 m
 through the loop (framing_at, points 15 to 53): the lift was added
 while the surface the line carries was still wrong in the core and
@@ -95,11 +111,28 @@ been compensating for the old surface; over the corrected one the
 framing follows the deck again, at the driver's 2 m the tour began
 with.
 
-The follow's smoothing is 30 m, not the wider width a line usually
-wants: at 60 m the smoothed path cut the north approach's bend onto
-the hillside inside it, and the check (against the terrain the demo
-draws) put the camera up to 5 m under that slope; at 30 m it stays on
-the road, and no frame of the check is under the ground.
+The follow's smoothing is 15 m. It was 30 m -- itself chosen over
+the wider width a line usually wants, because at 60 m the smoothed
+path cut the north approach's bend onto the hillside inside it, and
+the check (against the terrain the demo draws) put the camera up to
+5 m under that slope. But the smoothing is a box mean applied twice
+over the ~5 m samples, and at 30 m its kernel (half three samples,
+an effective +-30 m triangle) pulled the path inside the loop's
+turns: the turns' local radius is 25 to 30 m, not the structure's
+nominal 40, and the measured cut peaked at 3.7 m, leaving 0.03 m
+to the nearest of the parapet's surfels (the lateral diagnosis,
+2026-12-09). At 15 m the half is two samples (+-10 m; the half is
+quantised by the sampling, so the exact value is not delicate),
+the steady pull on a 27 m radius falls from 3.7 m to about 1.9 m,
+and the measured cut peaks at 2.5 m. Against the parapet's surfels
+the margin's median rises from 2.6 m to 3.1 m, and the samples
+passing within half a metre of one fall from eight to two. The one
+cost the check reports is a turning warning: the bearing rate
+peaks at 15.1 degrees per second, just over the 15 limit, in the
+run's last two seconds, where the gaze rounds the line's final
+hook -- the last point turns about 72 degrees, and the camera,
+which stops 19 m short of it, never flies it. In the loop the
+rate peaks at 11.8.
 
 The line is OpenStreetMap's: the ways of route relation 8824623
 (Route 414) chained in relation order and read backwards, so the tour
@@ -163,8 +196,18 @@ SHEET = {5: 267, 6: 265.5, 7: 265.5, 8: 262.5, 9: 259, 10: 258.5, 11: 255.5,
          # sheet within 2.5 m of the point, read 2026-12-09.
          39: 207, 40: 204, 41: 202.5, 42: 199, 43: 197, 44: 194, 45: 191.5,
          46: 189.5, 47: 186, 48: 183.5,
-         49: 181.5, 50: 179, 51: 178, 52: 176.5, 53: 175.5, 54: 175, 55: 174,
-         56: 172, 57: 170.5, 58: 167, 59: 167.5, 60: 164, 61: 161.5}
+         # Points 49 to 61: the tail extension, read 2026-12-09 by the
+         # lateral diagnosis with the re-measurement's band method (the
+         # flat band of splat heights at each point, chosen by a global
+         # pass over the bands anchored at point 48's measured 183.9 m;
+         # the pass reproduces points 44 to 48 within 0.4 m). The values
+         # these points carried before had not been read this way and
+         # ran up to 2.6 m over the deck (see the docstring). Point 62
+         # holds no splats within 6 m -- the data's edge -- and keeps
+         # the value it had.
+         49: 181.2, 50: 179, 51: 177.3, 52: 175.7, 53: 174.4, 54: 172.9,
+         55: 171.4, 56: 169.7, 57: 168.4, 58: 166.1, 59: 165.1, 60: 163.4,
+         61: 161.4}
 
 def surface(k):
     """The surface at point k: the measured sheet where it could be read,
@@ -209,7 +252,7 @@ beats = [
      "timing": {"pace": 2}},
     {"purpose": "Down the road, twice round the spiral, and out at the bottom.",
      "subject": "loop-bridge", "framing": {"height_m": 2, "pitch_deg": 84},
-     "motion": {"type": "follow", "line": "descent", "smooth_m": 30},
+     "motion": {"type": "follow", "line": "descent", "smooth_m": 15},
      "timing": {"pace": 1.9, "join_s": 3}},
 ]
 
