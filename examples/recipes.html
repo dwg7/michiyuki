@@ -29,7 +29,7 @@
   // The recipes of documents/shot-recipes.md, each a director plan compiled here over a flat basemap (the plans assume flat ground,
   // as the tests do). They all look at Tokyo Station (fly-over goes on to Nijubashi) (its Marunouchi building as a rough rectangle; tracking runs along the Chuo Line from Kanda). Press play in the control; the rail button draws the camera's path.
   import { AttributionControl, Map, NavigationControl } from "maplibre-gl";
-  import { attachTour } from "../dist/maplibre.js";
+  import { attachTour, TileControl } from "../dist/maplibre.js";
 
   const RECIPES = [
     { id: "push-in", name: "Push-in", look: "A hold, then one smooth push toward the station, slowing as it lands. The bearing and the pitch do not change." },
@@ -49,6 +49,7 @@
   const style = q.get("basemap") ?? "https://stars.optgeo.org/style/bvmap-nightsky";
   const map = new Map({ container: "map", style, center: [139.7669, 35.6811], zoom: Number(q.get("zoom") ?? 13), pitch: 50, maxPitch: 85, attributionControl: false });
   map.addControl(new NavigationControl({ visualizePitch: true }));
+  map.addControl(new TileControl(), "top-right");
 
   const pick = document.getElementById("pick");
   const intent = document.getElementById("intent"), look = document.getElementById("look"), stats = document.getElementById("stats");

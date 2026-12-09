@@ -4,7 +4,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { AttributionControl, Map, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import workerCode from "maplibre-gl/dist/maplibre-gl-worker.mjs?raw";
-import { attachTour } from "../../src/maplibre.ts";
+import { attachTour, TileControl } from "../../src/maplibre.ts";
 
 // The whole site is one file, so MapLibre's worker comes from a blob of its
 // own code, embedded by the build, not from a second file on the server.
@@ -96,6 +96,9 @@ const map = new Map({
   attributionControl: false,
 });
 map.addControl(new NavigationControl({ visualizePitch: true }));
+// The tiles' tachometer: the map's own control, not a tour's — it stays
+// while tours come and go, and says whether waiting will improve the picture.
+map.addControl(new TileControl(), "top-right");
 
 const pick = document.getElementById("pick");
 const look = document.getElementById("look");
