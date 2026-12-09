@@ -14,18 +14,6 @@ import muroranFramed from "../../examples/shots/muroran-framed.json";
 import muroranScenic from "../../examples/shots/muroran-scenic.json";
 import muroranCityhall from "../../examples/shots/muroran-cityhall.json";
 
-import recipePushIn from "../../examples/plans/recipes/push-in.json";
-import recipeOrbit from "../../examples/plans/recipes/orbit.json";
-import recipeTracking from "../../examples/plans/recipes/tracking.json";
-import recipeOrbit360 from "../../examples/plans/recipes/orbit-360.json";
-import recipePullBack from "../../examples/plans/recipes/pull-back.json";
-import recipePullAway from "../../examples/plans/recipes/pull-away.json";
-import recipeDive from "../../examples/plans/recipes/dive.json";
-import recipeSpiralIn from "../../examples/plans/recipes/spiral-in.json";
-import recipeTiltReveal from "../../examples/plans/recipes/tilt-reveal.json";
-import recipePanorama from "../../examples/plans/recipes/panorama.json";
-import recipeFlyOver from "../../examples/plans/recipes/fly-over.json";
-
 const AKIHABARA = { center: [139.772, 35.7], zoom: 15.5, pitch: 55 };
 const TOKYO_STATION = { center: [139.7669, 35.6811], zoom: 15, pitch: 50 };
 const MURORAN = { center: [140.9737, 42.3152], zoom: 13, pitch: 52 };
@@ -35,10 +23,9 @@ const CHITOSE = { center: [141.69, 42.78], zoom: 12, pitch: 55 };
 const OSM_CREDIT = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>';
 
 // A tour: a name, one line on what to look for, where the map stands while it
-// loads, and the tour itself (a shot script, or a director plan to compile
-// here over the map's terrain). A tour too heavy to embed in the page instead
-// gives the address of its shot script in its own file (url), and the page
-// fetches it when the tour is chosen.
+// loads, and the tour itself (a shot script embedded in the page). A tour
+// kept in michiyuki-tours instead gives the address of its shot script
+// (url), and the page fetches it when the tour is chosen.
 const TOURS = [
   {
     id: "radio-department", group: "Radio department", name: "Radio department",
@@ -55,17 +42,61 @@ const TOURS = [
     look: "A flight from New Chitose to Haneda at an airliner's pace: off the runway, south along the Pacific side of Honshu, and down Tokyo Bay to land. About seventeen minutes. The flight's shot file is heavy, so the page loads it only when you pick this tour.",
     view: CHITOSE, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/new-chitose-haneda/2026-12-09.1/shots.json",
   },
-  { id: "push-in", group: "Shot recipes: Tokyo Station", name: "Push-in", view: TOKYO_STATION, tour: recipePushIn },
-  { id: "orbit", group: "Shot recipes: Tokyo Station", name: "Orbit", view: TOKYO_STATION, tour: recipeOrbit },
-  { id: "tracking", group: "Shot recipes: Tokyo Station", name: "Tracking", view: TOKYO_STATION, tour: recipeTracking, attribution: OSM_CREDIT },
-  { id: "orbit-360", group: "Shot recipes: Tokyo Station", name: "Orbit, once round", view: TOKYO_STATION, tour: recipeOrbit360 },
-  { id: "pull-back", group: "Shot recipes: Tokyo Station", name: "Pull back", view: TOKYO_STATION, tour: recipePullBack },
-  { id: "pull-away", group: "Shot recipes: Tokyo Station", name: "Pull-away", view: TOKYO_STATION, tour: recipePullAway },
-  { id: "dive", group: "Shot recipes: Tokyo Station", name: "Dive", view: TOKYO_STATION, tour: recipeDive },
-  { id: "spiral-in", group: "Shot recipes: Tokyo Station", name: "Spiral in", view: TOKYO_STATION, tour: recipeSpiralIn },
-  { id: "tilt-reveal", group: "Shot recipes: Tokyo Station", name: "Tilt reveal", view: TOKYO_STATION, tour: recipeTiltReveal },
-  { id: "panorama", group: "Shot recipes: Tokyo Station", name: "Panorama", view: TOKYO_STATION, tour: recipePanorama },
-  { id: "fly-over", group: "Shot recipes: Tokyo Station", name: "Fly-over", view: TOKYO_STATION, tour: recipeFlyOver },
+  {
+    id: "push-in", group: "Shot recipes: Tokyo Station", name: "Push-in",
+    look: "A wide hold shows where the station is among its surroundings; one dolly brings the camera along its view axis to fill the screen with it; a hold lets the viewer read it. The bearing and the pitch do not change: only the distance does. The station's footprint (about 320 x 80 m, the Marunouchi side) and the street's course are approximate, for trying the camera, not a survey.",
+    view: TOKYO_STATION, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/push-in/2026-12-09.1/shots.json",
+  },
+  {
+    id: "orbit", group: "Shot recipes: Tokyo Station", name: "Orbit",
+    look: "A hold shows the station, then the camera goes a quarter of the way round it. The look-at point, the distance and the pitch stay; only the bearing turns, so the station's sides show one after the other. The station's footprint (about 320 x 80 m, the Marunouchi side) and the street's course are approximate, for trying the camera, not a survey.",
+    view: TOKYO_STATION, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/orbit/2026-12-09.1/shots.json",
+  },
+  {
+    id: "tracking", group: "Shot recipes: Tokyo Station", name: "Tracking",
+    look: "The gaze runs the Chuo Line's viaduct from Kanda to Tokyo Station, first point to last, the camera behind it on the same track, at a speed asked for. The line is the subject. The course is examples/data/chuo-line-kanda-tokyo.geojson: the track traced from OpenStreetMap (c) OpenStreetMap contributors, ODbL, kept to 6 points, about 1.2 km. It is for trying the camera, not a survey.",
+    view: TOKYO_STATION, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/tracking/2026-12-09.1/shots.json", attribution: OSM_CREDIT,
+  },
+  {
+    id: "orbit-360", group: "Shot recipes: Tokyo Station", name: "Orbit, once round",
+    look: "A hold, then once all the way round the station and back to where the camera began. The look-at point, the distance and the pitch stay; only the bearing turns. The orbit's fill equals the hold's, which keeps the distance for a full turn (the quarter-turn orbit needs a larger one). The station's footprint (about 320 x 80 m, the Marunouchi side) is approximate, for trying the camera, not a survey.",
+    view: TOKYO_STATION, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/orbit-360/2026-12-09.1/shots.json",
+  },
+  {
+    id: "pull-back", group: "Shot recipes: Tokyo Station", name: "Pull back",
+    look: "A hold close on the station, then the camera backs straight away from it along its view axis until the city around it shows. Only the distance changes: the look-at point, the bearing and the pitch stay. A dolly out, where pull-away is a crane up. The station's footprint (about 320 x 80 m, the Marunouchi side) is approximate, for trying the camera, not a survey.",
+    view: TOKYO_STATION, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/pull-back/2026-12-09.1/shots.json",
+  },
+  {
+    id: "pull-away", group: "Shot recipes: Tokyo Station", name: "Pull-away",
+    look: "A close hold on the station, then the camera rises above it until the surroundings show, the look-at point kept, and rests there. The rise is a crane, not a dolly: the height changes, the bearing does not. A hold after the crane would go back to the close framing (a hold frames by fill, not by height), so the tour ends on the crane. The station's footprint (about 320 x 80 m, the Marunouchi side) and the street's course are approximate, for trying the camera, not a survey.",
+    view: TOKYO_STATION, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/pull-away/2026-12-09.1/shots.json",
+  },
+  {
+    id: "dive", group: "Shot recipes: Tokyo Station", name: "Dive",
+    look: "A hold high above the station, then the camera sinks toward the street: the height falls, the look-at point and the bearing stay, and the view tips toward the horizon. It ends low enough to feel the descent, and short of the horizon (the page's map cannot pitch past 85 degrees). The station's footprint (about 320 x 80 m, the Marunouchi side) is approximate, for trying the camera, not a survey.",
+    view: TOKYO_STATION, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/dive/2026-12-09.1/shots.json",
+  },
+  {
+    id: "spiral-in", group: "Shot recipes: Tokyo Station", name: "Spiral in",
+    look: "A wide hold, then half a turn round the station while closing in at one height: the bearing turns, the distance falls, the view tips toward straight down. The orbit's own fill is larger than the hold's, which is what makes it close in. The station's footprint (about 320 x 80 m, the Marunouchi side) is approximate, for trying the camera, not a survey.",
+    view: TOKYO_STATION, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/spiral-in/2026-12-09.1/shots.json",
+  },
+  {
+    id: "tilt-reveal", group: "Shot recipes: Tokyo Station", name: "Tilt reveal",
+    look: "The camera stands 1000 m over the station and does not move: it looks straight down at first, then tilts up until it looks out toward the horizon, and the city opens out. Two eyes at one place, differing in the pitch only. The station's footprint (about 320 x 80 m, the Marunouchi side) is approximate, for trying the camera, not a survey.",
+    view: TOKYO_STATION, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/tilt-reveal/2026-12-09.1/shots.json",
+  },
+  {
+    id: "panorama", group: "Shot recipes: Tokyo Station", name: "Panorama",
+    look: "The camera stands 1000 m over the station and does not move: it turns a quarter of the way round, north to east, at one pitch. Two eyes at one place, differing in the bearing only. The station's footprint (about 320 x 80 m, the Marunouchi side) is approximate, for trying the camera, not a survey.",
+    view: TOKYO_STATION, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/panorama/2026-12-09.1/shots.json",
+  },
+  {
+    id: "fly-over", group: "Shot recipes: Tokyo Station", name: "Fly-over",
+    look: "Round Tokyo Station by a quarter, then across to Nijubashi, the bridge before the Imperial Palace, along Gyoko-dori, over the ground at no less than 100 m, and a quarter of the way round it. The travel joins the two orbits: it leaves the first where it ends and arrives at the second where it begins. Nijubashi's footprint (about 120 x 110 m) is approximate too. The station's footprint (about 320 x 80 m, the Marunouchi side) is approximate, for trying the camera, not a survey.",
+    view: TOKYO_STATION, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/fly-over/2026-12-09.1/shots.json",
+  },
   {
     id: "muroran-framed", group: "Muroran", name: "Muroran: along the coast, framed",
     look: "From the steelworks along the waterfront and through the town toward Cape Chikyu. The camera stops at each place and frames it.",
