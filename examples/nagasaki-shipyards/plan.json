@@ -1,0 +1,1898 @@
+{
+  "title": "Nagasaki shipyards: Fukahori to Hirado",
+  "intent": "Fifteen shipyards up the coast of Nagasaki prefecture in one tour of at most twenty minutes: an orbit at every yard, a signature move at the majors, and fast high legs between them — the speed is in the legs, the looking is in the yards.",
+  "_note": "Every yard's coordinates, crane heights and extents were verified against the dorayaki-nagasaki tileset on 2026-12-09 (see the tour inventory); no yard is absent or sparse in the data.",
+  "subjects": {
+    "fukuoka": {
+      "name": "Fukuoka Zosen, Nagasaki plant (the berth)",
+      "look_at": [
+        129.834,
+        32.6892
+      ],
+      "footprint": [
+        [
+          129.83239433089344,
+          32.68820900900901
+        ],
+        [
+          129.83560566910657,
+          32.68820900900901
+        ],
+        [
+          129.83560566910657,
+          32.69019099099099
+        ],
+        [
+          129.83239433089344,
+          32.69019099099099
+        ]
+      ],
+      "structure": {
+        "radius_m": 160,
+        "top_m": 99
+      }
+    },
+    "watanabe": {
+      "name": "Watanabe Zosen, Doinokubi",
+      "look_at": [
+        129.8349,
+        32.6975
+      ],
+      "footprint": [
+        [
+          129.8335618179979,
+          32.696599099099096
+        ],
+        [
+          129.83623818200212,
+          32.696599099099096
+        ],
+        [
+          129.83623818200212,
+          32.6984009009009
+        ],
+        [
+          129.8335618179979,
+          32.6984009009009
+        ]
+      ],
+      "structure": {
+        "radius_m": 150,
+        "top_m": 88
+      }
+    },
+    "koyagi": {
+      "name": "Oshima Zosen, Koyagi plant",
+      "look_at": [
+        129.822,
+        32.702
+      ],
+      "footprint": [
+        [
+          129.81825290146568,
+          32.69997297297297
+        ],
+        [
+          129.82574709853432,
+          32.69997297297297
+        ],
+        [
+          129.82574709853432,
+          32.704027027027024
+        ],
+        [
+          129.81825290146568,
+          32.704027027027024
+        ]
+      ],
+      "structure": {
+        "radius_m": 200,
+        "top_m": 95
+      }
+    },
+    "shimabara": {
+      "name": "Shimabara Dock, Tomachi plant",
+      "look_at": [
+        129.8562,
+        32.7223
+      ],
+      "footprint": [
+        [
+          129.85512915676128,
+          32.721579279279275
+        ],
+        [
+          129.85727084323872,
+          32.721579279279275
+        ],
+        [
+          129.85727084323872,
+          32.72302072072072
+        ],
+        [
+          129.85512915676128,
+          32.72302072072072
+        ]
+      ],
+      "structure": {
+        "radius_m": 160,
+        "top_m": 67
+      }
+    },
+    "izutsu": {
+      "name": "Izutsu Zosen, Tomachi",
+      "look_at": [
+        129.8596,
+        32.7214
+      ],
+      "footprint": [
+        [
+          129.85852916756903,
+          32.72067927927928
+        ],
+        [
+          129.86067083243097,
+          32.72067927927928
+        ],
+        [
+          129.86067083243097,
+          32.722120720720724
+        ],
+        [
+          129.85852916756903,
+          32.722120720720724
+        ]
+      ],
+      "structure": {
+        "radius_m": 170,
+        "top_m": 67
+      }
+    },
+    "nagasaki-zosen": {
+      "name": "Nagasaki Zosen and Shinnaga, Naminohira",
+      "look_at": [
+        129.86625,
+        32.73275
+      ],
+      "footprint": [
+        [
+          129.86453644997763,
+          32.7318490990991
+        ],
+        [
+          129.86796355002238,
+          32.7318490990991
+        ],
+        [
+          129.86796355002238,
+          32.733650900900905
+        ],
+        [
+          129.86453644997763,
+          32.733650900900905
+        ]
+      ],
+      "structure": {
+        "radius_m": 150,
+        "top_m": 86
+      }
+    },
+    "shinnaga": {
+      "name": "Shinnaga (Shincho Dock), Naminohira",
+      "look_at": [
+        129.8664,
+        32.7326
+      ],
+      "footprint": [
+        [
+          129.86506129129782,
+          32.731789189189186
+        ],
+        [
+          129.86773870870218,
+          32.731789189189186
+        ],
+        [
+          129.86773870870218,
+          32.73341081081081
+        ],
+        [
+          129.86506129129782,
+          32.73341081081081
+        ]
+      ],
+      "structure": {
+        "radius_m": 150,
+        "top_m": 86
+      }
+    },
+    "mhi": {
+      "name": "Mitsubishi Heavy Industries, Nagasaki main plant",
+      "look_at": [
+        129.8525,
+        32.7425
+      ],
+      "footprint": [
+        [
+          129.84821565624185,
+          32.740923423423425
+        ],
+        [
+          129.85678434375814,
+          32.740923423423425
+        ],
+        [
+          129.85678434375814,
+          32.744076576576575
+        ],
+        [
+          129.84821565624185,
+          32.744076576576575
+        ]
+      ],
+      "structure": {
+        "radius_m": 250,
+        "top_m": 72
+      }
+    },
+    "oshima": {
+      "name": "Oshima Zosen, main yard",
+      "look_at": [
+        129.632,
+        33.049
+      ],
+      "footprint": [
+        [
+          129.6282382053198,
+          33.04697297297297
+        ],
+        [
+          129.6357617946802,
+          33.04697297297297
+        ],
+        [
+          129.6357617946802,
+          33.051027027027025
+        ],
+        [
+          129.6282382053198,
+          33.051027027027025
+        ]
+      ],
+      "structure": {
+        "radius_m": 200,
+        "top_m": 98
+      }
+    },
+    "hario-towers": {
+      "name": "The Hario towers",
+      "look_at": [
+        129.751429,
+        33.066891
+      ],
+      "footprint": [
+        [
+          129.75078398983905,
+          33.06635045945946
+        ],
+        [
+          129.75207401016095,
+          33.06635045945946
+        ],
+        [
+          129.75207401016095,
+          33.06743154054054
+        ],
+        [
+          129.75078398983905,
+          33.06743154054054
+        ]
+      ],
+      "structure": {
+        "radius_m": 120,
+        "top_m": 165
+      }
+    },
+    "okishin": {
+      "name": "Okishin Senpaku Kogyo, Uragashira plant",
+      "look_at": [
+        129.7543,
+        33.1012
+      ],
+      "footprint": [
+        [
+          129.75295570449907,
+          33.1002990990991
+        ],
+        [
+          129.75564429550093,
+          33.1002990990991
+        ],
+        [
+          129.75564429550093,
+          33.1021009009009
+        ],
+        [
+          129.75295570449907,
+          33.1021009009009
+        ]
+      ],
+      "structure": {
+        "radius_m": 170,
+        "top_m": 56
+      }
+    },
+    "ito": {
+      "name": "Ito Tekko Zosen, Okinoshima",
+      "look_at": [
+        129.7489,
+        33.1446
+      ],
+      "footprint": [
+        [
+          129.74809302397273,
+          33.144059459459456
+        ],
+        [
+          129.74970697602726,
+          33.144059459459456
+        ],
+        [
+          129.74970697602726,
+          33.14514054054054
+        ],
+        [
+          129.74809302397273,
+          33.14514054054054
+        ]
+      ],
+      "structure": {
+        "radius_m": 150,
+        "top_m": 47
+      }
+    },
+    "maehata": {
+      "name": "Maehata Zosen, Hizukushi",
+      "look_at": [
+        129.7251,
+        33.1487
+      ],
+      "footprint": [
+        [
+          129.72402398168092,
+          33.14797927927928
+        ],
+        [
+          129.72617601831908,
+          33.14797927927928
+        ],
+        [
+          129.72617601831908,
+          33.14942072072072
+        ],
+        [
+          129.72402398168092,
+          33.14942072072072
+        ]
+      ],
+      "structure": {
+        "radius_m": 150,
+        "top_m": 62
+      }
+    },
+    "ssk": {
+      "name": "SSK, Sasebo Heavy Industries",
+      "look_at": [
+        129.7225,
+        33.1505
+      ],
+      "footprint": [
+        [
+          129.71927187880704,
+          33.148923423423426
+        ],
+        [
+          129.72572812119296,
+          33.148923423423426
+        ],
+        [
+          129.72572812119296,
+          33.152076576576576
+        ],
+        [
+          129.71927187880704,
+          33.152076576576576
+        ]
+      ],
+      "structure": {
+        "radius_m": 250,
+        "top_m": 55
+      }
+    },
+    "nakazato": {
+      "name": "Nakazato Zosen, Ainoura",
+      "look_at": [
+        129.654,
+        33.1943
+      ],
+      "footprint": [
+        [
+          129.65319256631253,
+          33.19375945945946
+        ],
+        [
+          129.65480743368747,
+          33.19375945945946
+        ],
+        [
+          129.65480743368747,
+          33.19484054054054
+        ],
+        [
+          129.65319256631253,
+          33.19484054054054
+        ]
+      ],
+      "structure": {
+        "radius_m": 120,
+        "top_m": 37
+      }
+    },
+    "hirado": {
+      "name": "Hirado Tekko Zosen, Tabira",
+      "look_at": [
+        129.5387,
+        33.3742
+      ],
+      "footprint": [
+        [
+          129.5376212003523,
+          33.37347927927928
+        ],
+        [
+          129.5397787996477,
+          33.37347927927928
+        ],
+        [
+          129.5397787996477,
+          33.37492072072072
+        ],
+        [
+          129.5376212003523,
+          33.37492072072072
+        ]
+      ]
+    }
+  },
+  "defaults": {
+    "pitch_deg": 60,
+    "max_ground_flow": 1.0,
+    "clearance_m": 60,
+    "max_bearing_rate_dps": 4
+  },
+  "lines": {
+    "fukuoka-to-watanabe": {
+      "name": "fukuoka-to-watanabe",
+      "path": [
+        [
+          129.834,
+          32.6892
+        ],
+        [
+          129.834225,
+          32.691275
+        ],
+        [
+          129.83445,
+          32.693349999999995
+        ],
+        [
+          129.834675,
+          32.695425
+        ],
+        [
+          129.8349,
+          32.6975
+        ]
+      ]
+    },
+    "watanabe-to-koyagi": {
+      "name": "watanabe-to-koyagi",
+      "path": [
+        [
+          129.8349,
+          32.6975
+        ],
+        [
+          129.83270765095466,
+          32.696208161179385
+        ],
+        [
+          129.83010382547732,
+          32.6958540805897
+        ],
+        [
+          129.8275,
+          32.6955
+        ],
+        [
+          129.82549999999998,
+          32.697
+        ],
+        [
+          129.8235,
+          32.6985
+        ],
+        [
+          129.82274999999998,
+          32.70025
+        ],
+        [
+          129.822,
+          32.702
+        ]
+      ]
+    },
+    "koyagi-dock": {
+      "name": "koyagi-dock",
+      "path": [
+        [
+          129.8218,
+          32.7065
+        ],
+        [
+          129.8219,
+          32.705425
+        ],
+        [
+          129.822,
+          32.70435
+        ],
+        [
+          129.8221,
+          32.703275
+        ],
+        [
+          129.8222,
+          32.7022
+        ],
+        [
+          129.8227,
+          32.701
+        ],
+        [
+          129.8232,
+          32.6998
+        ],
+        [
+          129.82363333333333,
+          32.69886666666667
+        ],
+        [
+          129.82406666666668,
+          32.69793333333334
+        ],
+        [
+          129.8245,
+          32.697
+        ]
+      ]
+    },
+    "koyagi-to-izutsu": {
+      "name": "koyagi-to-izutsu",
+      "path": [
+        [
+          129.8245,
+          32.697
+        ],
+        [
+          129.82602399689787,
+          32.69411945125969
+        ],
+        [
+          129.83,
+          32.6945
+        ],
+        [
+          129.832,
+          32.697125
+        ],
+        [
+          129.834,
+          32.699749999999995
+        ],
+        [
+          129.836,
+          32.702374999999996
+        ],
+        [
+          129.838,
+          32.705
+        ],
+        [
+          129.83866666666665,
+          32.70766666666667
+        ],
+        [
+          129.83933333333334,
+          32.71033333333333
+        ],
+        [
+          129.84,
+          32.713
+        ],
+        [
+          129.84324,
+          32.71486
+        ],
+        [
+          129.84648,
+          32.71672
+        ],
+        [
+          129.84972,
+          32.718579999999996
+        ],
+        [
+          129.85296,
+          32.720439999999996
+        ],
+        [
+          129.8562,
+          32.7223
+        ],
+        [
+          129.8596,
+          32.7214
+        ]
+      ]
+    },
+    "izutsu-to-nagasaki-zosen": {
+      "name": "izutsu-to-nagasaki-zosen",
+      "path": [
+        [
+          129.8596,
+          32.7214
+        ],
+        [
+          129.8605051066812,
+          32.72303298700368
+        ],
+        [
+          129.86141021336238,
+          32.724665974007344
+        ],
+        [
+          129.86262016002178,
+          32.726686980505505
+        ],
+        [
+          129.86383010668118,
+          32.72870798700367
+        ],
+        [
+          129.8650400533406,
+          32.73072899350184
+        ],
+        [
+          129.86625,
+          32.73275
+        ]
+      ]
+    },
+    "naminohira-to-mhi": {
+      "name": "naminohira-to-mhi",
+      "path": [
+        [
+          129.86625,
+          32.73275
+        ],
+        [
+          129.86395833333333,
+          32.734375
+        ],
+        [
+          129.86166666666668,
+          32.736000000000004
+        ],
+        [
+          129.859375,
+          32.737625
+        ],
+        [
+          129.85708333333332,
+          32.73925
+        ],
+        [
+          129.85479166666667,
+          32.740875
+        ],
+        [
+          129.8525,
+          32.7425
+        ]
+      ]
+    },
+    "mhi-to-oshima": {
+      "name": "mhi-to-oshima",
+      "path": [
+        [
+          129.8525,
+          32.7425
+        ],
+        [
+          129.838,
+          32.755
+        ],
+        [
+          129.829,
+          32.7725
+        ],
+        [
+          129.82,
+          32.79
+        ],
+        [
+          129.79999999999998,
+          32.807
+        ],
+        [
+          129.78,
+          32.824
+        ],
+        [
+          129.76,
+          32.841
+        ],
+        [
+          129.74,
+          32.858
+        ],
+        [
+          129.72,
+          32.875
+        ],
+        [
+          129.70916666666668,
+          32.89833333333333
+        ],
+        [
+          129.69833333333332,
+          32.92166666666667
+        ],
+        [
+          129.6875,
+          32.945
+        ],
+        [
+          129.67666666666668,
+          32.968333333333334
+        ],
+        [
+          129.66583333333332,
+          32.99166666666667
+        ],
+        [
+          129.655,
+          33.015
+        ],
+        [
+          129.64350000000002,
+          33.032
+        ],
+        [
+          129.632,
+          33.049
+        ]
+      ]
+    },
+    "oshima-to-okishin": {
+      "name": "oshima-to-okishin",
+      "path": [
+        [
+          129.632,
+          33.049
+        ],
+        [
+          129.63317694867678,
+          33.04277133478904
+        ],
+        [
+          129.64181412389732,
+          33.044809445657535
+        ],
+        [
+          129.65045129911786,
+          33.046847556526025
+        ],
+        [
+          129.65908847433838,
+          33.048885667394515
+        ],
+        [
+          129.66772564955892,
+          33.05092377826301
+        ],
+        [
+          129.67636282477946,
+          33.05296188913151
+        ],
+        [
+          129.685,
+          33.055
+        ],
+        [
+          129.6927,
+          33.06013333333333
+        ],
+        [
+          129.7004,
+          33.065266666666666
+        ],
+        [
+          129.7081,
+          33.0704
+        ],
+        [
+          129.7158,
+          33.07553333333333
+        ],
+        [
+          129.7235,
+          33.080666666666666
+        ],
+        [
+          129.7312,
+          33.0858
+        ],
+        [
+          129.7389,
+          33.09093333333333
+        ],
+        [
+          129.7466,
+          33.096066666666665
+        ],
+        [
+          129.7543,
+          33.1012
+        ]
+      ]
+    },
+    "okishin-to-ito": {
+      "name": "okishin-to-ito",
+      "path": [
+        [
+          129.7543,
+          33.1012
+        ],
+        [
+          129.7533364951555,
+          33.099097341381764
+        ],
+        [
+          129.749557663437,
+          33.103398227587846
+        ],
+        [
+          129.7457788317185,
+          33.10769911379392
+        ],
+        [
+          129.742,
+          33.112
+        ],
+        [
+          129.7429857142857,
+          33.11665714285714
+        ],
+        [
+          129.74397142857143,
+          33.121314285714284
+        ],
+        [
+          129.74495714285715,
+          33.125971428571425
+        ],
+        [
+          129.74594285714284,
+          33.13062857142857
+        ],
+        [
+          129.74692857142855,
+          33.135285714285715
+        ],
+        [
+          129.74791428571427,
+          33.139942857142856
+        ],
+        [
+          129.7489,
+          33.1446
+        ]
+      ]
+    },
+    "ito-to-maehata": {
+      "name": "ito-to-maehata",
+      "path": [
+        [
+          129.7489,
+          33.1446
+        ],
+        [
+          129.7479025227741,
+          33.142029576982985
+        ],
+        [
+          129.74545126138705,
+          33.140514788491494
+        ],
+        [
+          129.743,
+          33.139
+        ],
+        [
+          129.73942,
+          33.14094
+        ],
+        [
+          129.73584,
+          33.14288
+        ],
+        [
+          129.73226,
+          33.14482
+        ],
+        [
+          129.72868,
+          33.14676
+        ],
+        [
+          129.7251,
+          33.1487
+        ]
+      ]
+    },
+    "maehata-to-ssk": {
+      "name": "maehata-to-ssk",
+      "path": [
+        [
+          129.7251,
+          33.1487
+        ],
+        [
+          129.72457452405254,
+          33.14742227219513
+        ],
+        [
+          129.7240490481051,
+          33.14614454439027
+        ],
+        [
+          129.72227452405252,
+          33.14707227219513
+        ],
+        [
+          129.7205,
+          33.148
+        ],
+        [
+          129.7215,
+          33.14925
+        ],
+        [
+          129.7225,
+          33.1505
+        ]
+      ]
+    },
+    "ssk-to-nakazato": {
+      "name": "ssk-to-nakazato",
+      "path": [
+        [
+          129.7225,
+          33.1505
+        ],
+        [
+          129.7204536055491,
+          33.146825779241745
+        ],
+        [
+          129.71272680277457,
+          33.14841288962087
+        ],
+        [
+          129.705,
+          33.15
+        ],
+        [
+          129.69933333333336,
+          33.15492222222222
+        ],
+        [
+          129.69366666666667,
+          33.159844444444445
+        ],
+        [
+          129.68800000000002,
+          33.164766666666665
+        ],
+        [
+          129.68233333333333,
+          33.169688888888885
+        ],
+        [
+          129.67666666666668,
+          33.17461111111111
+        ],
+        [
+          129.671,
+          33.17953333333333
+        ],
+        [
+          129.66533333333334,
+          33.18445555555555
+        ],
+        [
+          129.65966666666665,
+          33.18937777777778
+        ],
+        [
+          129.654,
+          33.1943
+        ]
+      ]
+    },
+    "nakazato-to-hirado": {
+      "name": "nakazato-to-hirado",
+      "path": [
+        [
+          129.654,
+          33.1943
+        ],
+        [
+          129.6435,
+          33.206975
+        ],
+        [
+          129.63299999999998,
+          33.21965
+        ],
+        [
+          129.6225,
+          33.232324999999996
+        ],
+        [
+          129.612,
+          33.245
+        ],
+        [
+          129.6026,
+          33.259
+        ],
+        [
+          129.5932,
+          33.272999999999996
+        ],
+        [
+          129.5838,
+          33.287
+        ],
+        [
+          129.5744,
+          33.300999999999995
+        ],
+        [
+          129.565,
+          33.315
+        ],
+        [
+          129.558425,
+          33.3298
+        ],
+        [
+          129.55185,
+          33.3446
+        ],
+        [
+          129.545275,
+          33.3594
+        ],
+        [
+          129.5387,
+          33.3742
+        ]
+      ]
+    }
+  },
+  "beats": [
+    {
+      "purpose": "Open on Fukuoka Zosen's berth at Fukahori, under its 99 m crane.",
+      "subject": "fukuoka",
+      "framing": {
+        "fill": 0.85,
+        "height_m": 120,
+        "from": {
+          "bearing_deg": 180
+        }
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 180
+      },
+      "timing": {
+        "pace": 2.2
+      }
+    },
+    {
+      "purpose": "A short hop north along the harbour's south shore to Watanabe.",
+      "subject": "watanabe",
+      "framing": {
+        "height_m": 110,
+        "pitch_deg": 75
+      },
+      "motion": {
+        "type": "follow",
+        "line": "fukuoka-to-watanabe",
+        "speed_mps": 70,
+        "framing_at": [
+          {
+            "point": 1,
+            "height_m": 110,
+            "pitch_deg": 75
+          },
+          {
+            "point": 5,
+            "height_m": 110,
+            "pitch_deg": 72
+          }
+        ],
+        "smooth_m": 400
+      },
+      "timing": {
+        "pace": 2.2,
+        "join_s": 5
+      }
+    },
+    {
+      "purpose": "Round Watanabe Zosen at Doinokubi, its dome-roof shed and the waterfront structure.",
+      "subject": "watanabe",
+      "framing": {
+        "fill": 0.85,
+        "height_m": 115,
+        "from": {
+          "bearing_deg": 3
+        }
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 232
+      },
+      "timing": {
+        "pace": 2.2,
+        "join_s": 7
+      }
+    },
+    {
+      "purpose": "Out of Doinokubi and west across the harbour mouth to the Koyagi shore.",
+      "subject": "koyagi",
+      "framing": {
+        "height_m": 110,
+        "pitch_deg": 72
+      },
+      "motion": {
+        "type": "follow",
+        "line": "watanabe-to-koyagi",
+        "speed_mps": 70,
+        "framing_at": [
+          {
+            "point": 1,
+            "height_m": 110,
+            "pitch_deg": 72
+          },
+          {
+            "point": 4,
+            "height_m": 130,
+            "pitch_deg": 74
+          },
+          {
+            "point": 8,
+            "height_m": 147,
+            "pitch_deg": 77
+          }
+        ],
+        "smooth_m": 500
+      },
+      "timing": {
+        "pace": 2.2,
+        "join_s": 5
+      }
+    },
+    {
+      "purpose": "Round the Koyagi plant: the 990 m building dock and the 1,200 t Goliath crane.",
+      "subject": "koyagi",
+      "framing": {
+        "fill": 1.4,
+        "height_m": 150,
+        "from": {
+          "bearing_deg": 337
+        },
+        "fill_by": "width"
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 203
+      },
+      "timing": {
+        "pace": 2.4,
+        "join_s": 7
+      }
+    },
+    {
+      "purpose": "The length of the building dock from its north end, at crane height.",
+      "subject": "koyagi",
+      "framing": {
+        "height_m": 150,
+        "pitch_deg": 72
+      },
+      "motion": {
+        "type": "follow",
+        "line": "koyagi-dock",
+        "speed_mps": 30,
+        "framing_at": [
+          {
+            "point": 1,
+            "height_m": 150,
+            "pitch_deg": 72
+          },
+          {
+            "point": 10,
+            "height_m": 110,
+            "pitch_deg": 62
+          }
+        ],
+        "smooth_m": 250
+      },
+      "timing": {
+        "pace": 2.0,
+        "join_s": 6
+      }
+    },
+    {
+      "purpose": "Away from the dock, north up the harbour to Tomachi: past Shimabara Dock, its gaze on the yard, and on to Izutsu.",
+      "subject": "izutsu",
+      "framing": {
+        "height_m": 110,
+        "pitch_deg": 62
+      },
+      "motion": {
+        "type": "follow",
+        "line": "koyagi-to-izutsu",
+        "speed_mps": 65,
+        "framing_at": [
+          {
+            "point": 1,
+            "height_m": 110,
+            "pitch_deg": 62
+          },
+          {
+            "point": 10,
+            "height_m": 150,
+            "pitch_deg": 64
+          },
+          {
+            "point": 16,
+            "height_m": 65,
+            "pitch_deg": 70
+          }
+        ],
+        "smooth_m": 900
+      },
+      "timing": {
+        "pace": 2.0,
+        "join_s": 5
+      }
+    },
+    {
+      "purpose": "Round Izutsu Zosen in Tomachi, against its steep valley.",
+      "subject": "izutsu",
+      "framing": {
+        "fill": 0.85,
+        "height_m": 100,
+        "from": {
+          "bearing_deg": 94
+        }
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 291
+      },
+      "timing": {
+        "pace": 2.3,
+        "join_s": 7
+      }
+    },
+    {
+      "purpose": "North across the inner harbour to Naminohira.",
+      "subject": "nagasaki-zosen",
+      "framing": {
+        "height_m": 80,
+        "pitch_deg": 70
+      },
+      "motion": {
+        "type": "follow",
+        "line": "izutsu-to-nagasaki-zosen",
+        "speed_mps": 70,
+        "framing_at": [
+          {
+            "point": 1,
+            "height_m": 80,
+            "pitch_deg": 70
+          },
+          {
+            "point": 7,
+            "height_m": 100,
+            "pitch_deg": 73
+          }
+        ],
+        "smooth_m": 400
+      },
+      "timing": {
+        "pace": 2.4,
+        "join_s": 5
+      }
+    },
+    {
+      "purpose": "Round the Naminohira block: Nagasaki Zosen and Shinnaga under their shared 86 m structure.",
+      "subject": "nagasaki-zosen",
+      "framing": {
+        "fill": 0.85,
+        "height_m": 120,
+        "from": {
+          "bearing_deg": 28
+        }
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 282
+      },
+      "timing": {
+        "pace": 2.4,
+        "join_s": 7
+      }
+    },
+    {
+      "purpose": "North to the head of the harbour and the Mitsubishi plant, the gaze resting on Shinnaga as it leaves.",
+      "subject": "mhi",
+      "framing": {
+        "height_m": 70,
+        "pitch_deg": 73
+      },
+      "motion": {
+        "type": "follow",
+        "line": "naminohira-to-mhi",
+        "speed_mps": 85,
+        "framing_at": [
+          {
+            "point": 1,
+            "height_m": 70,
+            "pitch_deg": 73
+          },
+          {
+            "point": 7,
+            "height_m": 125,
+            "pitch_deg": 73
+          }
+        ],
+        "smooth_m": 400,
+        "landmarks": [
+          {
+            "subject": "shinnaga",
+            "near_m": 200,
+            "far_m": 600
+          }
+        ],
+        "swing_s": 3
+      },
+      "timing": {
+        "pace": 2.4,
+        "join_s": 5
+      }
+    },
+    {
+      "purpose": "Round the Mitsubishi main plant: the Tategami dock strip and its cranes, the Giant Cantilever Crane among them — the long way round, a full circle and more.",
+      "subject": "mhi",
+      "framing": {
+        "fill": 1.9,
+        "height_m": 165,
+        "from": {
+          "bearing_deg": 310
+        },
+        "fill_by": "width"
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 393
+      },
+      "timing": {
+        "pace": 2.2,
+        "join_s": 7
+      }
+    },
+    {
+      "purpose": "Rise over the plant for the wide look down the harbour.",
+      "subject": "mhi",
+      "framing": {
+        "height_m": 190
+      },
+      "motion": {
+        "type": "crane"
+      },
+      "timing": {
+        "duration_s": 8,
+        "pace": 1,
+        "join_s": 4
+      }
+    },
+    {
+      "purpose": "West out of the harbour mouth, then climb and cruise the west coast of the Nishisonogi peninsula at 520 m, down to Oshima.",
+      "subject": "oshima",
+      "framing": {
+        "height_m": 85,
+        "pitch_deg": 80
+      },
+      "motion": {
+        "type": "follow",
+        "line": "mhi-to-oshima",
+        "speed_mps": 185,
+        "framing_at": [
+          {
+            "point": 1,
+            "height_m": 85,
+            "pitch_deg": 80
+          },
+          {
+            "point": 9,
+            "height_m": 515,
+            "pitch_deg": 70
+          },
+          {
+            "point": 15,
+            "height_m": 245,
+            "pitch_deg": 64
+          },
+          {
+            "point": 17,
+            "height_m": 141,
+            "pitch_deg": 79
+          }
+        ],
+        "smooth_m": 3000
+      },
+      "timing": {
+        "pace": 3.0,
+        "join_s": 6
+      }
+    },
+    {
+      "purpose": "Round the Oshima main yard: the bulk-carrier berths and the Goliath crane, 98 m at the south end.",
+      "subject": "oshima",
+      "framing": {
+        "fill": 1.0,
+        "height_m": 170,
+        "from": {
+          "bearing_deg": 331
+        },
+        "fill_by": "width"
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 200
+      },
+      "timing": {
+        "pace": 2.1,
+        "join_s": 7
+      }
+    },
+    {
+      "purpose": "Rise over the yard for the wide look back down the coast.",
+      "subject": "oshima",
+      "framing": {
+        "height_m": 200
+      },
+      "motion": {
+        "type": "crane"
+      },
+      "timing": {
+        "duration_s": 8,
+        "pace": 1,
+        "join_s": 4
+      }
+    },
+    {
+      "purpose": "South out of the yard, then east across the bay, past the Hario towers, down to Okishin at Uragashira.",
+      "subject": "okishin",
+      "framing": {
+        "height_m": 182,
+        "pitch_deg": 77
+      },
+      "motion": {
+        "type": "follow",
+        "line": "oshima-to-okishin",
+        "speed_mps": 120,
+        "framing_at": [
+          {
+            "point": 1,
+            "height_m": 182,
+            "pitch_deg": 77
+          },
+          {
+            "point": 8,
+            "height_m": 315,
+            "pitch_deg": 66
+          },
+          {
+            "point": 17,
+            "height_m": 45,
+            "pitch_deg": 74
+          }
+        ],
+        "smooth_m": 1500,
+        "landmarks": [
+          {
+            "subject": "hario-towers",
+            "near_m": 500,
+            "far_m": 1200
+          }
+        ],
+        "swing_s": 4
+      },
+      "timing": {
+        "pace": 2.8,
+        "join_s": 6
+      }
+    },
+    {
+      "purpose": "Round Okishin at Uragashira, the light-alloy yard on the Hario shore.",
+      "subject": "okishin",
+      "framing": {
+        "fill": 0.85,
+        "height_m": 100,
+        "from": {
+          "bearing_deg": 11
+        }
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 220
+      },
+      "timing": {
+        "pace": 1.8,
+        "join_s": 7
+      }
+    },
+    {
+      "purpose": "South out of the yard, then swing west and north over the bay to Ito Tekko.",
+      "subject": "ito",
+      "framing": {
+        "height_m": 60,
+        "pitch_deg": 74
+      },
+      "motion": {
+        "type": "follow",
+        "line": "okishin-to-ito",
+        "speed_mps": 90,
+        "framing_at": [
+          {
+            "point": 1,
+            "height_m": 60,
+            "pitch_deg": 74
+          },
+          {
+            "point": 5,
+            "height_m": 170,
+            "pitch_deg": 64
+          },
+          {
+            "point": 12,
+            "height_m": 74,
+            "pitch_deg": 69
+          }
+        ],
+        "smooth_m": 1200
+      },
+      "timing": {
+        "pace": 2.2,
+        "join_s": 7
+      }
+    },
+    {
+      "purpose": "Ito Tekko: the closest subject on the tour, a clean slipway apron.",
+      "subject": "ito",
+      "framing": {
+        "fill": 0.85,
+        "height_m": 80,
+        "from": {
+          "bearing_deg": 10
+        }
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 188
+      },
+      "timing": {
+        "pace": 2.0,
+        "join_s": 7
+      }
+    },
+    {
+      "purpose": "Out over the harbour and west along the Sasebo shore to Maehata.",
+      "subject": "maehata",
+      "framing": {
+        "height_m": 50,
+        "pitch_deg": 69
+      },
+      "motion": {
+        "type": "follow",
+        "line": "ito-to-maehata",
+        "speed_mps": 75,
+        "framing_at": [
+          {
+            "point": 1,
+            "height_m": 50,
+            "pitch_deg": 69
+          },
+          {
+            "point": 9,
+            "height_m": 80,
+            "pitch_deg": 71
+          }
+        ],
+        "smooth_m": 500
+      },
+      "timing": {
+        "pace": 2.0,
+        "join_s": 5
+      }
+    },
+    {
+      "purpose": "Round Maehata Zosen at Hizukushi, its 62 m structure on the yard.",
+      "subject": "maehata",
+      "framing": {
+        "fill": 0.85,
+        "height_m": 95,
+        "from": {
+          "bearing_deg": 303
+        }
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 256
+      },
+      "timing": {
+        "pace": 2.0,
+        "join_s": 7
+      }
+    },
+    {
+      "purpose": "South out of Maehata, then swing west and north up to SSK.",
+      "subject": "ssk",
+      "framing": {
+        "height_m": 80,
+        "pitch_deg": 71
+      },
+      "motion": {
+        "type": "follow",
+        "line": "maehata-to-ssk",
+        "speed_mps": 20,
+        "framing_at": [
+          {
+            "point": 1,
+            "height_m": 80,
+            "pitch_deg": 71
+          },
+          {
+            "point": 5,
+            "height_m": 105,
+            "pitch_deg": 72
+          },
+          {
+            "point": 7,
+            "height_m": 134,
+            "pitch_deg": 72
+          }
+        ],
+        "smooth_m": 600
+      },
+      "timing": {
+        "pace": 1.4,
+        "join_s": 5
+      }
+    },
+    {
+      "purpose": "SSK: the long way round the old naval arsenal's dock row.",
+      "subject": "ssk",
+      "framing": {
+        "fill": 1.15,
+        "height_m": 140,
+        "from": {
+          "bearing_deg": 14
+        },
+        "fill_by": "width"
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 191
+      },
+      "timing": {
+        "pace": 1.9,
+        "join_s": 7
+      }
+    },
+    {
+      "purpose": "Rest a moment over the dock row.",
+      "subject": "ssk",
+      "motion": {
+        "type": "hold"
+      },
+      "timing": {
+        "duration_s": 4,
+        "join_s": 3
+      }
+    },
+    {
+      "purpose": "Rise over the arsenal for the wide look north to Ainoura.",
+      "subject": "ssk",
+      "framing": {
+        "height_m": 170
+      },
+      "motion": {
+        "type": "crane"
+      },
+      "timing": {
+        "duration_s": 8,
+        "pace": 1,
+        "join_s": 4
+      }
+    },
+    {
+      "purpose": "Out over the bay, then north up the Ainoura coast to Nakazato.",
+      "subject": "nakazato",
+      "framing": {
+        "height_m": 164,
+        "pitch_deg": 74
+      },
+      "motion": {
+        "type": "follow",
+        "line": "ssk-to-nakazato",
+        "speed_mps": 110,
+        "framing_at": [
+          {
+            "point": 1,
+            "height_m": 164,
+            "pitch_deg": 74
+          },
+          {
+            "point": 4,
+            "height_m": 260,
+            "pitch_deg": 66
+          },
+          {
+            "point": 13,
+            "height_m": 50,
+            "pitch_deg": 72
+          }
+        ],
+        "smooth_m": 1200
+      },
+      "timing": {
+        "pace": 2.6,
+        "join_s": 5
+      }
+    },
+    {
+      "purpose": "Nakazato Zosen at Ainoura: the smallest signature on the tour, a modest slipway yard.",
+      "subject": "nakazato",
+      "framing": {
+        "fill": 0.85,
+        "height_m": 70,
+        "from": {
+          "bearing_deg": 308
+        }
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 375
+      },
+      "timing": {
+        "pace": 2.6,
+        "join_s": 7
+      }
+    },
+    {
+      "purpose": "The last cruise: north-west over the sea at 500 m, down to Hirado.",
+      "subject": "hirado",
+      "framing": {
+        "height_m": 55,
+        "pitch_deg": 72
+      },
+      "motion": {
+        "type": "follow",
+        "line": "nakazato-to-hirado",
+        "speed_mps": 185,
+        "framing_at": [
+          {
+            "point": 1,
+            "height_m": 55,
+            "pitch_deg": 72
+          },
+          {
+            "point": 5,
+            "height_m": 495,
+            "pitch_deg": 70
+          },
+          {
+            "point": 10,
+            "height_m": 285,
+            "pitch_deg": 64
+          },
+          {
+            "point": 14,
+            "height_m": 80,
+            "pitch_deg": 67
+          }
+        ],
+        "smooth_m": 3000
+      },
+      "timing": {
+        "pace": 3.0,
+        "join_s": 6
+      }
+    },
+    {
+      "purpose": "Round Hirado Tekko at Tabira, low under its green hillside, the strait beyond.",
+      "subject": "hirado",
+      "framing": {
+        "fill": 0.85,
+        "height_m": 115,
+        "from": {
+          "bearing_deg": 340
+        }
+      },
+      "motion": {
+        "type": "orbit",
+        "sweep_deg": 360
+      },
+      "timing": {
+        "pace": 2.2,
+        "join_s": 7
+      }
+    },
+    {
+      "purpose": "Rise for the closing wide: the yard, the strait and Hirado island.",
+      "subject": "hirado",
+      "framing": {
+        "height_m": 210
+      },
+      "motion": {
+        "type": "crane"
+      },
+      "timing": {
+        "duration_s": 8,
+        "pace": 1,
+        "join_s": 4
+      }
+    },
+    {
+      "purpose": "Hold the wide to the end.",
+      "subject": "hirado",
+      "motion": {
+        "type": "hold"
+      },
+      "timing": {
+        "duration_s": 5,
+        "join_s": 3
+      }
+    }
+  ]
+}
