@@ -10,9 +10,6 @@ import { attachTour, TileControl } from "../../src/maplibre.ts";
 // own code, embedded by the build, not from a second file on the server.
 setWorkerUrl(URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" })));
 
-import muroranFramed from "../../examples/shots/muroran-framed.json";
-import muroranScenic from "../../examples/shots/muroran-scenic.json";
-import muroranCityhall from "../../examples/shots/muroran-cityhall.json";
 
 const AKIHABARA = { center: [139.772, 35.7], zoom: 15.5, pitch: 55 };
 const TOKYO_STATION = { center: [139.7669, 35.6811], zoom: 15, pitch: 50 };
@@ -100,17 +97,17 @@ const TOURS = [
   {
     id: "muroran-framed", group: "Muroran", name: "Muroran: along the coast, framed",
     look: "From the steelworks along the waterfront and through the town toward Cape Chikyu. The camera stops at each place and frames it.",
-    view: MURORAN, tour: muroranFramed,
+    view: MURORAN, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/muroran-framed/2026-12-09.1/shots.json",
   },
   {
     id: "muroran-scenic", group: "Muroran", name: "Muroran: along the coast",
     look: "The same coast in one framing, without the stops.",
-    view: MURORAN, tour: muroranScenic,
+    view: MURORAN, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/muroran-scenic/2026-12-09.1/shots.json",
   },
   {
     id: "muroran-cityhall", group: "Muroran", name: "Muroran City Hall",
     look: "City Hall from the street: its roof and its plaza, seen by eyes at street level.",
-    view: MURORAN, tour: muroranCityhall,
+    view: MURORAN, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/muroran-cityhall/2026-12-09.1/shots.json",
   },
 ];
 
