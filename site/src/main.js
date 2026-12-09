@@ -11,7 +11,6 @@ import { attachTour, TileControl } from "../../src/maplibre.ts";
 setWorkerUrl(URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" })));
 
 import muroranFramed from "../../examples/shots/muroran-framed.json";
-import muroranCityhall from "../../examples/shots/muroran-cityhall.json";
 
 import recipePushIn from "../../examples/plans/recipes/push-in.json";
 import recipeOrbit from "../../examples/plans/recipes/orbit.json";
@@ -78,7 +77,7 @@ const TOURS = [
   {
     id: "muroran-cityhall", group: "Muroran", name: "Muroran City Hall",
     look: "City Hall from the street: its roof and its plaza, seen by eyes at street level.",
-    view: MURORAN, tour: muroranCityhall,
+    view: MURORAN, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/muroran-cityhall/2026-12-09.1/shots.json",
   },
 ];
 
