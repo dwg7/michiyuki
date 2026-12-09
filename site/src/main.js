@@ -11,7 +11,6 @@ import { attachTour, TileControl } from "../../src/maplibre.ts";
 setWorkerUrl(URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" })));
 
 import radioDepartment from "../../examples/radio-department/shots.json";
-import kawazuLoop from "../../examples/kawazu-loop/shots.json";
 import muroranFramed from "../../examples/shots/muroran-framed.json";
 import muroranScenic from "../../examples/shots/muroran-scenic.json";
 import muroranCityhall from "../../examples/shots/muroran-cityhall.json";
@@ -50,7 +49,7 @@ const TOURS = [
   {
     id: "kawazu-loop", group: "Kawazu loop bridge", name: "Kawazu loop bridge",
     look: "A driver's run down Route 414's double loop in Kawazu, Shizuoka. The whole spiral from across the river, then on the road itself, looking along it: twice round as it descends, and out along the valley.",
-    view: KAWAZU, tour: kawazuLoop, attribution: OSM_CREDIT,
+    view: KAWAZU, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/kawazu-loop/2026-12-09.1/shots.json", attribution: OSM_CREDIT,
   },
   {
     id: "new-chitose-haneda", group: "Flights", name: "New Chitose to Haneda",

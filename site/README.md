@@ -12,8 +12,11 @@ A tour too heavy to embed in the page is not embedded: its catalog entry in
 shot script when the tour is chosen. The New Chitose to Haneda flight's shot
 script is content, not part of this repository: it is published in the
 dwg7/michiyuki-tours repository, and the catalog points at the pinned
-release `new-chitose-haneda/2026-12-09.1` there. A new flight release is a
-new pinned URL in the catalog, never a file changed in place.
+release `new-chitose-haneda/2026-12-09.1` there. The Kawazu loop bridge tour
+is published the same way, at the pinned release `kawazu-loop/2026-12-09.1`;
+its plan and source stay in `../examples/kawazu-loop/`. A new release of
+either tour is a new pinned URL in the catalog, never a file changed in
+place.
 
 ## Build
 
