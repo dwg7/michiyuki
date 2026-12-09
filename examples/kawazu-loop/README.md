@@ -110,9 +110,31 @@ at 195.5 m the modelled core ran about 10 m under the terrain at
 points 36 to 38 and the compile's check failed; at 207 m it passes
 within about a metre of the lowest sheet there.
 
-The follow's smoothing is 30 m. At 60 m the smoothed path cut the
+The tail beyond point 48 at first carried values the band method
+had not read, among them a +0.5 m bump across points 58 to 59 that
+the deck does not make. The lateral diagnosis (2026-12-09) read the
+tail's band the way the core was read — a global pass over the
+bands, anchored at point 48's measured 183.9 m and reproducing
+points 44 to 48 within 0.4 m — and found the carried surface up to
+2.6 m over the deck, worst at point 55: the camera rode to +4.4 m
+over the real deck in the last fifty seconds. Points 49 to 61 now
+carry those readings; the profile descends monotonically, and the
+camera holds its 2 m over the measured deck to the end. Point 62
+holds no splats within 6 m — the tiles' edge — and keeps its value;
+the camera rests 19 m short of it anyway.
+
+The follow's smoothing is 15 m. At 60 m the smoothed path cut the
 north approach's bend onto the hillside inside it, and the check put
-the camera up to 5 m under that slope; at 30 m it stays on the road.
+the camera up to 5 m under that slope; 30 m stayed on the road, but
+its kernel — a box mean applied twice, an effective ±30 m — pulled
+the path up to 3.7 m inside the loop's turns (whose local radius is
+25 to 30 m, not the nominal 40), leaving 0.03 m to the nearest
+parapet surfel. At 15 m (kernel half two samples, ±10 m) the
+measured cut peaks at 2.5 m, and the margin to the parapet's surfels
+improves (median 2.6 m to 3.1 m; samples within half a metre, eight
+to two). The cost is one turning warning, in the last two seconds,
+where the gaze rounds the line's final hook; in the loop the rate
+peaks at 11.8 degrees per second.
 
 The framing height is 2 m throughout. For one version it was 4 m
 through the loop (`framing_at`, points 15 to 53): the lift was added
@@ -126,7 +148,7 @@ again, at 2 m from end to end.
 
 ## What the check says
 
-384.7 s, 3 shots. Measured on the compiled script:
+389.1 s, 3 shots. Measured on the compiled script:
 
 - against the measured sheet (the camera sampled every 0.25 s, each
   position assigned to the line point it passes): over the surface
@@ -138,21 +160,43 @@ again, at 2 m from end to end.
   the same measurement on the previous plan gives the same 0.1 m;
   the figure is the lead geometry on a steep grade, the camera's
   height being set from the road ahead. Against the tail's sheets
-  (points 39 to 47) the camera keeps 0.3 m or more. No sample goes
-  under the measured sheet.
+  (points 39 to 47) the camera keeps 0.3 m or more, and over the
+  extension's band readings (points 49 to 61) the band comparison
+  reads the camera at 1.7 to 2.1 m over the measured deck — the
+  framing's 2 m, where the previous surface floated it to 4.4 m
+  over the deck at point 55. No sample goes under the measured
+  sheet.
+- laterally (the lateral diagnosis's method, re-run on this plan):
+  the smoothed path's inward cut in the loop peaks at 2.5 m (3.7 m
+  at the wider smoothing), median 0.3 m (0.8 m). Against the
+  parapet's surfels — the wall face 3.4 to 4 m inside the centre
+  line — the margin's median is 3.1 m (2.6 m), and two of 67 samples
+  pass within half a metre of a surfel (eight before); the closest,
+  at line arc 659 m, is one large surfel whose face bulges to
+  3.0 m from the centre line where the remaining cut peaks, and
+  its disc just reaches the camera point (−0.06 m). Read against
+  every elevated surfel the nearest is a diffuse cloud over the
+  road — vegetation and scan scatter — whose minimum moves with
+  the sampling; the parapet figures are the wall's.
 - against the terrain the demo draws: in the loop the camera keeps
-  4.2 m (3.8 m on the previous plan). The thinnest margin left is
-  1.2 m, on the north approach, where the two elevation models
+  4.2 m. The thinnest margin left is 2.8 m, on the north approach
+  (1.2 m at the wider smoothing), where the two elevation models
   disagree by metres; against the tileset's road there the camera
   keeps its 2 m.
 - the follow's speed (0.25 s samples): a steady 5 m/s through the
   loop, the planned floor. The previous plan's 358.0 s was shorter
   because its two cliff dives (peaks of 14 m/s) borrowed the time;
-  with the deck's profile monotonic the run takes 384.7 s.
-- turning: no warnings. The previous plan had one, peaking at 19.8
-  degrees per second in the loop, where the eye chain had 21 warnings
-  peaking at 28.4. A car on this road (40 m radius at about 40 km/h)
-  turns at about 16 degrees per second sustained.
+  with the deck's profile monotonic the run takes 389.1 s (384.7 s
+  at the wider smoothing, which planned the speeds on the looser
+  path).
+- turning: one warning, peaking at 15.1 degrees per second — just
+  over the 15 limit — in the last two seconds, where the gaze
+  rounds the line's final hook (the last point turns about 72
+  degrees; the camera stops 19 m short of it). In the loop the
+  rate peaks at 11.8. At the wider smoothing there were no
+  warnings; the eye chain, long ago, had 21 peaking at 28.4. A car
+  on this road (40 m radius at about 40 km/h) turns at about 16
+  degrees per second sustained.
 - clearance warnings of one note: the camera is under the demo's
   15 m clearance, where a clearance-aware player lowers the pitch
   while playing. That lowering is what road level tests against; the
