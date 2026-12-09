@@ -12,6 +12,7 @@ import { ShotControl, type GroundAt, type PlayOptions, type ShotScript, type Tou
 import { type RailOptions } from "./track-layer.js";
 export { TrackLayer, railsOf, type RailOptions, type Rails } from "./track-layer.js";
 export { watchTiles } from "./tile-watch.js";
+export { TileControl, type TileControlOptions } from "./tile-control.js";
 export interface AttachOptions {
     /** Where to fetch the tour from (JSON: a shot script or a director plan). Exactly one of `url` and `tour`. */
     url?: string;
@@ -25,11 +26,6 @@ export interface AttachOptions {
     world?: Omit<World, "ground">;
     /** The path to be traveled and traveled, as rails in the map: true shows it from the start (the control's button toggles it). */
     path?: boolean | RailOptions;
-    /**
-     * The tile line of the control. Default: the tiles of the map's sources, counted from its events. A host that loads tiles itself
-     * gives its own numbers through `tour.control.tiles()` and passes false here.
-     */
-    tiles?: boolean;
     /** Passed to the player (`onShot`, `onEnd`, `onAhead`, `rate`, ...). */
     play?: Omit<PlayOptions, "groundAt" | "onFrame"> & Pick<PlayOptions, "onFrame">;
 }

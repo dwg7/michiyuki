@@ -11,13 +11,13 @@ import type { IControl, Map as MapLibreMap } from "maplibre-gl";
 
 import {
   cameraOfMapView, compileTour, groundOf, isShotControlEvent, parseShotScript, playShots, ShotControl, timelineOnMap,
-  tourTrack, type DirectorPlan, type GroundAt, type PlayOptions, type Shot, type ShotScript, type TileStatus, type Tour, type TourHandle, type World,
+  tourTrack, type DirectorPlan, type GroundAt, type PlayOptions, type Shot, type ShotScript, type Tour, type TourHandle, type World,
 } from "./index.js";
-import { watchTiles } from "./tile-watch.js";
 import { TrackLayer, type RailOptions } from "./track-layer.js";
 
 export { TrackLayer, railsOf, type RailOptions, type Rails } from "./track-layer.js";
 export { watchTiles } from "./tile-watch.js";
+export { TileControl, type TileControlOptions } from "./tile-control.js";
 
 export interface AttachOptions {
   /** Where to fetch the tour from (JSON: a shot script or a director plan). Exactly one of `url` and `tour`. */
@@ -32,11 +32,6 @@ export interface AttachOptions {
   world?: Omit<World, "ground">;
   /** The path to be traveled and traveled, as rails in the map: true shows it from the start (the control's button toggles it). */
   path?: boolean | RailOptions;
-  /**
-   * The tile line of the control. Default: the tiles of the map's sources, counted from its events. A host that loads tiles itself
-   * gives its own numbers through `tour.control.tiles()` and passes false here.
-   */
-  tiles?: boolean;
   /** Passed to the player (`onShot`, `onEnd`, `onAhead`, `rate`, ...). */
   play?: Omit<PlayOptions, "groundAt" | "onFrame"> & Pick<PlayOptions, "onFrame">;
 }
@@ -138,8 +133,6 @@ export async function attachTour(map: MapLibreMap, options: AttachOptions): Prom
     } else if (map.getLayer(layer.id)) map.removeLayer(layer.id);
     control?.setPath(shown);
   };
-  const unwatch = control && options.tiles !== false ? watchTiles(map, (status: TileStatus) => control.tiles(status)) : () => {};
-
   const length = (): number => script.shots.reduce((sum, shot) => sum + shot.duration_s, 0);
   const ready = (): void => control?.show({ kind: "ready", count: script.shots.length, duration: length() });
   const stop = (): void => { handle?.(); };
@@ -203,6 +196,6 @@ export async function attachTour(map: MapLibreMap, options: AttachOptions): Prom
     play,
     stop,
     async recompile() { stop(); control?.show({ kind: "loading" }); await build(); ready(); showPath(pathShown); },
-    remove() { stop(); showPath(false); unwatch(); if (control) map.removeControl(control as IControl); },
+    remove() { stop(); showPath(false); if (control) map.removeControl(control as IControl); },
   };
 }

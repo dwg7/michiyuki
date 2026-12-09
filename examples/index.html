@@ -23,11 +23,12 @@
 <script type="module">
   // The shots were compiled in dwg7/dorayaki with its elevation model; here they play over a flat basemap.
   import { Map, NavigationControl } from "maplibre-gl";
-  import { attachTour } from "../dist/maplibre.js";
+  import { attachTour, TileControl } from "../dist/maplibre.js";
 
   const style = new URLSearchParams(location.search).get("basemap") ?? "https://stars.optgeo.org/style/bvmap-nightsky";
   const map = new Map({ container: "map", style, center: [140.9737, 42.3152], zoom: 13, pitch: 52, maxPitch: 85 });
   map.addControl(new NavigationControl({ visualizePitch: true }));
+  map.addControl(new TileControl(), "top-right");
   const pick = document.getElementById("pick"), note = document.getElementById("note");
   let tour = null;
 

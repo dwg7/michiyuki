@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { compileTour, describeTiles, tourTrack } from "../src/index.js";
+import { TileControl } from "../src/maplibre.js";
 import { watchTiles } from "../src/tile-watch.js";
 import { railsOf } from "../src/track-layer.js";
 
-test("tiles: waiting improves the picture; failures and a budget do not", () => {
-  assert.deepEqual([describeTiles({ waiting: 14 }).improving, describeTiles({ waiting: 0, failed: 3 }).improving, describeTiles({ waiting: 0, capped: "draw budget" }).improving], [true, false, false]);
+test("tiles: waiting improves the picture; failures do not", () => {
+  assert.deepEqual([describeTiles({ waiting: 14 }).improving, describeTiles({ waiting: 0, failed: 3 }).improving], [true, false]);
   assert.match(describeTiles({ waiting: 1 }).title, /^1 tile loading/);
-  assert.match(describeTiles({ waiting: 0, failed: 3, capped: "draw budget" }).title, /will not change the picture · 3 tiles failed · detail held back: draw budget/);
+  assert.match(describeTiles({ waiting: 0, failed: 3 }).title, /will not change the picture · 3 tiles failed/);
   assert.equal(describeTiles({ waiting: Number.NaN }).waiting, 0);
 });
 
@@ -24,6 +25,64 @@ test("tiles are counted from the map's events; a tile errored without an event i
   assert.deepEqual(seen, ["0/0", "1/0", "2/0", "3/0", "2/0", "1/1", "0/2"]);
   stop();
   assert.equal(on.size, 0);
+});
+
+/** As much of the DOM as the tile control touches. */
+class FakeElement {
+  className = "";
+  dataset: Record<string, string> = {};
+  style: Record<string, string> = {};
+  children: FakeElement[] = [];
+  textContent: string | null = null;
+  title = "";
+  attrs: Record<string, string> = {};
+  removed = false;
+  append(...kids: FakeElement[]): void { this.children.push(...kids); }
+  setAttribute(name: string, value: string): void { this.attrs[name] = value; }
+  remove(): void { this.removed = true; }
+}
+(globalThis as { document?: unknown }).document = { createElement: () => new FakeElement() };
+
+/** A map as an event registry, as in the watchTiles test above. */
+const fakeTileMap = () => {
+  const on = new Map<string, (e: unknown) => void>();
+  return { on, map: { on: (t: string, f: (e: unknown) => void) => on.set(t, f), off: (t: string) => on.delete(t) } };
+};
+type FakeMap = Parameters<InstanceType<typeof TileControl>["onAdd"]>[0];
+const countOf = (root: FakeElement): string | null => root.children[0]!.children[1]!.textContent;
+
+test("the tile control counts the map's tiles on its own, and adds a host's own numbers to them", () => {
+  const { on, map } = fakeTileMap();
+  const control = new TileControl();
+  const root = control.onAdd(map as unknown as FakeMap) as unknown as FakeElement;
+  assert.equal(countOf(root), "▦ 0"); // the watch reports at once
+  const a = { state: "loading" }, b = { state: "loading" };
+  for (const tile of [a, b]) on.get("dataloading")!({ tile });
+  assert.equal(countOf(root), "▦ 2");
+  assert.match(root.title, /^2 tiles loading/);
+  on.get("data")!({ tile: a });
+  assert.equal(countOf(root), "▦ 1");
+  control.tiles({ waiting: 3, failed: 1 }); // the host's own tiles, outside the map's sources: summed, not double-counted
+  assert.equal(countOf(root), "▦ 4 ⚠ 1");
+  control.tiles(null);
+  assert.equal(countOf(root), "▦ 1");
+  control.onRemove();
+  assert.equal(on.size, 0);
+  assert.ok(root.removed);
+});
+
+test("the tile control with watch: false shows only the host's numbers, and nothing before they come", () => {
+  const { on, map } = fakeTileMap();
+  const control = new TileControl({ watch: false });
+  const root = control.onAdd(map as unknown as FakeMap) as unknown as FakeElement;
+  assert.equal(root.style.display, "none");
+  on.get("dataloading")?.({ tile: { state: "loading" } }); // no listener was registered
+  assert.equal(root.style.display, "none");
+  control.tiles({ waiting: 2 });
+  assert.equal(countOf(root), "▦ 2");
+  control.tiles(null);
+  assert.equal(root.style.display, "none");
+  control.onRemove();
 });
 
 const follow = compileTour({

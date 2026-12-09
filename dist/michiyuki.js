@@ -2177,17 +2177,6 @@ function reviseTour(plan, revisions, tour) {
   return revisePlan(plan, revisions, tour.reports);
 }
 
-// src/tiles-status.ts
-function describeTiles(status) {
-  const count = (n) => n !== void 0 && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
-  const waiting = count(status.waiting), failed = count(status.failed), capped = status.capped !== void 0 && status.capped !== "";
-  const tiles = (n) => `${n} ${n === 1 ? "tile" : "tiles"}`;
-  const words = [waiting > 0 ? `${tiles(waiting)} loading: waiting will make the picture better` : "Nothing loading: waiting will not change the picture"];
-  if (failed > 0) words.push(`${tiles(failed)} failed`);
-  if (capped) words.push(`detail held back: ${status.capped}`);
-  return { improving: waiting > 0, waiting, failed, capped, title: words.join(" · ") };
-}
-
 // src/shot-control.ts
 var SIGNS = {
   "Play tour": "M3 1.5v9l7.5-4.5z",
@@ -2220,10 +2209,6 @@ var ShotControl = class {
   status = document.createElement("div");
   playing = false;
   pathButton = document.createElement("button");
-  tileRow = document.createElement("div");
-  tileBar = document.createElement("div");
-  tileCount = document.createElement("span");
-  tileStripes;
   pathShown = false;
   /** Called when the path button is pressed, with whether the path is to be shown. The button appears once this is set (`setPath`). */
   onPath = () => {
@@ -2306,12 +2291,8 @@ var ShotControl = class {
       this.onPath(this.pathShown);
     });
     row.append(this.button, this.pause, this.rates, this.pathButton);
-    Object.assign(this.tileRow.style, { display: "none", alignItems: "center", gap: "6px", marginTop: "5px" });
-    Object.assign(this.tileBar.style, { flex: "1", height: "4px", borderRadius: "2px" });
-    this.tileCount.style.whiteSpace = "nowrap";
-    this.tileRow.append(this.tileBar, this.tileCount);
     this.status.append(this.text, track);
-    this.root.append(this.status, row, this.tileRow);
+    this.root.append(this.status, row);
     this.status.dataset.shotControl = "1";
     this.show({ kind: "loading" });
   }
@@ -2323,25 +2304,6 @@ var ShotControl = class {
     this.pathButton.title = shown ? "Hide the path" : "Show the path";
     this.pathButton.setAttribute("aria-label", this.pathButton.title);
     this.pathButton.style.background = shown ? "#ffd9ad" : "";
-  }
-  /** Shows what the tiles are doing: will waiting make the picture better? null: say nothing. */
-  tiles(status) {
-    if (!status) {
-      this.tileRow.style.display = "none";
-      return;
-    }
-    const d = describeTiles(status);
-    this.tileRow.style.display = "flex";
-    this.tileRow.title = d.title;
-    this.tileRow.setAttribute("aria-label", d.title);
-    const text = `▦ ${d.waiting}${d.failed ? ` ⚠ ${d.failed}` : ""}${d.capped ? " ▤" : ""}`;
-    if (this.tileCount.textContent !== text) this.tileCount.textContent = text;
-    if (this.tileRow.dataset.improving === String(d.improving)) return;
-    this.tileRow.dataset.improving = String(d.improving);
-    this.tileStripes?.cancel();
-    this.tileStripes = void 0;
-    Object.assign(this.tileBar.style, d.improving ? { background: "repeating-linear-gradient(-45deg, #f5a524 0 7px, #f9c04f 7px 14px)", backgroundSize: "20px 100%" } : { background: "#8aa0b8", backgroundSize: "auto" });
-    if (d.improving) this.tileStripes = this.tileBar.animate?.([{ backgroundPosition: "0 0" }, { backgroundPosition: "20px 0" }], { duration: 600, iterations: Infinity });
   }
   /** Shows a playback state. */
   show(state) {
@@ -2385,7 +2347,6 @@ var ShotControl = class {
     this.status.dataset.shotControl = "1";
     this.row.style.flexWrap = "wrap";
     this.row.style.gap = "6px";
-    this.status.append(this.tileRow);
     return { controls: this.row, display: this.status };
   }
   onAdd() {
@@ -2403,6 +2364,16 @@ function groundOf(map) {
     const h = map.queryTerrainElevation({ lng, lat });
     return typeof h === "number" && Number.isFinite(h) ? h : null;
   };
+}
+
+// src/tiles-status.ts
+function describeTiles(status) {
+  const count = (n) => n !== void 0 && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  const waiting = count(status.waiting), failed = count(status.failed);
+  const tiles = (n) => `${n} ${n === 1 ? "tile" : "tiles"}`;
+  const words = [waiting > 0 ? `${tiles(waiting)} loading: waiting will make the picture better` : "Nothing loading: waiting will not change the picture"];
+  if (failed > 0) words.push(`${tiles(failed)} failed`);
+  return { improving: waiting > 0, waiting, failed, title: words.join(" · ") };
 }
 
 // src/tour-track.ts

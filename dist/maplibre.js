@@ -11,62 +11,6 @@ import {
   tourTrack
 } from "./michiyuki.js";
 
-// src/tile-watch.ts
-function watchTiles(map, report) {
-  const pending = /* @__PURE__ */ new Set();
-  let failed = 0, said = "";
-  const say = () => {
-    for (const tile of pending) {
-      if (tile.state === "errored") {
-        pending.delete(tile);
-        failed++;
-      } else if (tile.state === "loaded" || tile.state === "unloaded") pending.delete(tile);
-    }
-    const key = `${pending.size} ${failed}`;
-    if (key !== said) {
-      said = key;
-      report({ waiting: pending.size, failed });
-    }
-  };
-  const handlers = {
-    dataloading: (e) => {
-      if (e.tile) {
-        pending.add(e.tile);
-        say();
-      }
-    },
-    data: (e) => {
-      if (e.tile) {
-        pending.delete(e.tile);
-        say();
-      }
-    },
-    dataabort: (e) => {
-      if (e.tile) {
-        pending.delete(e.tile);
-        say();
-      }
-    },
-    error: (e) => {
-      if (e.tile) {
-        pending.delete(e.tile);
-        failed++;
-        say();
-      }
-    },
-    render: () => {
-      if (pending.size > 0) say();
-    },
-    idle: () => say()
-  };
-  const events = map;
-  for (const [type, listener] of Object.entries(handlers)) events.on(type, listener);
-  say();
-  return () => {
-    for (const [type, listener] of Object.entries(handlers)) events.off(type, listener);
-  };
-}
-
 // src/track-layer.ts
 import { EARTH_CIRCUMFERENCE_METRES, mercator } from "./michiyuki.js";
 function railsOf(track, options = {}) {
@@ -199,6 +143,135 @@ var TrackLayer = class {
   }
 };
 
+// src/tile-watch.ts
+function watchTiles(map, report) {
+  const pending = /* @__PURE__ */ new Set();
+  let failed = 0, said = "";
+  const say = () => {
+    for (const tile of pending) {
+      if (tile.state === "errored") {
+        pending.delete(tile);
+        failed++;
+      } else if (tile.state === "loaded" || tile.state === "unloaded") pending.delete(tile);
+    }
+    const key = `${pending.size} ${failed}`;
+    if (key !== said) {
+      said = key;
+      report({ waiting: pending.size, failed });
+    }
+  };
+  const handlers = {
+    dataloading: (e) => {
+      if (e.tile) {
+        pending.add(e.tile);
+        say();
+      }
+    },
+    data: (e) => {
+      if (e.tile) {
+        pending.delete(e.tile);
+        say();
+      }
+    },
+    dataabort: (e) => {
+      if (e.tile) {
+        pending.delete(e.tile);
+        say();
+      }
+    },
+    error: (e) => {
+      if (e.tile) {
+        pending.delete(e.tile);
+        failed++;
+        say();
+      }
+    },
+    render: () => {
+      if (pending.size > 0) say();
+    },
+    idle: () => say()
+  };
+  const events = map;
+  for (const [type, listener] of Object.entries(handlers)) events.on(type, listener);
+  say();
+  return () => {
+    for (const [type, listener] of Object.entries(handlers)) events.off(type, listener);
+  };
+}
+
+// src/tiles-status.ts
+function describeTiles(status) {
+  const count = (n) => n !== void 0 && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  const waiting = count(status.waiting), failed = count(status.failed);
+  const tiles = (n) => `${n} ${n === 1 ? "tile" : "tiles"}`;
+  const words = [waiting > 0 ? `${tiles(waiting)} loading: waiting will make the picture better` : "Nothing loading: waiting will not change the picture"];
+  if (failed > 0) words.push(`${tiles(failed)} failed`);
+  return { improving: waiting > 0, waiting, failed, title: words.join(" · ") };
+}
+
+// src/tile-control.ts
+var TileControl = class {
+  root = document.createElement("div");
+  bar = document.createElement("div");
+  count = document.createElement("span");
+  watch;
+  unwatch = null;
+  watched = null;
+  reported = null;
+  stripes;
+  constructor(options = {}) {
+    this.watch = options.watch !== false;
+    this.root.className = "maplibregl-ctrl maplibregl-ctrl-group";
+    this.root.dataset.shotControl = "1";
+    Object.assign(this.root.style, { padding: "6px 8px", font: "12px/1.4 system-ui, sans-serif", width: "200px", background: "rgba(255,255,255,0.92)", display: "none" });
+    const row = document.createElement("div");
+    Object.assign(row.style, { display: "flex", alignItems: "center", gap: "6px" });
+    Object.assign(this.bar.style, { flex: "1", height: "4px", borderRadius: "2px" });
+    this.count.style.whiteSpace = "nowrap";
+    row.append(this.bar, this.count);
+    this.root.append(row);
+  }
+  /** Shows the host's own tiles (loaded outside the map's sources); null: the host has nothing more to say. */
+  tiles(status) {
+    this.reported = status;
+    this.render();
+  }
+  render() {
+    if (!this.watched && !this.reported) {
+      this.root.style.display = "none";
+      return;
+    }
+    const d = describeTiles({
+      waiting: (this.watched?.waiting ?? 0) + (this.reported?.waiting ?? 0),
+      failed: (this.watched?.failed ?? 0) + (this.reported?.failed ?? 0)
+    });
+    this.root.style.display = "block";
+    this.root.title = d.title;
+    this.root.setAttribute("aria-label", d.title);
+    const text = `▦ ${d.waiting}${d.failed ? ` ⚠ ${d.failed}` : ""}`;
+    if (this.count.textContent !== text) this.count.textContent = text;
+    if (this.root.dataset.improving === String(d.improving)) return;
+    this.root.dataset.improving = String(d.improving);
+    this.stripes?.cancel();
+    this.stripes = void 0;
+    Object.assign(this.bar.style, d.improving ? { background: "repeating-linear-gradient(-45deg, #f5a524 0 7px, #f9c04f 7px 14px)", backgroundSize: "20px 100%" } : { background: "#8aa0b8", backgroundSize: "auto" });
+    if (d.improving) this.stripes = this.bar.animate?.([{ backgroundPosition: "0 0" }, { backgroundPosition: "20px 0" }], { duration: 600, iterations: Infinity });
+  }
+  onAdd(map) {
+    if (this.watch) this.unwatch = watchTiles(map, (status) => {
+      this.watched = status;
+      this.render();
+    });
+    return this.root;
+  }
+  onRemove() {
+    this.unwatch?.();
+    this.unwatch = null;
+    this.stripes?.cancel();
+    this.root.remove();
+  }
+};
+
 // src/maplibre.ts
 var idle = (map) => map.loaded() ? Promise.resolve() : new Promise((resolve) => {
   map.once("idle", () => resolve());
@@ -266,8 +339,6 @@ async function attachTour(map, options) {
       if (!map.getLayer(layer.id)) map.addLayer(layer);
     } else if (map.getLayer(layer.id)) map.removeLayer(layer.id);
     control?.setPath(shown);
-  };
-  const unwatch = control && options.tiles !== false ? watchTiles(map, (status) => control.tiles(status)) : () => {
   };
   const length = () => script.shots.reduce((sum, shot) => sum + shot.duration_s, 0);
   const ready = () => control?.show({ kind: "ready", count: script.shots.length, duration: length() });
@@ -353,12 +424,12 @@ async function attachTour(map, options) {
     remove() {
       stop();
       showPath(false);
-      unwatch();
       if (control) map.removeControl(control);
     }
   };
 }
 export {
+  TileControl,
   TrackLayer,
   attachTour,
   railsOf,

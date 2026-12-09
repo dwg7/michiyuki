@@ -18,6 +18,18 @@ Continuous joints: a whole flight as one follow.
   jumped about 26 km). As one follow it takes 1,005.9 s against the segments' 1,449.7 s, passes every fix at
   403 to 1,090 m/s, and rests only on the runway and at touchdown. `check()` is as clean as before.
 
+The tile line is a control of its own.
+
+- `michiyuki/maplibre` exports `TileControl`, a tachometer for tiles: the bar and the count that were a line of the
+  shot control, in a control that belongs to the map, not to a tour. Added with `map.addControl`, it counts the
+  map's sources from its events and stays while tours come and go. A host that loads tiles itself, outside the
+  map's sources, reports them through the control's `tiles(status)`; the two counts are added, and a host that
+  wants only its own numbers passes `watch: false`.
+- The shot control loses its tile line: `ShotControl.tiles()` and the `tiles` option of `attachTour` are gone.
+  A page that relied on the line adds a `TileControl` to the map instead (the demo site and the examples do).
+- `TileStatus` loses `capped` (detail held back by a budget). The idea came from one host's renderer, and nothing
+  in either codebase ever reported it; `describeTiles` no longer speaks of it.
+
 ## 0.4.0 (2026-12-09)
 
 Lines that carry their heights.
