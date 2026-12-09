@@ -34,27 +34,40 @@ of splat heights within a few metres of each point). Where the sheet
 is unambiguous it replaces the model; it showed the modelled profile
 running up to 18 m under the real deck at the loop's entry (points 14
 to 17, where the model followed the elevation API down the slope the
-viaduct crosses). Inside the loop the two turns stack, the lower deck
-is in the upper one's shadow in the point cloud, and no sheet can be
-read for most points there: that is the stacked core, modelled on the
-winding angle as the next paragraphs describe.
+viaduct crosses). Inside the loop the two turns stack; that part of
+the deck was first modelled on the winding angle, and is now
+measured, as the next paragraph describes.
 
-Inside the stacked core (points 18 to 38) most of the sheet picks
-cannot be trusted: within a few metres of a point there, the point
-cloud holds both decks and the slope between them, and the picks
-zigzag +-10 m from point to point -- a -49% plunge at point 18, then
-grades of +13, -25, +12, -25, +13, +31 and -43% across points 27 to
-39 -- where the real deck descends monotonically. They are the other
-tier's deck, or the slope, read at the wrong point. So the core's
-surface is modelled, not measured: the bridge's deck is a
-constant-grade spiral, so its height is linear in the winding angle
-between the two anchors the measurements do support -- point 17
-(242 m at +91 degrees, the last sheet of the entry sequence that
-descends smoothly point to point) and point 39 (207 m at -758
-degrees). That is 0.041 m of fall per degree of winding, about 15 m
-per turn. The core is the points between the anchors whose sheet
-pick deviates from that line by more than 3 m; the picks at points
-36 and 38 sit within about a metre of it and stay.
+The stacked core (points 18 to 38) was re-measured on 2026-12-09.
+The tileset is MMS, not airborne: it holds the lower deck as well as
+the upper, so the core's deck can be read after all. The earlier
+picks there zigzagged +-10 m from point to point -- a -49% plunge at
+point 18, then grades of +13, -25, +12, -25, +13, +31 and -43%
+across points 27 to 39 -- but that was a failure of the reading (a
+dominant-bin pick taking the other tier's deck, or the slope between
+them), not missing data: the real deck descends monotonically. The
+re-measurement reads, for each point, the flat band of splat heights
+within a few metres of it, and selects the band two independent
+ways -- a ribbon walk from the anchors the readings support (point
+17 at 241.2 m, point 39 at 207 m, point 48 at 183.9 m) and a global
+pass over all the bands minimising grade roughness -- which agree
+within 0.75 m at every point; the tail's readings (points 39 to 48)
+reproduce the sheets this plan already carried within 0.4 m, which
+validates the method. Those readings are in SHEET below for points
+14 to 38 and replace the winding model (height linear in the winding
+angle between points 17 and 39) that this plan carried before:
+against the measurements that model's surface ran 3.3 to 7.0 m over
+the real deck through the entry and the first turn (points 18 to 28,
+worst at point 22), 1.3 to 2.0 m over at points 29 to 32, matched
+within 0.7 m at points 33 to 36, and sat 1.3 m under at point 37.
+The measured profile descends monotonically, steeply at the entry
+(about -9 to -10% over points 17 to 20) and easing through the
+middle (about -1 to -5%), where the winding model spread the
+anchors' 35 m of fall evenly over the angle. The one reading that
+rises, point 29 (221.0 m against point 28's 220.4 m), has the two
+points' bands overlapping within their ~1 m spread; the surface
+takes it flat at 220.4 m rather than carry a climb the road does
+not make.
 
 The exit anchor needs care, because the first reading of this plan
 got it wrong: point 39's height was taken as the elevation-API model
@@ -75,8 +88,8 @@ through the loop (framing_at, points 15 to 53): the lift was added
 while the surface the line carries was still wrong in the core and
 the tail, and it bought the camera room against a deck the plan did
 not yet have right. With the surface since made faithful to the
-measurements -- the winding model in the core, the tail's sheets read
-from the tileset -- the owner watched the tour (2026-12-09) and
+measurements -- the core and the tail's sheets read from the
+tileset -- the owner watched the tour (2026-12-09) and
 reported the camera riding too high inside the loop. The lift had
 been compensating for the old surface; over the corrected one the
 framing follows the deck again, at the driver's 2 m the tour began
@@ -135,10 +148,17 @@ for k in range(len(pts)):
 # The deck as the tileset's surfels give it (see docstring): point
 # index -> the sheet's height in metres. Read 2026-12-09.
 SHEET = {5: 267, 6: 265.5, 7: 265.5, 8: 262.5, 9: 259, 10: 258.5, 11: 255.5,
-         12: 253, 13: 250.5, 14: 248.5, 15: 246.5, 16: 244.5, 17: 242, 18: 224.5,
-         19: 220, 20: 221.5, 21: 219, 22: 217.5, 23: 216.5, 24: 214.5, 25: 215,
-         26: 214, 27: 207.5, 28: 212.5, 29: 209.5, 30: 202.5, 33: 203.5,
-         34: 195.5, 35: 199.5, 36: 212, 37: 213.5, 38: 209.5,
+         12: 253, 13: 250.5,
+         # Points 14 to 38: the 2026-12-09 re-measurement (see the
+         # docstring): the flat band of splat heights at each point,
+         # selected two independent ways that agree within 0.75 m.
+         # Point 29 read 221.0, over point 28's band; taken flat at
+         # 220.4 (see the docstring).
+         14: 247.7, 15: 245.7, 16: 243.7, 17: 241.2, 18: 238, 19: 235.7,
+         20: 232.7, 21: 230.7, 22: 228.8, 23: 228.4, 24: 226.9, 25: 225.4,
+         26: 224.4, 27: 223.1, 28: 220.4, 29: 220.4, 30: 219.5, 31: 218.2,
+         32: 217.3, 33: 217, 34: 214.9, 35: 213.6, 36: 211.9, 37: 210.8,
+         38: 208.9,
          # The viaduct tail's sheets (see the docstring): the dominant flat
          # sheet within 2.5 m of the point, read 2026-12-09.
          39: 207, 40: 204, 41: 202.5, 42: 199, 43: 197, 44: 194, 45: 191.5,
@@ -146,52 +166,15 @@ SHEET = {5: 267, 6: 265.5, 7: 265.5, 8: 262.5, 9: 259, 10: 258.5, 11: 255.5,
          49: 181.5, 50: 179, 51: 178, 52: 176.5, 53: 175.5, 54: 175, 55: 174,
          56: 172, 57: 170.5, 58: 167, 59: 167.5, 60: 164, 61: 161.5}
 
-# The stacked core's surface is modelled on the winding angle (see the
-# docstring): height linear in the angle around the loop's centre
-# between the two anchors the sheet supports, points 17 and 39.
-CENTRE = (138.9387, 34.7920)
-wind = []
-_prev = None
-for p in pts:
-    a = math.degrees(math.atan2((p[1] - CENTRE[1]) * 111000,
-                                (p[0] - CENTRE[0]) * 111000 * math.cos(math.radians(CENTRE[1]))))
-    if _prev is not None:
-        while a - _prev > 180:
-            a -= 360
-        while a - _prev < -180:
-            a += 360
-    wind.append(a)
-    _prev = a
-TOP, BOT = 17, 39
-_wind_top = (SHEET[TOP], wind[TOP])
-_wind_bot = (SHEET[BOT], wind[BOT])
-
-def wind_model(k):
-    """The deck's height at point k from the winding model: linear in the
-    winding angle between the anchors at points 17 and 39."""
-    h0, w0 = _wind_top
-    h1, w1 = _wind_bot
-    return h0 + (h1 - h0) * (wind[k] - w0) / (w1 - w0)
-
-# The core: the points between the anchors whose sheet pick deviates
-# from the winding model by more than 3 m (the unmeasured points between
-# them take the model too, for one continuous surface). From the data
-# this is points 18..35 and 37; the picks at 36 and 38 sit within about
-# a metre of the line and stay.
-CORE = [k for k in range(TOP + 1, BOT)
-        if k not in SHEET or abs(SHEET[k] - wind_model(k)) > 3]
-
 def surface(k):
-    """The surface at point k: the winding model inside the stacked core, else
-    the measured sheet where it could be read, else the elevation-API model
-    (plus 3 m inside the loop's span, the correction the first reading of
-    this plan applied there; no point currently falls back to it, the core
-    and the tail's sheets having replaced it). On the
-    approaches the road is on the ground, so the surface is the higher of the sheet
-    and the terrain there: the two readings of the same hillside differ by metres,
-    and the camera must clear both (the eye version's altitudes did the same)."""
-    if k in CORE:
-        return wind_model(k)
+    """The surface at point k: the measured sheet where it could be read,
+    else the elevation-API model (plus 3 m inside the loop's span, the
+    correction the first reading of this plan applied there; no point
+    currently falls back to it, the sheets having replaced it). On the
+    approaches the road is on the ground, so the surface is the higher of
+    the sheet and the terrain there: the two readings of the same hillside
+    differ by metres, and the camera must clear both (the eye version's
+    altitudes did the same)."""
     if k in SHEET:
         s = SHEET[k]
     else:

@@ -69,17 +69,37 @@ surface the line carries is the higher of the sheet and the terrain:
 the two readings of the same hillside differ by metres, and the
 camera must clear both.
 
-Inside the loop the turns stack, and there most of the sheet picks
+Inside the loop the turns stack, and the first sheet picks there
 could not be trusted: within a few metres of a point the point cloud
 holds both decks and the slope between them, and the picks zigzagged
 — a −49% plunge at the loop's entry, then grades of +13, −25, +12,
 −25, +13, +31 and −43% across the second turn — where the real deck
-descends monotonically. Those points (18 to 35 and 37) now carry a
-model instead: the deck is a constant-grade spiral, so its height is
-linear in the winding angle around the loop's centre, between the
-two anchors the measurements support — 242 m at point 17, where the
-entry's sheet sequence ends, and 207 m at point 39. The picks at
-points 36 and 38 sit within about a metre of that line and stay.
+descends monotonically. For one version those points (18 to 35 and
+37) carried a model instead: the deck as a constant-grade spiral,
+its height linear in the winding angle between two anchors the
+measurements support — 242 m at point 17 and 207 m at point 39.
+
+The core was then re-measured (2026-12-09). The tileset is MMS, not
+airborne: it holds the lower deck as well as the upper, so the deck
+can be read there after all — the zigzag was a failure of the
+reading (a dominant-bin pick taking the other tier, or the slope),
+not missing data. The re-measurement reads the flat band of splat
+heights at each point and selects it two independent ways — a
+ribbon walk from the anchors (241.2 m at point 17, 207 m at point
+39, 183.9 m at point 48) and a global pass minimising grade
+roughness — which agree within 0.75 m at every point, and reproduce
+the tail's sheets within 0.4 m. Points 14 to 38 now carry those
+readings. Against them the winding model's surface ran 3.3 to
+7.0 m over the real deck through the entry and the first turn
+(points 18 to 28, worst at point 22), 1.3 to 2.0 m over at points
+29 to 32, matched within 0.7 m at points 33 to 36, and sat 1.3 m
+under at point 37: the model spread the anchors' 35 m of fall
+evenly over the angle, where the real deck falls steeply at the
+entry (about −9 to −10% over points 17 to 20) and eases through
+the middle (about −1 to −5%). The one reading that rises, point 29
+(221.0 m against point 28's 220.4 m), has the two bands overlapping
+within their ~1 m spread; the surface takes it flat at 220.4 m.
+
 Point 39's own first reading (195.5 m) was the elevation-API model
 plus 3 m, but the API there reads the bare earth of the gully under
 the viaduct's tail; the tileset holds one flat sheet at 207 m, and
@@ -108,23 +128,23 @@ again, at 2 m from end to end.
 
 384.7 s, 3 shots. Measured on the compiled script:
 
-- against the tileset's sheet (the camera sampled every 0.25 s, each
-  position assigned to the line point it passes): at the points
-  outside the stacked core the minimum is 0.1 m over the sheet, on
-  the south approach — the same measurement on the previous plan
-  gives the same 0.1 m; the figure is the lead geometry on a steep
-  grade, the camera's height being set from the road ahead. Against
-  the tail's sheets (points 39 to 47) the camera keeps 0.3 m or
-  more, where the plan before the surface fix ran up to 5.1 m under
-  them. Over the surface the line itself carries, through points
-  15 to 53, the camera keeps 0.3 m or more. At the previous version's
-  4 m framing through the loop those two figures were 2.2 m and
-  1.3 m; at 2 m throughout, no sample goes under the measured sheet.
+- against the measured sheet (the camera sampled every 0.25 s, each
+  position assigned to the line point it passes): over the surface
+  the line carries, through points 15 to 53, the camera keeps 0.3 m
+  or more, and through the stacked core (points 18 to 38) — now the
+  re-measured deck itself, where the previous plan's surface was a
+  model that ran up to 7.0 m over it — it keeps 0.6 m or more. The
+  minimum overall is 0.1 m over the sheet, on the south approach —
+  the same measurement on the previous plan gives the same 0.1 m;
+  the figure is the lead geometry on a steep grade, the camera's
+  height being set from the road ahead. Against the tail's sheets
+  (points 39 to 47) the camera keeps 0.3 m or more. No sample goes
+  under the measured sheet.
 - against the terrain the demo draws: in the loop the camera keeps
-  3.8 m (5.8 m at the previous version's 4 m framing). The thinnest
-  margin left is 1.2 m, on the north approach, where the two
-  elevation models disagree by metres; against the tileset's road
-  there the camera keeps its 2 m.
+  4.2 m (3.8 m on the previous plan). The thinnest margin left is
+  1.2 m, on the north approach, where the two elevation models
+  disagree by metres; against the tileset's road there the camera
+  keeps its 2 m.
 - the follow's speed (0.25 s samples): a steady 5 m/s through the
   loop, the planned floor. The previous plan's 358.0 s was shorter
   because its two cliff dives (peaks of 14 m/s) borrowed the time;
