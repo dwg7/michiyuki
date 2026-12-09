@@ -10,9 +10,6 @@ import { attachTour, TileControl } from "../../src/maplibre.ts";
 // own code, embedded by the build, not from a second file on the server.
 setWorkerUrl(URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" })));
 
-import muroranScenic from "../../examples/shots/muroran-scenic.json";
-import muroranCityhall from "../../examples/shots/muroran-cityhall.json";
-
 import recipePushIn from "../../examples/plans/recipes/push-in.json";
 import recipeOrbit from "../../examples/plans/recipes/orbit.json";
 import recipeTracking from "../../examples/plans/recipes/tracking.json";
@@ -73,12 +70,12 @@ const TOURS = [
   {
     id: "muroran-scenic", group: "Muroran", name: "Muroran: along the coast",
     look: "The same coast in one framing, without the stops.",
-    view: MURORAN, tour: muroranScenic,
+    view: MURORAN, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/muroran-scenic/2026-12-09.1/shots.json",
   },
   {
     id: "muroran-cityhall", group: "Muroran", name: "Muroran City Hall",
     look: "City Hall from the street: its roof and its plaza, seen by eyes at street level.",
-    view: MURORAN, tour: muroranCityhall,
+    view: MURORAN, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/muroran-cityhall/2026-12-09.1/shots.json",
   },
 ];
 
