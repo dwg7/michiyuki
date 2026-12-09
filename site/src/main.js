@@ -10,8 +10,6 @@ import { attachTour, TileControl } from "../../src/maplibre.ts";
 // own code, embedded by the build, not from a second file on the server.
 setWorkerUrl(URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" })));
 
-import muroranFramed from "../../examples/shots/muroran-framed.json";
-
 import recipePushIn from "../../examples/plans/recipes/push-in.json";
 import recipeOrbit from "../../examples/plans/recipes/orbit.json";
 import recipeTracking from "../../examples/plans/recipes/tracking.json";
@@ -67,7 +65,7 @@ const TOURS = [
   {
     id: "muroran-framed", group: "Muroran", name: "Muroran: along the coast, framed",
     look: "From the steelworks along the waterfront and through the town toward Cape Chikyu. The camera stops at each place and frames it.",
-    view: MURORAN, tour: muroranFramed,
+    view: MURORAN, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/muroran-framed/2026-12-09.1/shots.json",
   },
   {
     id: "muroran-scenic", group: "Muroran", name: "Muroran: along the coast",
