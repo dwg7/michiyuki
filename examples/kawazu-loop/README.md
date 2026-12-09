@@ -94,12 +94,15 @@ The follow's smoothing is 30 m. At 60 m the smoothed path cut the
 north approach's bend onto the hillside inside it, and the check put
 the camera up to 5 m under that slope; at 30 m it stays on the road.
 
-The framing height is 2 m on the approaches and 4 m through the loop
-(`framing_at`, points 15 to 53). The deck is not what crowds the
-camera in the loop; the hillside is — the slope stands above the road
-within a few metres on the uphill side, and at pitch 84 the sightline
-runs into that face where the road bends into the hill. The extra
-2 m is the room that face needs.
+The framing height is 2 m throughout. For one version it was 4 m
+through the loop (`framing_at`, points 15 to 53): the lift was added
+while the surface the line carries was still wrong in the core and
+the tail, and it bought the camera room against a deck the plan did
+not yet have right. With the surface since made faithful to the
+measurements, the owner watched the tour (2026-12-09) and reported
+the camera riding too high inside the loop — the lift had been
+compensating for the old surface — so the framing follows the deck
+again, at 2 m from end to end.
 
 ## What the check says
 
@@ -109,17 +112,19 @@ runs into that face where the road bends into the hill. The extra
   position assigned to the line point it passes): at the points
   outside the stacked core the minimum is 0.1 m over the sheet, on
   the south approach — the same measurement on the previous plan
-  gives the same 0.1 m, so the surface fix does not regress it; the
-  figure is the lead geometry on a steep grade, the camera's height
-  being set from the road ahead. Against the tail's sheets (points
-  39 to 47) the camera now keeps 2.2 m or more, where the previous
-  plan ran up to 5.1 m under them. Over the surface the line itself
-  carries, through points 15 to 53, the camera keeps 1.3 m or more.
+  gives the same 0.1 m; the figure is the lead geometry on a steep
+  grade, the camera's height being set from the road ahead. Against
+  the tail's sheets (points 39 to 47) the camera keeps 0.3 m or
+  more, where the plan before the surface fix ran up to 5.1 m under
+  them. Over the surface the line itself carries, through points
+  15 to 53, the camera keeps 0.3 m or more. At the previous version's
+  4 m framing through the loop those two figures were 2.2 m and
+  1.3 m; at 2 m throughout, no sample goes under the measured sheet.
 - against the terrain the demo draws: in the loop the camera keeps
-  5.8 m (it kept 1.2 to 1.7 m at 2 m framing). The thinnest margin
-  left is 1.2 m, on the north approach, where the two elevation
-  models disagree by metres; against the tileset's road there the
-  camera keeps its 2 m.
+  3.8 m (5.8 m at the previous version's 4 m framing). The thinnest
+  margin left is 1.2 m, on the north approach, where the two
+  elevation models disagree by metres; against the tileset's road
+  there the camera keeps its 2 m.
 - the follow's speed (0.25 s samples): a steady 5 m/s through the
   loop, the planned floor. The previous plan's 358.0 s was shorter
   because its two cliff dives (peaks of 14 m/s) borrowed the time;
