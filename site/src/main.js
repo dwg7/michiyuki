@@ -10,7 +10,6 @@ import { attachTour, TileControl } from "../../src/maplibre.ts";
 // own code, embedded by the build, not from a second file on the server.
 setWorkerUrl(URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" })));
 
-import radioDepartment from "../../examples/radio-department/shots.json";
 import muroranFramed from "../../examples/shots/muroran-framed.json";
 import muroranScenic from "../../examples/shots/muroran-scenic.json";
 import muroranCityhall from "../../examples/shots/muroran-cityhall.json";
@@ -44,7 +43,7 @@ const TOURS = [
   {
     id: "radio-department", group: "Radio department", name: "Radio department",
     look: "One hundred and thirty-five seconds over Akihabara. Down from high over Suehirocho, then a run along Chuo-dori at 44 m, a stop beside Radio Kaikan, the radio buildings, the station and Manseibashi passing sideways, and the camera pulls up and back.",
-    view: AKIHABARA, tour: radioDepartment,
+    view: AKIHABARA, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/radio-department/2026-12-09.1/shots.json",
   },
   {
     id: "kawazu-loop", group: "Kawazu loop bridge", name: "Kawazu loop bridge",
