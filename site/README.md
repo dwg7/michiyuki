@@ -9,9 +9,11 @@ comes from `../examples/`, which stays the single source of truth.
 
 A tour too heavy to embed in the page is not embedded: its catalog entry in
 `src/main.js` gives a `url` instead of tour data, and the page fetches the
-shot script when the tour is chosen. The file lives in `public/tours/` (a
-copy of the example's `shots.json`; refresh it when the tour is recompiled)
-and the build copies it to `../docs/tours/`, next to the page.
+shot script when the tour is chosen. The New Chitose to Haneda flight's shot
+script is content, not part of this repository: it is published in the
+dwg7/michiyuki-tours repository, and the catalog points at the pinned
+release `new-chitose-haneda/2026-12-09.1` there. A new flight release is a
+new pinned URL in the catalog, never a file changed in place.
 
 ## Build
 

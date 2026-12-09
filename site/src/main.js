@@ -55,7 +55,7 @@ const TOURS = [
   {
     id: "new-chitose-haneda", group: "Flights", name: "New Chitose to Haneda",
     look: "A flight from New Chitose to Haneda at an airliner's pace: off the runway, south along the Pacific side of Honshu, and down Tokyo Bay to land. About seventeen minutes. The flight's shot file is heavy, so the page loads it only when you pick this tour.",
-    view: CHITOSE, url: "tours/new-chitose-haneda.json",
+    view: CHITOSE, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/new-chitose-haneda/2026-12-09.1/shots.json",
   },
   { id: "push-in", group: "Shot recipes: Tokyo Station", name: "Push-in", view: TOKYO_STATION, tour: recipePushIn },
   { id: "orbit", group: "Shot recipes: Tokyo Station", name: "Orbit", view: TOKYO_STATION, tour: recipeOrbit },
