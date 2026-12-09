@@ -33,7 +33,7 @@
  */
 import { distanceForZoom, FOV, zoomForDistance } from "./camera.js";
 import { unpackShotScript } from "./shot-packing.js";
-import { arcAt, DEFAULT_TRACK_MOTION, roundCorners, speedProfile, type TrackMotion } from "./track-motion.js";
+import { arcAt, DEFAULT_TRACK_MOTION, roundCorners, segmentAt, speedProfile, type TrackMotion } from "./track-motion.js";
 import { blended, blendOf, type JointBlend } from "./joint-blend.js";
 
 export interface LngLat { lng: number; lat: number }
@@ -423,8 +423,7 @@ function localPath(path: readonly PathPoint[]): LocalPath {
 /** The position (local metres) and the per-vertex value interpolated at arc length `s` (clamped to the path). */
 function alongPath(p: LocalPath, values: readonly number[], s: number): { x: number; y: number; v: number } {
   const t = Math.min(p.length, Math.max(0, s));
-  let i = 1;
-  while (i < p.arc.length - 1 && p.arc[i]! < t) i++;
+  const i = segmentAt(p.arc, t);
   const a = p.arc[i - 1]!, b = p.arc[i]!;
   const f = b > a ? (t - a) / (b - a) : 0;
   return { x: lerp(p.xy[i - 1]![0], p.xy[i]![0], f), y: lerp(p.xy[i - 1]![1], p.xy[i]![1], f), v: lerp(values[i - 1]!, values[i]!, f) };

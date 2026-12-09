@@ -724,21 +724,27 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
         if (s.structure) { const st = standing(lm.subject, i); if (!st) return; alt = st.foot + (lm.height_share ?? 0.5) * (st.top - st.foot); }
         pois.push([where.lng, where.lat, +alt.toFixed(1)]);
       }
+      // The largest and smallest of a follow's samples, by loop: a long line has more samples than a call can take as
+      // arguments (an 850 km line has about 170,000, and spreading them into Math.max overflows the stack).
+      let cruise = 0;
+      for (const v of speeds) if (v > cruise) cruise = v;
       shots.push({
         type: "track", subject: beat.subject, intent: beat.purpose, path: f.at.map((p, k): [number, number, number] => [p[0], p[1], +(f.camera[k]! - first.h).toFixed(3)]),
         speeds_mps: speeds, offset_m: 0, alt_m: Math.round(first.h * 10) / 10, lead_m: Math.round(lead), ...(pois.length ? { pois, ...(reach ? { pois_near_m: reach.near, pois_far_m: reach.far } : {}), ...(m.swing_s !== undefined ? { pois_smooth_s: m.swing_s } : {}) } : {}),
         ...(varies ? { leads_m: f.leads.map((v) => +v.toFixed(2)), drops_m: f.drops.map((v) => +v.toFixed(2)) } : { level_gaze: true }),
-        motion: { cruise_mps: Math.max(...speeds), lateral_accel_mps2: pace2(3), accel_mps2: pace2(2.5), heading_dps: round1(10 * pace), round_m: 0, time_scale: 1 },
+        motion: { cruise_mps: cruise, lateral_accel_mps2: pace2(3), accel_mps2: pace2(2.5), heading_dps: round1(10 * pace), round_m: 0, time_scale: 1 },
       } as unknown as Shot);
       const end = f.at[f.at.length - 1]!;
       // Where the camera comes to rest: `lead` of line before the end.
       const k = Math.max(0, Math.min(f.at.length - 1, Math.round(((f.length - leadEnd) / f.length) * (f.at.length - 1))));
+      let minClearance = Infinity;
+      for (let q = 0; q <= k; q++) if (f.clearance[q]! < minClearance) minClearance = f.clearance[q]!;
       const bearing = bearingTo(f.at[k]!, end);
       reports.push({
         beat: i, motion: "follow", look_at: end, bearing: Math.round(bearing), pitch: round1(last.p), range_m: Math.round(last.h / Math.cos(last.p * DEG)), height_m: last.h,
         ...(varies ? { framed: keys.map((q) => ({ point: q.point, height_m: q.h, pitch_deg: q.p, lead_m: Math.round(q.h * Math.tan(q.p * DEG)) })) } : {}),
         camera_at: [+f.at[k]![0].toFixed(5), +f.at[k]![1].toFixed(5)], camera_over_sea: ctx.isSea(f.at[k]![0], f.at[k]![1]), sea_share: +sightOf({ lng: end[0], lat: end[1] }, bearing, leadEnd, ctx).seaShare.toFixed(2),
-        fill: null, duration_s: null, length_m: Math.round(f.length - lead), min_clearance_m: Math.round(Math.min(...f.clearance.slice(0, k + 1))),
+        fill: null, duration_s: null, length_m: Math.round(f.length - lead), min_clearance_m: Math.round(minClearance),
       });
       // E067: an `eye` after a follow flies from where the follow comes to rest (same place, height, bearing and pitch), so the two meet.
       eye = { lng: f.at[k]![0], lat: f.at[k]![1], alt: f.camera[k]!, bearing, pitch: last.p };

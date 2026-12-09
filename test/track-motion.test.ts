@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { flightStats, sampleFlight } from "../src/index.js";
 import { buildTimeline, cameraOfMapView, parseShotScript } from "../src/index.js";
-import { arcAt, arcLengths, roundCorners, speedProfile, type TrackMotion } from "../src/index.js";
+import { arcAt, arcLengths, roundCorners, segmentAt, speedProfile, type TrackMotion } from "../src/index.js";
 
 const M: TrackMotion = { cruise: 40, lateralAccel: 4, accel: 2, headingRate: 15, radius: 40, timeScale: 1 };
 
@@ -14,6 +14,23 @@ test("E031 roundCorners: a right angle becomes a curve that starts and ends `rad
   assert.deepEqual(xy[1], [160, 0]);
   assert.deepEqual(xy[9], [200, 40]);
   assert.ok(Math.abs(arcLengths(xy)[xy.length - 1]! - 400) > 1, "shorter than the corner");
+});
+
+test("segmentAt finds the same segment as a walk from the start, on sorted arc lengths with ties and ends", () => {
+  const walk = (arc: readonly number[], c: number): number => {
+    let i = 1;
+    while (i < arc.length - 1 && arc[i]! < c) i++;
+    return i;
+  };
+  const arcs: number[][] = [
+    [0, 10, 20, 30],
+    [0, 10, 10, 10, 20],
+    [0, 0, 5],
+    [0, 7],
+    Array.from({ length: 1000 }, (_, i) => i * 3),
+  ];
+  for (const arc of arcs) for (let c = -5; c <= (arc[arc.length - 1]! + 5); c += 2.5)
+    assert.equal(segmentAt(arc, c), walk(arc, c), `arc of ${arc.length}, c=${c}`);
 });
 
 test("E031 speedProfile: cruise on the straight, slower in the turn, from rest to rest, never faster than accel allows", () => {
