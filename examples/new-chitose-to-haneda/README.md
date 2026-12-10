@@ -1,10 +1,13 @@
 # New Chitose to Haneda
 
-Fly the real route as the aeroplane: off runway 01 at New Chitose
-(RJCC), the big right turn to the south, up to FL340 down the Pacific
-side of Tohoku, then down from Nasu across the Boso peninsula and
-Tokyo Bay, onto runway 34L at Haneda (RJTT). 850 km in about 17
-minutes; the real flight takes about 95.
+Fly the real route as the aeroplane: off runway 01L at New Chitose
+(RJCC) — a take-off roll on the runway itself, rotation 1,300 m down
+it — the big right turn to the south, up to FL340 down the Pacific
+side of Tohoku, then down from Nasu along the Boso coast and across
+Tokyo Bay, onto runway 34R at Haneda (RJTT): a 3-degree glide,
+touchdown about 400 m past the landing threshold, and a roll-out to
+a stop on the runway. 850 km in about 18 minutes; the real flight
+takes about 95.
 
 The camera is the aeroplane. It does not look at the plane from
 outside; it stands on the runway, rolls, climbs and descends, and the
@@ -13,11 +16,23 @@ ground goes by below.
 ## The route
 
 RJCC — TOBBY — LARCH — MWE — PEONY — KAEDE — NZE (Nasu) — the Boso
-coast — Kisarazu — Umihotaru — RJTT. The fixes are the airways Y10
-and Y11, taken from flightplandatabase plans for RJCC–RJTT and from
-passenger accounts of the flight (the right turn after takeoff, the
-Pacific side of Tohoku, the turn in over the Boso peninsula, the
-Aqua-Line and Umihotaru on final).
+coast — down the peninsula's west coast — west across the south of
+Tokyo Bay — the right turn onto the 34R final (Umihotaru passes
+about 1.3 km away, on the right) — RJTT. The fixes are the airways
+Y10 and Y11, taken from flightplandatabase plans for RJCC–RJTT and
+from passenger accounts of the flight (the right turn after takeoff,
+the Pacific side of Tohoku, the turn in over the Boso peninsula).
+
+The two ends are the runways the route actually uses, from
+FlightAware track records (ADS-B derived) for JAL504 and ANA54 over
+2026-12-05 to 2026-12-10: all twelve flights left New Chitose on the
+01 runways (01L eleven times, 01R once), and on north-wind days nine
+of ten landed at Haneda on 34R (one on 34L; the one south-wind day
+both used runway 23). The tour used to land on 34L; it now lands on
+34R, down the arrival those flights flew. Runway data (thresholds,
+true bearings, lengths, the 34R landing threshold displaced 360 m)
+is AIP Japan AD 2.12, cross-checked against OurAirports and
+OpenStreetMap. `make-plan.py` carries the details and the sources.
 
 ## Files
 
@@ -54,41 +69,74 @@ to join shots is in `documents/continuous-joins.md`.
 8,427.8 s: a follow plans its speed under limits set for a camera
 near the ground. The plan sets one `pace`, 4 (acceleration scales
 with pace squared, the vertical-bend speed limit with pace), and
-`smooth_m` 3,000 m, so the curvature the speed planner sees is the
-airway's, not the densified line's vertex kinks. The per-leg knobs
-are gone — the legs' own paces, smoothings and speed caps: the
-speed caps were the ground-flow limit (0.5 × pace × clearance) on
-seven of the nine legs anyway, and the altitude and pitch profile
-survives whole, as a framing key at every fix.
+`smooth_m` 2,000 m — narrowed from the 3,000 m the flight used to
+fly with, because a follow smooths its framing heights over plus
+and minus `smooth_m`, and at 3,000 m the take-off roll and the
+landing flare (a kilometre and a half of flat inside a climb or a
+glide) were smoothed away: the camera was already 15–25 m up during
+the roll, and floated through the flare. At 2,000 m
+the airway's corners are still gentle enough that the speed planner
+sees the airway, not the densified line's vertex kinks; the cruise
+speeds stay in the band the 3,000 m plan flew, and the tour takes
+about a minute longer.
 
-## Measured (2026-12-09)
+**The runway ends.** Three plan-level choices make the ends fly
+like an aeroplane, all documented in `make-plan.py`:
+
+- The framing keys near the runways are calibrated against the
+  compiled track (compile, read the track's heights back, correct
+  the keys, again), so the smoothed profile — not the raw keys —
+  is what meets the numbers: the roll flat on 01L, rotation at
+  1,300 m, the 3-degree glide from 10 km out, the 34R landing
+  threshold crossed on the 50 ft glide (the camera measures 23 m
+  over it, the eye's height above the aeroplane), touchdown about
+  400 m past it, a stop about 1,400 m past it.
+- The keys are placed in the arc length the follow itself samples
+  in. The compiler measures a key's place by summing the line's
+  legs (each in its own local frame) but samples the line in the
+  first point's frame; over 930 km and 7 degrees of latitude the
+  two disagree by up to about 6.7 km, which is what put the old
+  plan's last key — 15 m at Haneda — some 7 km past the runway.
+- `max_ground_flow` is 12, not the default 0.5. The ground-flow
+  limit (speed over height) is a near-ground camera rule; an
+  aeroplane on a runway is at full speed at no height, so at 0.5
+  the rolls would be capped at walking pace. At 12 the runway
+  speeds come from the acceleration limit instead, and up high the
+  limit never binds, so the cruise is unchanged.
+
+## Measured (2026-12-10)
 
 Compiled against the Mapterhorn Japan Bridge DEM at zoom 10, shift
-2 m. 2 shots, 1,005.9 s in all (the segmented plan took 1,449.7 s).
-`check()` reports no turning warnings and no diagnostics; the data
-edge is not checked. The flight passes the fixes at flying speed —
-the speed of the camera's base point as its gaze crosses each fix:
+2 m. 2 shots, 1,063.6 s in all (the segmented plan took 1,449.7 s).
+`check()` reports no errors and no turning warnings; the data edge
+is not checked. Its three clearance warnings are the runway itself:
+the eye on 01L (11.0 m over the ground), the take-off roll (7.2 m)
+and the landing roll-out (5.1 m) — a camera on a runway is within
+15 m of the ground by design. The flight passes the fixes at flying
+speed — the speed of the camera's base point as it passes each fix:
 
 | Place | At (s) | Speed (m/s) |
 | --- | ---: | ---: |
-| On runway 01 (eye) | 0–4 | — |
-| The turn point | 67 | 477 |
-| TOBBY, 8,000 m | 143 | 855 |
-| LARCH, FL340 reached | 178 | 403 |
-| MWE, off Sanriku | 287 | 574 |
-| PEONY | 397 | 1,081 |
-| KAEDE, last fix at FL340 | 551 | 1,090 |
-| NZE (Nasu), 5,500 m | 735 | 648 |
-| The Boso coast, 2,600 m | 876 | 519 |
-| Touchdown on 34L | 1,006 | 0 |
+| On runway 01L (eye) | 0–4 | — |
+| Rotation, 1,300 m down 01L | 12 | 320 |
+| The turn point | 60 | 467 |
+| TOBBY | 153 | 709 |
+| LARCH, FL340 reached | 203 | 348 |
+| MWE, off Sanriku | 312 | 499 |
+| PEONY | 418 | 1,039 |
+| KAEDE, last fix at FL340 | 590 | 832 |
+| NZE (Nasu), 5,500 m | 768 | 554 |
+| The Boso coast, 2,600 m | 919 | 438 |
+| Touchdown on 34R | 1,057 | 279 |
+| At rest on 34R, 1,383 m past the threshold | 1,064 | 0 |
 
 Between 2% and 98% of the route the speed never falls under
-245 m/s; the only rests are the runway at the start and the
-touchdown at the end, where the profile is built to have them.
+249 m/s; the only rests are the runway at the start and the
+roll-out at the end, where the profile is built to have them.
 
 The compiled script is written packed (`"packed": "delta1"`):
-10,348,324 bytes plain, 4,496,462 bytes packed — one track of
-184,624 points, each with its speed, lead and drop, delta-encoded
+10,576,861 bytes plain, 4,644,411 bytes packed — one track of
+188,662 points, each with its speed, lead and drop, delta-encoded
 on a stated quantum. The demo site plays the tour by loading this
 file on its own (the site's copy under `docs/tours/` is updated
 separately); the plan and the script here are the tour.
