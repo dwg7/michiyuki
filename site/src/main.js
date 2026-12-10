@@ -16,8 +16,10 @@ const TOKYO_STATION = { center: [139.7669, 35.6811], zoom: 15, pitch: 50 };
 const MURORAN = { center: [140.9737, 42.3152], zoom: 13, pitch: 52 };
 const KAWAZU = { center: [138.9405, 34.7915], zoom: 14.5, pitch: 55 };
 const CHITOSE = { center: [141.69, 42.78], zoom: 12, pitch: 55 };
+const NAGASAKI = { center: [129.834, 32.693], zoom: 13, pitch: 55 }; // Fukahori, where the shipyards tour opens
 
 const OSM_CREDIT = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>';
+const OPEN_NAGASAKI_CREDIT = "Shipyard positions measured on the dorayaki-nagasaki tileset (point cloud: Nagasaki Prefecture, Open Nagasaki, CC BY 4.0)";
 
 // A tour: a name, one line on what to look for, where the map stands while it
 // loads, and the tour itself (a shot script embedded in the page). A tour
@@ -38,6 +40,11 @@ const TOURS = [
     id: "new-chitose-haneda", group: "Flights", name: "New Chitose to Haneda",
     look: "A flight from New Chitose to Haneda at an airliner's pace: off the runway, south along the Pacific side of Honshu, and down Tokyo Bay to land. About seventeen minutes. The flight's shot file is heavy, so the page loads it only when you pick this tour.",
     view: CHITOSE, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/new-chitose-haneda/2026-12-10.1/shots.json",
+  },
+  {
+    id: "nagasaki-shipyards", group: "Nagasaki shipyards", name: "Nagasaki shipyards: Fukahori to Hirado",
+    look: "Fifteen shipyards up the coast of Nagasaki Prefecture in about twenty minutes: an orbit at every yard, a signature move at the majors, and fast high legs between them, from Fukahori in the south to Tabira in Hirado. The speed is in the legs, the looking is in the yards.",
+    view: NAGASAKI, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/nagasaki-shipyards/2026-12-10.1/shots.json", attribution: OPEN_NAGASAKI_CREDIT,
   },
   {
     id: "push-in", group: "Shot recipes: Tokyo Station", name: "Push-in",
