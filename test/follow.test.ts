@@ -253,3 +253,58 @@ test("heights on some of a line's points only are refused", () => {
   };
   assert.throws(() => compileTour(p, { viewport }), (e) => e instanceof TourError && /some of its points only/.test(e.message));
 });
+
+test("a follow's framing keys sit at their geodesic arc length over a long line", () => {
+  // About 870 km spanning 7.4 degrees of latitude, as the New Chitose to Haneda line does. Keys were once placed by
+  // summing each leg in its own local frame while the line was sampled in its first point's frame; the two measures
+  // disagree by kilometres at the far end, which put that tour's landing key past the runway. Keys and sampling now
+  // share geodesic arc length: a key 20 km from the end, easing the height from 10,000 m to 15 m at the end, crosses
+  // its midpoint 10 km from the end (the old compiler crossed it kilometres late, and ended still high).
+  const R = 6378137;
+  const geodesic = (a: [number, number], b: [number, number]): number => {
+    const lat1 = a[1] * DEG, lat2 = b[1] * DEG, dLat = lat2 - lat1, dLng = (b[0] - a[0]) * DEG;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  };
+  const along = (a: [number, number], b: [number, number], f: number): [number, number] => {
+    const lat1 = a[1] * DEG, lat2 = b[1] * DEG, dLng = (b[0] - a[0]) * DEG, d = geodesic(a, b) / R;
+    const wa = Math.sin((1 - f) * d) / Math.sin(d), wb = Math.sin(f * d) / Math.sin(d);
+    const x = wa * Math.cos(lat1) + wb * Math.cos(lat2) * Math.cos(dLng);
+    const y = wb * Math.cos(lat2) * Math.sin(dLng);
+    const z = wa * Math.sin(lat1) + wb * Math.sin(lat2);
+    return [a[0] + Math.atan2(y, x) / DEG, Math.atan2(z, Math.hypot(x, y)) / DEG];
+  };
+  const start: [number, number] = [143, 43], end: [number, number] = [139.8, 35.6];
+  const length = geodesic(start, end);
+  assert.ok(length > 800000 && length < 950000, `${length} m of line`);
+  const near = along(start, end, (length - 20000) / length);
+  // Densified as a real plan's line is (the flight plan's points are about 8 km apart): with only the two long legs
+  // the old leg-sum measure happens to agree with the first point's frame, and the disagreement does not show.
+  const path: Array<[number, number]> = [];
+  for (let d = 0; d < length - 20000; d += 8000) path.push(along(start, end, d / length));
+  path.push(near, end);
+  const nearPoint = path.length - 1, endPoint = path.length;
+  const p: DirectorPlan = {
+    title: "t", subjects: {},
+    lines: { route: { name: "route", path } },
+    beats: [{
+      purpose: "the whole way, down at the far end", subject: "route",
+      framing: { height_m: 10000, pitch_deg: 1 },
+      motion: { type: "follow", line: "route", smooth_m: 10, framing_at: [{ point: nearPoint, height_m: 10000, pitch_deg: 1 }, { point: endPoint, height_m: 15, pitch_deg: 1 }] },
+      timing: { pace: 4 },
+    }],
+  };
+  const tour = compileTour(p, { viewport, world: { ground: () => 0 } });
+  const shot = tour.script.shots[0]!;
+  assert.equal(shot.type, "track");
+  if (shot.type !== "track") return;
+  const drops = shot.drops_m!;
+  const mid = (10000 + 15) / 2;
+  const i = drops.findIndex((h) => h < mid);
+  assert.ok(i > 0, "the height eases down before the end");
+  // The camera sample whose framing crosses the midpoint stands a lead (height x tan(1 degree), about 90 m here)
+  // before the gaze point the key names; smoothing and the 5 m sampling widen that to the tolerance below.
+  const crossed = geodesic(start, [shot.path[i]![0], shot.path[i]![1]]);
+  assert.ok(Math.abs(crossed - (length - 10000)) < 250, `midpoint at ${Math.round(crossed)} m, key midpoint at ${Math.round(length - 10000)} m`);
+  assert.ok(drops[drops.length - 1]! < 20, `ends at the key's height, ${drops[drops.length - 1]}`);
+});

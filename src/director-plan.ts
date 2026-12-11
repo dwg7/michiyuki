@@ -29,7 +29,6 @@
  */
 import { cameraModel, distanceForZoom, mercator, zoomForDistance, type View } from "./camera.js";
 import { cameraAtEye, type EyePose, type LngLat, type Shot } from "./shot-player.js";
-import { arcLengths } from "./track-motion.js";
 
 export type PlanFrom = "sea" | { bearing_deg: number };
 /**
@@ -203,6 +202,33 @@ function local(o: LngLat, p: readonly [number, number] | readonly [number, numbe
 }
 function unlocal(o: LngLat, e: number, n: number): [number, number] {
   return [o.lng + e / (DEG * EARTH_RADIUS_M * Math.cos(o.lat * DEG)), o.lat + n / (DEG * EARTH_RADIUS_M)];
+}
+
+/**
+ * The geodesic distance between two points, metres on the same sphere as the local frame. A follow's framing keys and its
+ * sampling share this one measure: a key at distance d sits at the point whose geodesic arc length from the line's start is d,
+ * and the sampler walks the line by that same arc length. (Before, keys were placed by summing each leg in its own local
+ * frame while the line was sampled in its first point's frame; over a 930 km line spanning 7 degrees of latitude the two
+ * disagreed by about 6.7 km at the far end, which put a landing key past the runway.)
+ */
+function geodesicM(a: readonly [number, number] | readonly [number, number, number], b: readonly [number, number] | readonly [number, number, number]): number {
+  const lat1 = a[1] * DEG, lat2 = b[1] * DEG;
+  const dLat = lat2 - lat1, dLng = (b[0] - a[0]) * DEG;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+/** The point a share `f` of the geodesic way from `a` to `b` (spherical interpolation). */
+function geodesicPoint(a: readonly [number, number], b: readonly [number, number], f: number): [number, number] {
+  if (f <= 0) return [a[0], a[1]];
+  if (f >= 1) return [b[0], b[1]];
+  const lat1 = a[1] * DEG, lat2 = b[1] * DEG, dLng = (b[0] - a[0]) * DEG;
+  const d = geodesicM(a, b) / EARTH_RADIUS_M;
+  if (d < 1e-12) return [a[0], a[1]];
+  const s = Math.sin(d), wa = Math.sin((1 - f) * d) / s, wb = Math.sin(f * d) / s;
+  const x = wa * Math.cos(lat1) + wb * Math.cos(lat2) * Math.cos(dLng);
+  const y = wb * Math.cos(lat2) * Math.sin(dLng);
+  const z = wa * Math.sin(lat1) + wb * Math.sin(lat2);
+  return [a[0] + Math.atan2(y, x) / DEG, Math.atan2(z, Math.hypot(x, y)) / DEG];
 }
 
 /** The area centroid of a ring. */
@@ -428,8 +454,9 @@ function framingAlong(keys: readonly FollowKey[], a: number): { h: number; p: nu
 }
 
 /**
- * E057: a line made ready to fly. In metres around its first point: run back before its start by the first lead (so the gaze starts there),
- * sampled every `FOLLOW_STEP_M`, and the samples smoothed twice by a box mean of `smoothM` (corners cut by some tens of metres;
+ * E057: a line made ready to fly. Run back before its start by the first lead (so the gaze starts there), sampled every
+ * `FOLLOW_STEP_M` of geodesic arc length — the measure its framing keys are placed in — and the samples, in metres around
+ * the first point, smoothed twice by a box mean of `smoothM` (corners cut by some tens of metres;
  * the ends, mirrored through their points, stay). Corners rounded into a few straight pieces, as the player's `round_m` does, gave the
  * camera a kink at each. E058: the framing is given along the line as the gaze meets it, so each sample's lead and height are those of the
  * gaze it looks to. The camera's height at each sample: the highest ground from there to its gaze (and `FOLLOW_SMOOTH_M` either way),
@@ -440,13 +467,20 @@ function followPath(line: ReadonlyArray<readonly [number, number] | readonly [nu
   const o = { lng: line[0]![0], lat: line[0]![1] };
   /** The line's own heights, when it carries them (the caller has checked: all of its points, or none). */
   const carried = line.every((p) => p.length === 3);
-  const kept = line.map((p) => ({ at: local(o, p), h: p.length === 3 ? p[2]! : 0 })).filter((p, i, a) => i === 0 || Math.hypot(p.at[0] - a[i - 1]!.at[0], p.at[1] - a[i - 1]!.at[1]) > 0.5);
-  const xy = kept.map((p) => p.at), lineH = kept.map((p) => p.h);
+  const kept: Array<{ at: [number, number]; h: number }> = [];
+  for (const p of line) {
+    if (kept.length && geodesicM(kept[kept.length - 1]!.at, p) <= 0.5) continue;
+    kept.push({ at: [p[0], p[1]], h: p.length === 3 ? p[2]! : 0 });
+  }
   const back = framingAlong(keys, 0).lead;
-  const [a, b] = [xy[0]!, xy[1]!], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  xy.unshift([a[0] - ((b[0] - a[0]) / d) * back, a[1] - ((b[1] - a[1]) / d) * back]);
-  lineH.unshift(lineH[0]!);
-  const arc = arcLengths(xy);
+  // Run back before the start by the first lead, along the first leg's own direction.
+  const [a, b] = [kept[0]!.at, kept[1]!.at];
+  const [ae, an] = local(o, a), [be, bn] = local(o, b), d = Math.hypot(be - ae, bn - an);
+  const pts: Array<[number, number]> = [unlocal(o, ae - ((be - ae) / d) * back, an - ((bn - an) / d) * back), ...kept.map((p) => p.at)];
+  const lineH = [kept[0]!.h, ...kept.map((p) => p.h)];
+  // Sample by geodesic arc length, the measure the framing keys are placed in (see geodesicM).
+  const arc = [0];
+  for (let i = 1; i < pts.length; i++) arc.push(arc[i - 1]! + geodesicM(pts[i - 1]!, pts[i]!));
   const total = arc[arc.length - 1]!;
   const n = Math.max(2, Math.ceil(total / FOLLOW_STEP_M) + 1), ds = total / (n - 1);
   let j = 1;
@@ -455,8 +489,7 @@ function followPath(line: ReadonlyArray<readonly [number, number] | readonly [nu
     const s = i * ds;
     while (j < arc.length - 1 && arc[j]! < s) j++;
     const f = arc[j]! > arc[j - 1]! ? Math.min(1, (s - arc[j - 1]!) / (arc[j]! - arc[j - 1]!)) : 0;
-    const p = xy[j - 1]!, q = xy[j]!;
-    sampled.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]);
+    sampled.push(local(o, geodesicPoint(pts[j - 1]!, pts[j]!, f)));
     sampledH.push(lineH[j - 1]! + (lineH[j]! - lineH[j - 1]!) * f);
   }
   const w = carried ? 0 : Math.ceil(FOLLOW_SMOOTH_M / ds), half = Math.floor(Math.ceil(smoothM / ds) / 2);
@@ -470,9 +503,11 @@ function followPath(line: ReadonlyArray<readonly [number, number] | readonly [nu
     });
   };
   const x = mean(mean(sampled.map((p) => p[0]))), y = mean(mean(sampled.map((p) => p[1])));
-  const arcS = arcLengths(x.map((e, i): [number, number] => [e, y[i]!]));
-  const length = arcS[n - 1]!;
   const at = x.map((e, i): [number, number] => { const [lng, lat] = unlocal(o, e, y[i]!); return [+lng.toFixed(7), +lat.toFixed(7)]; });
+  // The smoothed path's arc lengths, in the same geodesic measure as the keys and the sampling.
+  const arcS = [0];
+  for (let i = 1; i < n; i++) arcS.push(arcS[i - 1]! + geodesicM(at[i - 1]!, at[i]!));
+  const length = arcS[n - 1]!;
   // Each gaze sample from the line's start on, and where along the path the camera's base is for it.
   const gaze: Array<{ s: number; lead: number; h: number }> = [];
   let error: string | undefined;
@@ -684,9 +719,9 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
       if (m.speed_mps !== undefined && !(m.speed_mps > 0)) { err("motion", i, "speed_mps must be positive"); return; }
       if (m.smooth_m !== undefined && !(m.smooth_m > 0)) { err("motion", i, "smooth_m must be positive"); return; }
       if (beat.timing?.duration_s !== undefined) warn("timing", i, "a follow's seconds come from its speed; duration_s is not used (pace, speed_mps)");
-      // E058: the line's points as framing keys, in metres along it.
+      // E058: the line's points as framing keys, in geodesic metres along it — the measure followPath samples in.
       const along = [0];
-      for (let k = 1; k < line.path.length; k++) along.push(along[k - 1]! + distanceTo(line.path[k - 1]!, line.path[k]!));
+      for (let k = 1; k < line.path.length; k++) along.push(along[k - 1]! + geodesicM(line.path[k - 1]!, line.path[k]!));
       const given = new Map<number, PlanFramingAt>();
       for (const q of m.framing_at ?? []) {
         if (!(Number.isInteger(q.point) && q.point >= 1 && q.point <= line.path.length)) { err("framing", i, `framing_at: line "${m.line}" has points 1 to ${line.path.length}, not ${q.point}`); return; }

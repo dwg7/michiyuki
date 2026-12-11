@@ -91,12 +91,14 @@ like an aeroplane, all documented in `make-plan.py`:
   threshold crossed on the 50 ft glide (the camera measures 23 m
   over it, the eye's height above the aeroplane), touchdown about
   400 m past it, a stop about 1,400 m past it.
-- The keys are placed in the arc length the follow itself samples
-  in. The compiler measures a key's place by summing the line's
-  legs (each in its own local frame) but samples the line in the
-  first point's frame; over 930 km and 7 degrees of latitude the
-  two disagree by up to about 6.7 km, which is what put the old
-  plan's last key — 15 m at Haneda — some 7 km past the runway.
+- The keys name the line points they belong to, and the compiler
+  places keys and samples the line in one measure, geodesic arc
+  length. (It once placed keys by summing each leg in its own
+  local frame while sampling in the first point's frame; over
+  930 km and 7 degrees of latitude the two disagreed by about
+  6.7 km, which put an earlier plan's last key past the runway,
+  and this plan carried a correction until the compiler was
+  fixed.)
 - `max_ground_flow` is 12, not the default 0.5. The ground-flow
   limit (speed over height) is a near-ground camera rule; an
   aeroplane on a runway is at full speed at no height, so at 0.5
@@ -104,10 +106,10 @@ like an aeroplane, all documented in `make-plan.py`:
   speeds come from the acceleration limit instead, and up high the
   limit never binds, so the cruise is unchanged.
 
-## Measured (2026-12-10)
+## Measured (2026-12-10; recompiled 2026-12-11 after the arc-length fix)
 
 Compiled against the Mapterhorn Japan Bridge DEM at zoom 10, shift
-2 m. 2 shots, 1,063.6 s in all (the segmented plan took 1,449.7 s).
+2 m. 2 shots, 1,069.3 s in all after the arc-length fix (1,063.6 s before it; the segmented plan took 1,449.7 s). Touchdown stays about 400 m past the 34R threshold, the stop 1,384 m past it, and the glide about 3.1 degrees; the fix table below is the 2026-12-10 compile's.
 `check()` reports no errors and no turning warnings; the data edge
 is not checked. Its three clearance warnings are the runway itself:
 the eye on 01L (11.0 m over the ground), the take-off roll (7.2 m)
@@ -135,8 +137,8 @@ Between 2% and 98% of the route the speed never falls under
 roll-out at the end, where the profile is built to have them.
 
 The compiled script is written packed (`"packed": "delta1"`):
-10,576,861 bytes plain, 4,644,411 bytes packed — one track of
-188,662 points, each with its speed, lead and drop, delta-encoded
+4,675,739 bytes packed after the arc-length fix — one track of
+190,000 points, each with its speed, lead and drop, delta-encoded
 on a stated quantum. The demo site plays the tour by loading this
 file on its own (the site's copy under `docs/tours/` is updated
 separately); the plan and the script here are the tour.
