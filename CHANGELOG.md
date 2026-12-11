@@ -1,5 +1,23 @@
 # Changes
 
+## 0.6.0 (2026-12-11)
+
+One arc length for a follow's keys and its sampling.
+
+- A follow's framing keys were placed by summing each leg of its line in that leg's own local frame, while the line
+  was sampled in its first point's frame. Over a long line spanning degrees of latitude the two measures disagree —
+  about 6.7 km at the far end of the 930 km New Chitose to Haneda line, which is what once put that tour's landing
+  key past the runway; the plan carried a correction for it. Keys and sampling now share geodesic arc length (the
+  sphere the local frame already uses): a key at distance d sits at the point whose geodesic arc length from the
+  line's start is d, and the sampler walks the line by that same arc length. The flight plan's correction is gone,
+  and its keys name the points they belong to.
+- This changes compiled output on long lines, so it is a breaking change for plan authors even though no field or
+  format changed. Audited against the catalog's 18 tours: city-scale tours move by centimetres to a few metres
+  (Nagasaki shipyards at most 5 m of path, 0.5 m of framing height); the flight tour, recompiled without its
+  correction, keeps its touchdown about 400 m past the 34R threshold, its stop 1,384 m past it, and a glide of
+  about 3.1 degrees. Published michiyuki-tours releases are unchanged; the flight tour needs a new release to
+  carry the recompiled script.
+
 ## 0.5.0 (2026-12-10)
 
 Continuous joints: a whole flight as one follow.

@@ -98,20 +98,15 @@ come from the acceleration limit (2.5 x pace^2), which is the
 aeroplane's own number. Up high the limit never binds, so the cruise
 is unchanged.
 
-Key placement: the compiler reads a follow's framing keys in two
-different arc lengths. A key's place is the sum of the line's legs,
-each measured in its own local frame (director-plan.ts distanceTo),
-but the follow samples the line in the frame of its first point
-(followPath's local), and on a 930 km line running 7 degrees of
-latitude south the two disagree by up to about 7 km at the far end --
-enough to put the old plan's last key (15 m at Haneda) some 7 km past
-the runway, so the camera ended its descent still 130 m up. The keys
-below are therefore assigned to the line point whose leg-sum arc
-length equals the target place's first-point-frame arc length, which
-is the measure the follow itself uses: every key then takes effect at
-the place it names. (The compiler could be changed to use one measure;
-that would move every existing tour's keys, so the plan carries the
-correction instead, and says so.)
+Key placement: a framing key names the line point it belongs to, and
+the compiler places keys and samples the line in one measure --
+geodesic arc length -- so a key takes effect at the place it names.
+(That was not always so: keys were placed by summing each leg in its
+own local frame while the line was sampled in its first point's
+frame, and over this 930 km line the two disagreed by about 6.7 km
+at the far end, which put an earlier plan's last key past the
+runway. The plan carried a correction for that until the compiler
+was fixed; the correction is gone.)
 
 What the one follow gives up is the per-segment knobs: one pace (4),
 one smooth_m (2,000 m), no speed_mps cap. Two knobs made the segmented
@@ -264,33 +259,15 @@ for pt, alt, ground, pitch in keys:
     seen[where] = len(dedup)
     dedup.append((pt, alt, ground, pitch))
 
-# Key placement, in the compiler's own two arc lengths (see the docstring):
-# dist_along is director-plan.ts's distanceTo summed over the line (each leg
-# in its own local frame); local_arc is the same line measured in the first
-# point's frame, which is the frame followPath samples in. A key for a place
-# goes to the line point whose dist_along equals the place's local_arc.
-R_E = 6378137.0
-DEG = math.pi / 180.0
-def leg_m(a, b):
-    return math.hypot((b[0] - a[0]) * DEG * R_E * math.cos(a[1] * DEG),
-                      (b[1] - a[1]) * DEG * R_E)
-dist_along = [0.0]
-for a, b in zip(line, line[1:]):
-    dist_along.append(dist_along[-1] + leg_m(a, b))
-o = line[0]
-xy = [((p[0] - o[0]) * DEG * R_E * math.cos(o[1] * DEG), (p[1] - o[1]) * DEG * R_E)
-      for p in line]
-local_arc = [0.0]
-for a, b in zip(xy, xy[1:]):
-    local_arc.append(local_arc[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
-
+# Key placement: each key goes to the line point it names. The compiler
+# places keys and samples the line in geodesic arc length, so no
+# correction is needed here (see the docstring).
 def index_of(pt):
     return min(range(len(line)), key=lambda i: abs(line[i][0] - pt[0]) + abs(line[i][1] - pt[1]))
 
 framing_at, used = [], set()
 for pt, alt, ground, pitch in dedup:
-    target = local_arc[index_of(pt)]
-    j = min(range(len(line)), key=lambda i: abs(dist_along[i] - target))
+    j = index_of(pt)
     assert j not in used, f"two framing keys land on line point {j + 1}"
     used.add(j)
     framing_at.append({"point": j + 1, "height_m": alt - ground, "pitch_deg": pitch})
@@ -329,4 +306,3 @@ plan = {
 out = pathlib.Path(__file__).with_name("plan.json")
 out.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n")
 print("plan.json written;", len(beats), "beats;", len(line), "line points;", len(framing_at), "framing keys")
-print("arc-length disagreement at the far end (m):", round(dist_along[-1] - local_arc[-1]))

@@ -933,6 +933,24 @@ function local(o, p) {
 function unlocal(o, e, n) {
   return [o.lng + e / (DEG3 * EARTH_RADIUS_M2 * Math.cos(o.lat * DEG3)), o.lat + n / (DEG3 * EARTH_RADIUS_M2)];
 }
+function geodesicM(a, b) {
+  const lat1 = a[1] * DEG3, lat2 = b[1] * DEG3;
+  const dLat = lat2 - lat1, dLng = (b[0] - a[0]) * DEG3;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * EARTH_RADIUS_M2 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function geodesicPoint(a, b, f) {
+  if (f <= 0) return [a[0], a[1]];
+  if (f >= 1) return [b[0], b[1]];
+  const lat1 = a[1] * DEG3, lat2 = b[1] * DEG3, dLng = (b[0] - a[0]) * DEG3;
+  const d = geodesicM(a, b) / EARTH_RADIUS_M2;
+  if (d < 1e-12) return [a[0], a[1]];
+  const s = Math.sin(d), wa = Math.sin((1 - f) * d) / s, wb = Math.sin(f * d) / s;
+  const x = wa * Math.cos(lat1) + wb * Math.cos(lat2) * Math.cos(dLng);
+  const y = wb * Math.cos(lat2) * Math.sin(dLng);
+  const z = wa * Math.sin(lat1) + wb * Math.sin(lat2);
+  return [a[0] + Math.atan2(y, x) / DEG3, Math.atan2(z, Math.hypot(x, y)) / DEG3];
+}
 function centroid(ring) {
   const o = { lng: ring[0][0], lat: ring[0][1] };
   const p = ring.map((q) => local(o, q));
@@ -1105,13 +1123,18 @@ function framingAlong(keys, a) {
 function followPath(line, keys, ctx, smoothM = FOLLOW_SMOOTH_M) {
   const o = { lng: line[0][0], lat: line[0][1] };
   const carried = line.every((p) => p.length === 3);
-  const kept = line.map((p) => ({ at: local(o, p), h: p.length === 3 ? p[2] : 0 })).filter((p, i, a2) => i === 0 || Math.hypot(p.at[0] - a2[i - 1].at[0], p.at[1] - a2[i - 1].at[1]) > 0.5);
-  const xy = kept.map((p) => p.at), lineH = kept.map((p) => p.h);
+  const kept = [];
+  for (const p of line) {
+    if (kept.length && geodesicM(kept[kept.length - 1].at, p) <= 0.5) continue;
+    kept.push({ at: [p[0], p[1]], h: p.length === 3 ? p[2] : 0 });
+  }
   const back = framingAlong(keys, 0).lead;
-  const [a, b] = [xy[0], xy[1]], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  xy.unshift([a[0] - (b[0] - a[0]) / d * back, a[1] - (b[1] - a[1]) / d * back]);
-  lineH.unshift(lineH[0]);
-  const arc = arcLengths(xy);
+  const [a, b] = [kept[0].at, kept[1].at];
+  const [ae, an] = local(o, a), [be, bn] = local(o, b), d = Math.hypot(be - ae, bn - an);
+  const pts = [unlocal(o, ae - (be - ae) / d * back, an - (bn - an) / d * back), ...kept.map((p) => p.at)];
+  const lineH = [kept[0].h, ...kept.map((p) => p.h)];
+  const arc = [0];
+  for (let i = 1; i < pts.length; i++) arc.push(arc[i - 1] + geodesicM(pts[i - 1], pts[i]));
   const total = arc[arc.length - 1];
   const n = Math.max(2, Math.ceil(total / FOLLOW_STEP_M) + 1), ds = total / (n - 1);
   let j = 1;
@@ -1120,8 +1143,7 @@ function followPath(line, keys, ctx, smoothM = FOLLOW_SMOOTH_M) {
     const s = i * ds;
     while (j < arc.length - 1 && arc[j] < s) j++;
     const f = arc[j] > arc[j - 1] ? Math.min(1, (s - arc[j - 1]) / (arc[j] - arc[j - 1])) : 0;
-    const p = xy[j - 1], q = xy[j];
-    sampled.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]);
+    sampled.push(local(o, geodesicPoint(pts[j - 1], pts[j], f)));
     sampledH.push(lineH[j - 1] + (lineH[j] - lineH[j - 1]) * f);
   }
   const w = carried ? 0 : Math.ceil(FOLLOW_SMOOTH_M / ds), half = Math.floor(Math.ceil(smoothM / ds) / 2);
@@ -1134,12 +1156,13 @@ function followPath(line, keys, ctx, smoothM = FOLLOW_SMOOTH_M) {
     });
   };
   const x = mean(mean(sampled.map((p) => p[0]))), y = mean(mean(sampled.map((p) => p[1])));
-  const arcS = arcLengths(x.map((e, i) => [e, y[i]]));
-  const length = arcS[n - 1];
   const at2 = x.map((e, i) => {
     const [lng, lat] = unlocal(o, e, y[i]);
     return [+lng.toFixed(7), +lat.toFixed(7)];
   });
+  const arcS = [0];
+  for (let i = 1; i < n; i++) arcS.push(arcS[i - 1] + geodesicM(at2[i - 1], at2[i]));
+  const length = arcS[n - 1];
   const gaze = [];
   let error;
   for (let i = 0; i < n; i++) {
@@ -1395,7 +1418,7 @@ function compilePlan(plan, ctx) {
       }
       if (beat.timing?.duration_s !== void 0) warn("timing", i, "a follow's seconds come from its speed; duration_s is not used (pace, speed_mps)");
       const along = [0];
-      for (let k2 = 1; k2 < line.path.length; k2++) along.push(along[k2 - 1] + distanceTo(line.path[k2 - 1], line.path[k2]));
+      for (let k2 = 1; k2 < line.path.length; k2++) along.push(along[k2 - 1] + geodesicM(line.path[k2 - 1], line.path[k2]));
       const given = /* @__PURE__ */ new Map();
       for (const q of m.framing_at ?? []) {
         if (!(Number.isInteger(q.point) && q.point >= 1 && q.point <= line.path.length)) {
