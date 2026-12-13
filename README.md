@@ -13,7 +13,7 @@ No npm publication yet; install from GitHub. The plain line tracks `main`, which
 
 ```sh
 npm install github:dwg7/michiyuki          # latest on main
-npm install github:dwg7/michiyuki#v0.3.0   # pinned tag
+npm install github:dwg7/michiyuki#v0.5.0   # pinned tag
 ```
 
 ```js

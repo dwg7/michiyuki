@@ -22,7 +22,8 @@ tag also publishes `@dwg7/michiyuki` to npm.
 
 1. A pull request changes the version in `package.json` (and the lock file), `CHANGELOG.md`, and `dist/` (`npm run build`).
 2. After the merge, the tag is pushed (the owner's decision). `publish.yml` checks that the tag is the version, runs the same checks as
-   `ci.yml`, and publishes with provenance.
+   `ci.yml`, and publishes with provenance. While `package.json` says `"private": true` (before the first npm release) it runs
+   the checks and publishes nothing.
 3. Dorayaki and other users move to the tag: `npm install --save-exact "michiyuki@github:dwg7/michiyuki#v<version>"` (the name
    `michiyuki` stays the key in their `package.json`; the package's own name being scoped does not change that: checked with a local
    Git dependency on 2026-12-06), or from npm `npm install @dwg7/michiyuki`.
