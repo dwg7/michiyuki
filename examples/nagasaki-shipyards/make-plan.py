@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Build plan.json for the Nagasaki shipyard tour.
 
-Fifteen yards from Fukahori, at the south end of Nagasaki harbour, to
-Tabira in Hirado: every yard in the verified inventory (measured
-against the dorayaki prefecture tileset, 2026-12-09 — all fifteen are
-in dense splat coverage), in coastal order, in one tour of at most
-twenty minutes.
+Twelve yards from Fukahori, at the south end of Nagasaki harbour, to
+the Tategami dock at Sasebo (release 2026-12-12.1; the Nakazato and
+Hirado yards of the first release were dropped: the data show no dock
+there), measured against the dorayaki prefecture tileset, in coastal
+order, in one tour of at most twenty minutes.
 
 The shape is the flight tour's, at harbour scale. Each yard gets an
 orbit; the legs between yards are follows whose framing keys climb,
@@ -15,7 +15,7 @@ the hops stay near 100 m and under 300 km/h; the long legs cruise at
 owner's 1,200-2,000 km/h for long legs, with the acceleration the
 format's own limits plan (2.5 x pace^2). Signature beats on top of the
 orbits: a follow the length of Koyagi's 990 m dock, a crane up at
-Mitsubishi, at Oshima, at SSK and at Hirado, and the long way round
+Mitsubishi, at Oshima and at SSK, and the long way round
 the Mitsubishi plant (a full circle and more: the tour arrives from
 the south-east and leaves to the north-west, so the orbit turns 393
 degrees rather than cut across its own joints).
@@ -105,15 +105,13 @@ YARDS = {
     "izutsu":        ("Izutsu Zosen, Tomachi", [129.8596, 32.7214], 200, 160, (67, 170)),
     "nagasaki-zosen": ("Nagasaki Zosen and Shinnaga, Naminohira", [129.86625, 32.73275], 320, 200, (86, 150)),
     "shinnaga":      ("Shinnaga (Shincho Dock), Naminohira", [129.8664, 32.7326], 250, 180, (86, 150)),
-    "mhi":           ("Mitsubishi Heavy Industries, Nagasaki main plant", [129.8525, 32.7425], 800, 350, (72, 250)),
+    "mhi":           ("Mitsubishi Heavy Industries, Nagasaki Tategami plant", [129.85339, 32.73168], 560, 245, (72, 175)),
     "oshima":        ("Oshima Zosen, main yard", [129.6320, 33.0490], 700, 450, (98, 200)),
     "hario-towers":  ("The Hario towers", [129.751429, 33.066891], 120, 120, (165, 120)),
     "okishin":       ("Okishin Senpaku Kogyo, Uragashira plant", [129.7543, 33.1012], 250, 200, (56, 170)),
     "ito":           ("Ito Tekko Zosen, Okinoshima", [129.7489, 33.1446], 150, 120, (47, 150)),
     "maehata":       ("Maehata Zosen, Hizukushi", [129.7251, 33.1487], 200, 160, (62, 150)),
-    "ssk":           ("SSK, Sasebo Heavy Industries", [129.7225, 33.1505], 600, 350, (55, 250)),
-    "nakazato":      ("Nakazato Zosen, Ainoura", [129.6540, 33.1943], 150, 120, (37, 120)),
-    "hirado":        ("Hirado Tekko Zosen, Tabira", [129.5387, 33.3742], 200, 160, None),
+    "ssk":           ("SSK, Sasebo Heavy Industries, Tategami dock", [129.7030, 33.1634], 420, 245, (55, 175)),
 }
 L = {k: v[1] for k, v in YARDS.items()}
 
@@ -134,18 +132,15 @@ ORBITS = {
     "koyagi":        (1.4,  "width", 150, 337, 203, 2.4),
     "izutsu":        (0.85, None,    100,  94, 291, 2.3),
     "nagasaki-zosen": (0.85, None,   120,  28, 282, 2.4),
-    "mhi":           (1.9,  "width", 165, 310, 393, 2.2),
+    "mhi":           (1.9,  "width", 115, 264, 454, 2.2),
     "oshima":        (1.0,  "width", 170, 331, 200, 2.1),
     "okishin":       (0.85, None,    100,  11, 220, 1.8),
     "ito":           (0.85, None,     80,  10, 188, 2.0),
     "maehata":       (0.85, None,     95, 303, 256, 2.0),
-    "ssk":           (1.15, "width", 140,  14, 191, 1.9),
-    "nakazato":      (0.85, None,     70, 308, 375, 2.6),
-    "hirado":        (0.85, None,    115, 340, 360, 2.2),
+    "ssk":           (1.15, "width",  98, 316, 351, 1.9),
 }
 RADII = {"fukuoka": 438, "watanabe": 345, "koyagi": 690, "izutsu": 279, "nagasaki-zosen": 404,
-         "mhi": 556, "oshima": 868, "okishin": 349, "ito": 208, "maehata": 277, "ssk": 600,
-         "nakazato": 213, "hirado": 273}
+         "mhi": 389, "oshima": 868, "okishin": 349, "ito": 208, "maehata": 277, "ssk": 420}
 
 lines, beats = {}, []
 
@@ -225,7 +220,7 @@ follow("izutsu-to-nagasaki-zosen", "North across the inner harbour to Naminohira
 orbit("nagasaki-zosen", "Round the Naminohira block: Nagasaki Zosen and Shinnaga under their shared 86 m structure.", join_s=7)
 follow("naminohira-to-mhi", "North to the head of the harbour and the Mitsubishi plant, the gaze resting on Shinnaga as it leaves.",
        "mhi", [L["nagasaki-zosen"], L["mhi"]], 0.3, 85, 2.4, 400,
-       keys=[(L["nagasaki-zosen"], 70, opitch("nagasaki-zosen")), (L["mhi"], 125, opitch("mhi"))],
+       keys=[(L["nagasaki-zosen"], 70, opitch("nagasaki-zosen")), (L["mhi"], 88, opitch("mhi"))],
        landmarks=[{"subject": "shinnaga", "near_m": 200, "far_m": 600}], swing_s=3, join_s=5)
 orbit("mhi", "Round the Mitsubishi main plant: the Tategami dock strip and its cranes, the Giant Cantilever Crane among them — the long way round, a full circle and more.", join_s=7)
 crane("mhi", "Rise over the plant for the wide look down the harbour.", 190, 8, join_s=4)
@@ -258,31 +253,17 @@ follow("ito-to-maehata", "Out over the harbour and west along the Sasebo shore t
        keys=[(L["ito"], 50, opitch("ito")), (L["maehata"], 80, opitch("maehata"))], join_s=5)
 orbit("maehata", "Round Maehata Zosen at Hizukushi, its 62 m structure on the yard.", join_s=7)
 follow("maehata-to-ssk", "South out of Maehata, then swing west and north up to SSK.",
-       "ssk", [L["maehata"], offset(L["maehata"], 199, 300), [129.7205, 33.1480], L["ssk"]], 0.2, 20, 1.4, 600,
+       "ssk", [L["maehata"], offset(L["maehata"], 199, 300), [129.7205, 33.1480], L["ssk"]], 0.2, 90, 2.4, 1500,
        keys=[(L["maehata"], 80, opitch("maehata")), ([129.7205, 33.1480], 105, 72), (L["ssk"], 134, 72)], join_s=5)
 orbit("ssk", "SSK: the long way round the old naval arsenal's dock row.", join_s=7)
 hold("ssk", "Rest a moment over the dock row.", 4, join_s=3)
 crane("ssk", "Rise over the arsenal for the wide look north to Ainoura.", 170, 8, join_s=4)
 
-# --- Ainoura and Hirado ------------------------------------------------------
-follow("ssk-to-nakazato", "Out over the bay, then north up the Ainoura coast to Nakazato.",
-       "nakazato", [L["ssk"], offset(L["ssk"], 205, 450), [129.7050, 33.1500], L["nakazato"]],
-       0.8, 110, 2.6, 1200,
-       keys=[(L["ssk"], 164, opitch("ssk", 170)), ([129.7050, 33.1500], 260, 66),
-             (L["nakazato"], 50, opitch("nakazato"))], join_s=5)
-orbit("nakazato", "Nakazato Zosen at Ainoura: the smallest signature on the tour, a modest slipway yard.", join_s=7)
-follow("nakazato-to-hirado", "The last cruise: north-west over the sea at 500 m, down to Hirado.",
-       "hirado", [L["nakazato"], [129.6120, 33.2450], [129.5650, 33.3150], L["hirado"]],
-       2.0, 185, 3.0, 3000,
-       keys=[(L["nakazato"], 55, opitch("nakazato")), ([129.6120, 33.2450], 495, 70),
-             ([129.5650, 33.3150], 285, 64), (L["hirado"], 80, opitch("hirado"))], join_s=6)
-orbit("hirado", "Round Hirado Tekko at Tabira, low under its green hillside, the strait beyond.", join_s=7)
-crane("hirado", "Rise for the closing wide: the yard, the strait and Hirado island.", 210, 8, join_s=4)
-hold("hirado", "Hold the wide to the end.", 5, join_s=3)
+hold("ssk", "Hold the wide to the end.", 5, join_s=3)
 
 plan = {
-    "title": "Nagasaki shipyards: Fukahori to Hirado",
-    "intent": ("Fifteen shipyards up the coast of Nagasaki prefecture in one tour of at most twenty minutes: "
+    "title": "Nagasaki shipyards: Fukahori to Sasebo",
+    "intent": ("Twelve shipyards up the coast of Nagasaki prefecture in one tour of at most twenty minutes: "
                "an orbit at every yard, a signature move at the majors, and fast high legs between them — "
                "the speed is in the legs, the looking is in the yards."),
     "_note": ("Every yard's coordinates, crane heights and extents were verified against the dorayaki-nagasaki "

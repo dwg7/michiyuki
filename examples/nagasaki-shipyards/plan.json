@@ -1,6 +1,6 @@
 {
-  "title": "Nagasaki shipyards: Fukahori to Hirado",
-  "intent": "Fifteen shipyards up the coast of Nagasaki prefecture in one tour of at most twenty minutes: an orbit at every yard, a signature move at the majors, and fast high legs between them — the speed is in the legs, the looking is in the yards.",
+  "title": "Nagasaki shipyards: Fukahori to Sasebo",
+  "intent": "Twelve shipyards up the coast of Nagasaki prefecture in one tour of at most twenty minutes: an orbit at every yard, a signature move at the majors, and fast high legs between them — the speed is in the legs, the looking is in the yards.",
   "_note": "Every yard's coordinates, crane heights and extents were verified against the dorayaki-nagasaki tileset on 2026-12-09 (see the tour inventory); no yard is absent or sparse in the data.",
   "subjects": {
     "fukuoka": {
@@ -207,31 +207,31 @@
       }
     },
     "mhi": {
-      "name": "Mitsubishi Heavy Industries, Nagasaki main plant",
+      "name": "Mitsubishi Heavy Industries, Nagasaki Tategami plant",
       "look_at": [
-        129.8525,
-        32.7425
+        129.85339,
+        32.73168
       ],
       "footprint": [
         [
-          129.84821565624185,
-          32.740923423423425
+          129.8503913234571,
+          32.730576396396394
         ],
         [
-          129.85678434375814,
-          32.740923423423425
+          129.85638867654288,
+          32.730576396396394
         ],
         [
-          129.85678434375814,
-          32.744076576576575
+          129.85638867654288,
+          32.7327836036036
         ],
         [
-          129.84821565624185,
-          32.744076576576575
+          129.8503913234571,
+          32.7327836036036
         ]
       ],
       "structure": {
-        "radius_m": 250,
+        "radius_m": 175,
         "top_m": 72
       }
     },
@@ -381,87 +381,33 @@
       }
     },
     "ssk": {
-      "name": "SSK, Sasebo Heavy Industries",
+      "name": "SSK, Sasebo Heavy Industries, Tategami dock",
       "look_at": [
-        129.7225,
-        33.1505
+        129.703,
+        33.1634
       ],
       "footprint": [
         [
-          129.71927187880704,
-          33.148923423423426
+          129.70073998276143,
+          33.1622963963964
         ],
         [
-          129.72572812119296,
-          33.148923423423426
+          129.70526001723857,
+          33.1622963963964
         ],
         [
-          129.72572812119296,
-          33.152076576576576
+          129.70526001723857,
+          33.164503603603606
         ],
         [
-          129.71927187880704,
-          33.152076576576576
+          129.70073998276143,
+          33.164503603603606
         ]
       ],
       "structure": {
-        "radius_m": 250,
+        "radius_m": 175,
         "top_m": 55
       }
-    },
-    "nakazato": {
-      "name": "Nakazato Zosen, Ainoura",
-      "look_at": [
-        129.654,
-        33.1943
-      ],
-      "footprint": [
-        [
-          129.65319256631253,
-          33.19375945945946
-        ],
-        [
-          129.65480743368747,
-          33.19375945945946
-        ],
-        [
-          129.65480743368747,
-          33.19484054054054
-        ],
-        [
-          129.65319256631253,
-          33.19484054054054
-        ]
-      ],
-      "structure": {
-        "radius_m": 120,
-        "top_m": 37
-      }
-    },
-    "hirado": {
-      "name": "Hirado Tekko Zosen, Tabira",
-      "look_at": [
-        129.5387,
-        33.3742
-      ],
-      "footprint": [
-        [
-          129.5376212003523,
-          33.37347927927928
-        ],
-        [
-          129.5397787996477,
-          33.37347927927928
-        ],
-        [
-          129.5397787996477,
-          33.37492072072072
-        ],
-        [
-          129.5376212003523,
-          33.37492072072072
-        ]
-      ]
     }
   },
   "defaults": {
@@ -688,28 +634,24 @@
           32.73275
         ],
         [
-          129.86395833333333,
-          32.734375
+          129.863678,
+          32.732536
         ],
         [
-          129.86166666666668,
-          32.736000000000004
+          129.861106,
+          32.732322
         ],
         [
-          129.859375,
-          32.737625
+          129.858534,
+          32.732108
         ],
         [
-          129.85708333333332,
-          32.73925
+          129.855962,
+          32.731894
         ],
         [
-          129.85479166666667,
-          32.740875
-        ],
-        [
-          129.8525,
-          32.7425
+          129.85339,
+          32.73168
         ]
       ]
     },
@@ -717,8 +659,8 @@
       "name": "mhi-to-oshima",
       "path": [
         [
-          129.8525,
-          32.7425
+          129.85339,
+          32.73168
         ],
         [
           129.838,
@@ -977,130 +919,52 @@
           33.148
         ],
         [
-          129.7215,
-          33.14925
+          129.71904166666667,
+          33.14928333333334
         ],
         [
-          129.7225,
-          33.1505
-        ]
-      ]
-    },
-    "ssk-to-nakazato": {
-      "name": "ssk-to-nakazato",
-      "path": [
-        [
-          129.7225,
-          33.1505
+          129.71758333333332,
+          33.15056666666667
         ],
         [
-          129.7204536055491,
-          33.146825779241745
+          129.71612499999998,
+          33.15185
         ],
         [
-          129.71272680277457,
-          33.14841288962087
+          129.71466666666666,
+          33.15313333333334
         ],
         [
-          129.705,
-          33.15
+          129.71320833333334,
+          33.15441666666667
         ],
         [
-          129.69933333333336,
-          33.15492222222222
+          129.71175,
+          33.1557
         ],
         [
-          129.69366666666667,
-          33.159844444444445
+          129.71029166666665,
+          33.156983333333336
         ],
         [
-          129.68800000000002,
-          33.164766666666665
+          129.70883333333333,
+          33.15826666666667
         ],
         [
-          129.68233333333333,
-          33.169688888888885
+          129.707375,
+          33.15955
         ],
         [
-          129.67666666666668,
-          33.17461111111111
+          129.70591666666667,
+          33.160833333333336
         ],
         [
-          129.671,
-          33.17953333333333
+          129.70445833333332,
+          33.16211666666667
         ],
         [
-          129.66533333333334,
-          33.18445555555555
-        ],
-        [
-          129.65966666666665,
-          33.18937777777778
-        ],
-        [
-          129.654,
-          33.1943
-        ]
-      ]
-    },
-    "nakazato-to-hirado": {
-      "name": "nakazato-to-hirado",
-      "path": [
-        [
-          129.654,
-          33.1943
-        ],
-        [
-          129.6435,
-          33.206975
-        ],
-        [
-          129.63299999999998,
-          33.21965
-        ],
-        [
-          129.6225,
-          33.232324999999996
-        ],
-        [
-          129.612,
-          33.245
-        ],
-        [
-          129.6026,
-          33.259
-        ],
-        [
-          129.5932,
-          33.272999999999996
-        ],
-        [
-          129.5838,
-          33.287
-        ],
-        [
-          129.5744,
-          33.300999999999995
-        ],
-        [
-          129.565,
-          33.315
-        ],
-        [
-          129.558425,
-          33.3298
-        ],
-        [
-          129.55185,
-          33.3446
-        ],
-        [
-          129.545275,
-          33.3594
-        ],
-        [
-          129.5387,
-          33.3742
+          129.703,
+          33.1634
         ]
       ]
     }
@@ -1379,9 +1243,9 @@
             "pitch_deg": 73
           },
           {
-            "point": 7,
-            "height_m": 125,
-            "pitch_deg": 73
+            "point": 6,
+            "height_m": 88,
+            "pitch_deg": 74
           }
         ],
         "smooth_m": 400,
@@ -1404,15 +1268,15 @@
       "subject": "mhi",
       "framing": {
         "fill": 1.9,
-        "height_m": 165,
+        "height_m": 115,
         "from": {
-          "bearing_deg": 310
+          "bearing_deg": 264
         },
         "fill_by": "width"
       },
       "motion": {
         "type": "orbit",
-        "sweep_deg": 393
+        "sweep_deg": 454
       },
       "timing": {
         "pace": 2.2,
@@ -1684,7 +1548,7 @@
       "motion": {
         "type": "follow",
         "line": "maehata-to-ssk",
-        "speed_mps": 20,
+        "speed_mps": 90,
         "framing_at": [
           {
             "point": 1,
@@ -1697,15 +1561,15 @@
             "pitch_deg": 72
           },
           {
-            "point": 7,
+            "point": 17,
             "height_m": 134,
             "pitch_deg": 72
           }
         ],
-        "smooth_m": 600
+        "smooth_m": 1500
       },
       "timing": {
-        "pace": 1.4,
+        "pace": 2.4,
         "join_s": 5
       }
     },
@@ -1714,15 +1578,15 @@
       "subject": "ssk",
       "framing": {
         "fill": 1.15,
-        "height_m": 140,
+        "height_m": 98,
         "from": {
-          "bearing_deg": 14
+          "bearing_deg": 316
         },
         "fill_by": "width"
       },
       "motion": {
         "type": "orbit",
-        "sweep_deg": 191
+        "sweep_deg": 351
       },
       "timing": {
         "pace": 1.9,
@@ -1756,136 +1620,8 @@
       }
     },
     {
-      "purpose": "Out over the bay, then north up the Ainoura coast to Nakazato.",
-      "subject": "nakazato",
-      "framing": {
-        "height_m": 164,
-        "pitch_deg": 74
-      },
-      "motion": {
-        "type": "follow",
-        "line": "ssk-to-nakazato",
-        "speed_mps": 110,
-        "framing_at": [
-          {
-            "point": 1,
-            "height_m": 164,
-            "pitch_deg": 74
-          },
-          {
-            "point": 4,
-            "height_m": 260,
-            "pitch_deg": 66
-          },
-          {
-            "point": 13,
-            "height_m": 50,
-            "pitch_deg": 72
-          }
-        ],
-        "smooth_m": 1200
-      },
-      "timing": {
-        "pace": 2.6,
-        "join_s": 5
-      }
-    },
-    {
-      "purpose": "Nakazato Zosen at Ainoura: the smallest signature on the tour, a modest slipway yard.",
-      "subject": "nakazato",
-      "framing": {
-        "fill": 0.85,
-        "height_m": 70,
-        "from": {
-          "bearing_deg": 308
-        }
-      },
-      "motion": {
-        "type": "orbit",
-        "sweep_deg": 375
-      },
-      "timing": {
-        "pace": 2.6,
-        "join_s": 7
-      }
-    },
-    {
-      "purpose": "The last cruise: north-west over the sea at 500 m, down to Hirado.",
-      "subject": "hirado",
-      "framing": {
-        "height_m": 55,
-        "pitch_deg": 72
-      },
-      "motion": {
-        "type": "follow",
-        "line": "nakazato-to-hirado",
-        "speed_mps": 185,
-        "framing_at": [
-          {
-            "point": 1,
-            "height_m": 55,
-            "pitch_deg": 72
-          },
-          {
-            "point": 5,
-            "height_m": 495,
-            "pitch_deg": 70
-          },
-          {
-            "point": 10,
-            "height_m": 285,
-            "pitch_deg": 64
-          },
-          {
-            "point": 14,
-            "height_m": 80,
-            "pitch_deg": 67
-          }
-        ],
-        "smooth_m": 3000
-      },
-      "timing": {
-        "pace": 3.0,
-        "join_s": 6
-      }
-    },
-    {
-      "purpose": "Round Hirado Tekko at Tabira, low under its green hillside, the strait beyond.",
-      "subject": "hirado",
-      "framing": {
-        "fill": 0.85,
-        "height_m": 115,
-        "from": {
-          "bearing_deg": 340
-        }
-      },
-      "motion": {
-        "type": "orbit",
-        "sweep_deg": 360
-      },
-      "timing": {
-        "pace": 2.2,
-        "join_s": 7
-      }
-    },
-    {
-      "purpose": "Rise for the closing wide: the yard, the strait and Hirado island.",
-      "subject": "hirado",
-      "framing": {
-        "height_m": 210
-      },
-      "motion": {
-        "type": "crane"
-      },
-      "timing": {
-        "duration_s": 8,
-        "pace": 1,
-        "join_s": 4
-      }
-    },
-    {
       "purpose": "Hold the wide to the end.",
-      "subject": "hirado",
+      "subject": "ssk",
       "motion": {
         "type": "hold"
       },
