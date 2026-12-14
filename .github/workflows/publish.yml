@@ -23,4 +23,10 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run check:dist
-      - run: npm publish --provenance --access public
+      # Until the first npm release the package is private: the checks above still run, and nothing is published.
+      - run: |
+          if test "$(node -p "require('./package.json').private === true")" = "true"; then
+            echo "::notice::package.json is private: nothing is published before the first npm release (documents/release.md)"
+          else
+            npm publish --provenance --access public
+          fi
