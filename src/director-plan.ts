@@ -115,6 +115,8 @@ export type PlanMotion =
 export interface PlanBeat {
   /** Why the beat is there, in words (copied to the shot's `intent`). */
   purpose: string;
+  /** A line of text the host shows while the beat plays (copied to the `caption` of each of the beat's shots): the place being shown. */
+  caption?: string;
   /** The subject (a travel's is the route's name: it goes from the beat before's subject to the next beat's). */
   subject: string;
   /**
@@ -653,7 +655,9 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
   };
 
   if (!plan.beats.length) err("plan", null, "the plan has no beats");
+  const beatStarts: number[] = [];
   plan.beats.forEach((beat, i) => {
+    beatStarts.push(shots.length);
     const m = beat.motion;
     const pace = beat.timing?.pace ?? 1;
     if (!(pace > 0)) { err("timing", i, "pace must be positive"); return; }
@@ -993,6 +997,11 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
     if (!(j > 0)) { err("timing", r.beat, "join_s must be positive"); return; }
     if (r.beat === 0) warn("timing", r.beat, "join_s joins a beat to the one before; the first beat has none");
     (shots[k] as { join_s?: number }).join_s = j;
+  });
+  // A beat's caption goes on each shot the beat made.
+  plan.beats.forEach((beat, i) => {
+    if (typeof beat.caption !== "string" || beat.caption === "") return;
+    for (let k = beatStarts[i] ?? 0; k < (beatStarts[i + 1] ?? shots.length); k++) (shots[k] as unknown as Record<string, unknown>).caption = beat.caption;
   });
   return { shots, reports, diagnostics };
 }

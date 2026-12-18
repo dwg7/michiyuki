@@ -577,6 +577,10 @@
         },
         "timing": {
           "$ref": "#/$defs/timing"
+        },
+        "caption": {
+          "type": "string",
+          "description": "a line of text the host shows while the shot (the beat) plays"
         }
       },
       "additionalProperties": false,

@@ -239,6 +239,10 @@
         },
         "camera": {
           "$ref": "#/$defs/camera"
+        },
+        "caption": {
+          "type": "string",
+          "description": "a line of text the host shows while the shot (the beat) plays"
         }
       },
       "additionalProperties": false,
@@ -314,6 +318,10 @@
           "patternProperties": {
             "^_": {}
           }
+        },
+        "caption": {
+          "type": "string",
+          "description": "a line of text the host shows while the shot (the beat) plays"
         }
       },
       "additionalProperties": false,
@@ -369,6 +377,10 @@
         },
         "camera": {
           "$ref": "#/$defs/camera"
+        },
+        "caption": {
+          "type": "string",
+          "description": "a line of text the host shows while the shot (the beat) plays"
         }
       },
       "additionalProperties": false,
@@ -424,6 +436,10 @@
         "sweep_deg": {
           "type": "number",
           "description": "default 360, positive clockwise"
+        },
+        "caption": {
+          "type": "string",
+          "description": "a line of text the host shows while the shot (the beat) plays"
         }
       },
       "additionalProperties": false,
@@ -488,6 +504,10 @@
           "patternProperties": {
             "^_": {}
           }
+        },
+        "caption": {
+          "type": "string",
+          "description": "a line of text the host shows while the shot (the beat) plays"
         }
       },
       "additionalProperties": false,
@@ -646,6 +666,10 @@
         },
         "motion": {
           "$ref": "#/$defs/motion"
+        },
+        "caption": {
+          "type": "string",
+          "description": "a line of text the host shows while the shot (the beat) plays"
         }
       },
       "additionalProperties": false,
@@ -714,6 +738,10 @@
           "type": "number",
           "minimum": 0,
           "description": "the way lifted by a parabola"
+        },
+        "caption": {
+          "type": "string",
+          "description": "a line of text the host shows while the shot (the beat) plays"
         }
       },
       "additionalProperties": false,
