@@ -3,7 +3,7 @@
 The michiyuki demo site, published at <https://dwg7.github.io/michiyuki/>.
 
 One page that loads every tour: radio department, the shot recipes, the
-Muroran tours, and the flights. It imports michiyuki from `../src/`, so the
+Muroran tours, the Nagasaki tours (the shipyards, Unzen, the whole prefecture) and the flights. It imports michiyuki from `../src/`, so the
 site always runs the latest development version on `main`; the tour data
 comes from `../examples/`, which stays the single source of truth.
 
@@ -16,7 +16,9 @@ release `new-chitose-haneda/2026-12-09.1` there. The Kawazu loop bridge tour
 is published the same way, at the pinned release `kawazu-loop/2026-12-09.1`;
 its plan and source stay in `../examples/kawazu-loop/`. A new release of
 either tour is a new pinned URL in the catalog, never a file changed in
-place.
+place. A shot's `caption` (a plan beat's) is shown as one line over the map; the
+player only hands it over, the page shows it. The 1st Avenue, New York tour is
+not on the page: its basemap and terrain are Japan's.
 
 ## Build
 
