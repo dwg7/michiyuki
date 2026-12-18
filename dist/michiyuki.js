@@ -370,7 +370,8 @@ function parseShotScript(json) {
     const join = num(raw, "join_s");
     if (join !== void 0 && !(join > 0)) throw new Error(`${where}: join_s must be positive`);
     if (join !== void 0 && i === 0) warnings.push(`${where}: join_s joins a shot to the one before; the first shot has none`);
-    const base = { duration_s, easing, ...join !== void 0 ? { join_s: join } : {} };
+    if (raw.caption !== void 0 && typeof raw.caption !== "string") throw new Error(`${where}: caption must be a string`);
+    const base = { duration_s, easing, ...join !== void 0 ? { join_s: join } : {}, ...typeof raw.caption === "string" && raw.caption !== "" ? { caption: raw.caption } : {} };
     switch (raw.type) {
       case "hold":
         return { ...base, type: "hold", look_at: point("look_at", true), camera: spec("camera") };
@@ -1304,7 +1305,9 @@ function compilePlan(plan, ctx) {
     return f;
   };
   if (!plan.beats.length) err("plan", null, "the plan has no beats");
+  const beatStarts = [];
   plan.beats.forEach((beat, i) => {
+    beatStarts.push(shots.length);
     const m = beat.motion;
     const pace = beat.timing?.pace ?? 1;
     if (!(pace > 0)) {
@@ -1819,6 +1822,10 @@ function compilePlan(plan, ctx) {
     }
     if (r.beat === 0) warn("timing", r.beat, "join_s joins a beat to the one before; the first beat has none");
     shots[k].join_s = j;
+  });
+  plan.beats.forEach((beat, i) => {
+    if (typeof beat.caption !== "string" || beat.caption === "") return;
+    for (let k = beatStarts[i] ?? 0; k < (beatStarts[i + 1] ?? shots.length); k++) shots[k].caption = beat.caption;
   });
   return { shots, reports, diagnostics };
 }

@@ -164,6 +164,8 @@ export type PlanMotion = {
 export interface PlanBeat {
     /** Why the beat is there, in words (copied to the shot's `intent`). */
     purpose: string;
+    /** A line of text the host shows while the beat plays (copied to the `caption` of each of the beat's shots): the place being shown. */
+    caption?: string;
     /** The subject (a travel's is the route's name: it goes from the beat before's subject to the next beat's). */
     subject: string;
     /**

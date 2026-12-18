@@ -37,7 +37,8 @@ export interface CameraSpec {
 interface ShotBase {
     duration_s: number;
     easing: Easing;
-    join_s?: number;
+    join_s?: number; /** A line of text for the host to show while the shot plays (the player passes the shot to `onShot`; it draws nothing). */
+    caption?: string;
 }
 export interface HoldShot extends ShotBase {
     type: "hold";

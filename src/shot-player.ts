@@ -72,7 +72,7 @@ export interface CameraSpec { zoom?: number; pitch?: number; bearing?: number; a
  * camera leaves the shot before early and joins this one late along a curve that keeps their positions and speeds, instead of stopping at one
  * and starting from the other (see `blendJoints`). Not for the first shot.
  */
-interface ShotBase { duration_s: number; easing: Easing; join_s?: number }
+interface ShotBase { duration_s: number; easing: Easing; join_s?: number; /** A line of text for the host to show while the shot plays (the player passes the shot to `onShot`; it draws nothing). */ caption?: string }
 export interface HoldShot extends ShotBase { type: "hold"; look_at: LngLat; camera: CameraSpec }
 export interface CraneShot extends ShotBase { type: "crane"; look_at: LngLat; from: { alt_m?: number }; to: { alt_m: number } }
 export interface TraverseShot extends ShotBase { type: "traverse"; from_look_at?: LngLat; to_look_at: LngLat; camera: CameraSpec }
@@ -214,7 +214,8 @@ export function parseShotScript(json: unknown): ShotScript {
     const join = num(raw, "join_s");
     if (join !== undefined && !(join > 0)) throw new Error(`${where}: join_s must be positive`);
     if (join !== undefined && i === 0) warnings.push(`${where}: join_s joins a shot to the one before; the first shot has none`);
-    const base = { duration_s, easing, ...(join !== undefined ? { join_s: join } : {}) };
+    if (raw.caption !== undefined && typeof raw.caption !== "string") throw new Error(`${where}: caption must be a string`);
+    const base = { duration_s, easing, ...(join !== undefined ? { join_s: join } : {}), ...(typeof raw.caption === "string" && raw.caption !== "" ? { caption: raw.caption } : {}) };
     switch (raw.type) {
       case "hold":
         return { ...base, type: "hold", look_at: point("look_at", true)!, camera: spec("camera") };

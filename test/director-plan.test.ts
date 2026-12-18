@@ -169,3 +169,16 @@ test("E046: a travel needs orbits at both ends; unknown places are errors in the
   const s = compilePlan(q, allSea);
   assert.ok(s.diagnostics.some((d) => d.severity === "error" && d.layer === "motion" && d.beat === 0));
 });
+
+test("a beat's caption goes on each of its shots, a beat without one leaves its shots without, and the script reader keeps it", () => {
+  const beats: DirectorPlan["beats"] = [
+    { purpose: "a", caption: "The place", subject: "s", framing: { fill: 0.9 }, motion: { type: "hold" }, timing: { duration_s: 4 } },
+    { purpose: "b", subject: "s", framing: { fill: 0.9 }, motion: { type: "hold" }, timing: { duration_s: 4 } },
+  ];
+  const r = compilePlan(plan(beats), seaSouth);
+  assert.deepEqual(r.diagnostics, []);
+  assert.deepEqual(r.shots.map((s) => (s as { caption?: string }).caption), ["The place", undefined]);
+  const read = parseShotScript(JSON.parse(JSON.stringify({ shots: r.shots }))).shots;
+  assert.deepEqual(read.map((s) => s.caption), ["The place", undefined]);
+  assert.throws(() => parseShotScript({ shots: [{ type: "hold", look_at: { lng: 0, lat: 0 }, camera: {}, duration_s: 1, caption: 3 }] }), /caption must be a string/);
+});

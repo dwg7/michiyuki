@@ -1,5 +1,13 @@
 # Changes
 
+## Unreleased
+
+A beat's caption.
+
+- A plan beat may carry `caption`, a line of text; it is copied to the `caption` of each shot the beat makes, and the script
+  reader keeps it, so the host gets it from `onShot(index, shot)`. The player draws nothing: showing the line (and fading it) is
+  the host's. A shot without a caption means "no caption now". Both schemas and the schema test's key tables are updated.
+
 ## 0.6.0 (2026-12-11)
 
 One arc length for a follow's keys and its sampling.
