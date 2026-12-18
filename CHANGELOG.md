@@ -1,16 +1,12 @@
 # Changes
 
-## Unreleased
+## 0.6.0 (2026-12-11)
 
-A beat's caption.
+One arc length for a follow's keys and its sampling, and a caption for a beat.
 
 - A plan beat may carry `caption`, a line of text; it is copied to the `caption` of each shot the beat makes, and the script
   reader keeps it, so the host gets it from `onShot(index, shot)`. The player draws nothing: showing the line (and fading it) is
   the host's. A shot without a caption means "no caption now". Both schemas and the schema test's key tables are updated.
-
-## 0.6.0 (2026-12-11)
-
-One arc length for a follow's keys and its sampling.
 
 - A follow's framing keys were placed by summing each leg of its line in that leg's own local frame, while the line
   was sampled in its first point's frame. Over a long line spanning degrees of latitude the two measures disagree —
