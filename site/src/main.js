@@ -17,6 +17,8 @@ const MURORAN = { center: [140.9737, 42.3152], zoom: 13, pitch: 52 };
 const KAWAZU = { center: [138.9405, 34.7915], zoom: 14.5, pitch: 55 };
 const CHITOSE = { center: [141.69, 42.78], zoom: 12, pitch: 55 };
 const NAGASAKI = { center: [129.834, 32.693], zoom: 13, pitch: 55 }; // Fukahori, where the shipyards tour opens
+const ARIAKE = { center: [130.2, 32.8], zoom: 11, pitch: 55 }; // the Ariake Sea, where the Unzen tour opens
+const NAGASAKI_ALL = { center: [129.55, 33.0], zoom: 8.3, pitch: 60 }; // the whole prefecture from far above
 
 const OSM_CREDIT = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>';
 const OPEN_NAGASAKI_CREDIT = "Shipyard positions measured on the dorayaki-nagasaki tileset (point cloud: Nagasaki Prefecture, Open Nagasaki, CC BY 4.0)";
@@ -45,6 +47,16 @@ const TOURS = [
     id: "nagasaki-shipyards", group: "Nagasaki shipyards", name: "Nagasaki shipyards: Fukahori to Sasebo",
     look: "Twelve shipyards up the coast of Nagasaki Prefecture in about sixteen minutes: an orbit at every yard, a signature move at the majors, and fast high legs between them, from Fukahori in the south to the Tategami dock at Sasebo. The speed is in the legs, the looking is in the yards.",
     view: NAGASAKI, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/nagasaki-shipyards/2026-12-12.1/shots.json", attribution: OPEN_NAGASAKI_CREDIT,
+  },
+  {
+    id: "unzen", group: "Nagasaki", name: "Unzen: from the Ariake Sea to Heisei-shinzan",
+    look: "Six minutes up Unzen, the volcano of the 1990 to 1995 eruption: in from the Ariake Sea, up the Mizunashi river (the way the pyroclastic flows came down), once round the Heisei-shinzan lava dome, and over Fugen-dake and Nita pass to Unzen Onsen. Slow on purpose, and with no captions.",
+    view: ARIAKE, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/unzen/2026-12-17.1/shots.json",
+  },
+  {
+    id: "nagasaki-all", group: "Nagasaki", name: "All of Nagasaki: eleven places, from far above",
+    look: "The whole prefecture in eighteen minutes, 6 to 10 km up: eleven places (Tsushima, Iki, Hirado, Sasebo, Nagasaki, Unzen, the Goto islands and others), each looked round for about half a minute with its name on screen, and fast flights over the sea between them. The map here is a plain basemap; the same tour plays over the splat tileset at dwg7.github.io/dorayaki.",
+    view: NAGASAKI_ALL, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/nagasaki-all/2026-12-19.1/shots.json",
   },
   {
     id: "push-in", group: "Shot recipes: Tokyo Station", name: "Push-in",
@@ -178,12 +190,21 @@ function showStats(def) {
   look.textContent = def.look ?? def.tour?.intent ?? "";
 }
 
+// A shot's caption (a beat's `caption` in a plan): the page's to show; the
+// player only hands it over. One line over the map, empty when a shot has none.
+const caption = document.getElementById("caption");
+function showCaption(text) {
+  caption.textContent = text ?? "";
+  caption.hidden = !text;
+}
+
 let loadSeq = 0;
 
 async function load(def, play) {
   const seq = ++loadSeq;
   tour?.remove();
   tour = null;
+  showCaption(undefined);
   setCredit(def);
   map.jumpTo({ center: def.view.center, zoom: def.view.zoom, pitch: def.view.pitch, bearing: 0 });
   // A tour kept in its own file is fetched now, which can take a while: say
@@ -193,7 +214,7 @@ async function load(def, play) {
   note.hidden = true;
   let attached;
   try {
-    attached = await attachTour(map, def.url ? { url: def.url, path: true } : { tour: def.tour, path: true });
+    attached = await attachTour(map, { ...(def.url ? { url: def.url } : { tour: def.tour }), path: true, play: { onShot: (_i, shot) => showCaption(shot.caption), onEnd: () => showCaption(undefined) } });
   } catch (error) {
     if (seq !== loadSeq) return;
     stats.textContent = "";
