@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build plan.json for the Nagasaki shipyard tour.
 
-Twelve yards from Fukahori, at the south end of Nagasaki harbour, to
+Thirteen yards from Fukahori, at the south end of Nagasaki harbour, to
 the Tategami dock at Sasebo (release 2026-12-12.1; the Nakazato and
 Hirado yards of the first release were dropped: the data show no dock
 there), measured against the dorayaki prefecture tileset, in coastal
@@ -263,7 +263,7 @@ hold("ssk", "Hold the wide to the end.", 5, join_s=3)
 
 plan = {
     "title": "Nagasaki shipyards: Fukahori to Sasebo",
-    "intent": ("Twelve shipyards up the coast of Nagasaki prefecture in one tour of at most twenty minutes: "
+    "intent": ("Thirteen shipyards up the coast of Nagasaki prefecture in one tour of at most twenty minutes: "
                "an orbit at every yard, a signature move at the majors, and fast high legs between them — "
                "the speed is in the legs, the looking is in the yards."),
     "_note": ("Every yard's coordinates, crane heights and extents were verified against the dorayaki-nagasaki "

@@ -45,7 +45,7 @@ const TOURS = [
   },
   {
     id: "nagasaki-shipyards", group: "Nagasaki shipyards", name: "Nagasaki shipyards: Fukahori to Sasebo",
-    look: "Twelve shipyards up the coast of Nagasaki Prefecture in about sixteen minutes: an orbit at every yard, a signature move at the majors, and fast high legs between them, from Fukahori in the south to the Tategami dock at Sasebo. The speed is in the legs, the looking is in the yards.",
+    look: "Thirteen shipyards up the coast of Nagasaki Prefecture in about sixteen minutes: an orbit at every yard, a signature move at the majors, and fast high legs between them, from Fukahori in the south to the Tategami dock at Sasebo. The speed is in the legs, the looking is in the yards.",
     view: NAGASAKI, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/nagasaki-shipyards/2026-12-12.1/shots.json", attribution: OPEN_NAGASAKI_CREDIT,
   },
   {
