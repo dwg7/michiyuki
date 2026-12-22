@@ -92,6 +92,7 @@ export interface TrackShot extends ShotBase {
     timing?: {
         t: number[];
         s: number[];
+        v?: number[];
     };
     /**
      * E057 (proposed): the look-at point takes the height of the camera's base, not of the path under itself, so the camera looks down by
@@ -263,6 +264,8 @@ export interface PlayerMap {
     getPitch(): number;
     getBearing(): number;
     getMaxPitch(): number;
+    /** The map's largest zoom (MapLibre: 22 unless the map is made with `maxZoom`); the player warns when the tour needs more. */
+    getMaxZoom?(): number;
     getCanvas(): {
         clientHeight: number;
     };
@@ -293,6 +296,8 @@ export interface PlayOptions {
     onShot?: (index: number, shot: Shot) => void;
     /** Called once when playing ends: "done", "user" (manual input) or "stopped" (the returned stop()). */
     onEnd?: (reason: "done" | "user" | "stopped") => void;
+    /** Called for what would make the tour look other than planned (a map `maxZoom` too small); default: `console.warn`. */
+    onWarning?: (message: string) => void;
     /** Called every frame with the seconds played and the script's length. */
     onFrame?: (time: number, duration: number) => void;
     /**
@@ -350,6 +355,11 @@ export declare function timelineOnMap(map: PlayerMap, script: ShotScript, ground
     timeline: Timeline;
     restore: () => void;
 };
+/**
+ * A map cannot be zoomed past its `maxZoom`: it does so silently, and the camera then stands farther from what it looks at than
+ * planned (a street-level track needs about zoom 23). The warning to give for a timeline on such a map, sampled every `dt` seconds.
+ */
+export declare function zoomWarning(timeline: Timeline, heightPx: number, maxZoom: number | undefined, dt?: number): string | undefined;
 export declare function playShots(map: PlayerMap, script: ShotScript, options?: PlayOptions): TourHandle;
 /** The rates the demo offers (shot-control.ts): backward, slower, and faster. */
 export declare const PLAYBACK_RATES: readonly number[];

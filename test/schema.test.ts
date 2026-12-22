@@ -119,7 +119,7 @@ test("the shot schema names the keys the shot types have", () => {
 });
 
 test("every motion key in the shot schema is read", () => {
-  const motion = { cruise_mps: 11, lateral_accel_mps2: 12, accel_mps2: 13, heading_dps: 14, round_m: 15, time_scale: 16, window_m: 17 };
+  const motion = { cruise_mps: 11, lateral_accel_mps2: 12, accel_mps2: 13, heading_dps: 14, round_m: 15, time_scale: 16, window_m: 17, gaze_dps: 18 };
   assert.deepEqual(of(shotSchema, "motion"), Object.keys(motion).sort());
   const read = parseShotScript({ shots: [{ type: "track", path: [[0, 0], [0, 0.01]], alt_m: 10, motion }] }).shots[0] as TrackShot;
   assert.deepEqual(Object.values(read.motion!).sort(), Object.values(motion).sort());

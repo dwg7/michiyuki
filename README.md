@@ -13,7 +13,7 @@ No npm publication yet; install from GitHub. The plain line tracks `main`, which
 
 ```sh
 npm install github:dwg7/michiyuki          # latest on main
-npm install github:dwg7/michiyuki#v0.5.0   # pinned tag
+npm install github:dwg7/michiyuki#v0.7.0   # pinned tag
 ```
 
 ```js
@@ -62,7 +62,7 @@ import { compileTour, playShots } from "michiyuki";
 const tour = compileTour(planOrShotScript, { viewport: { width: 1280, height: 800 }, world: { ground } });
 tour.duration;          // seconds
 tour.sample(12);        // the camera at second 12
-tour.check();           // speed, acceleration, turning; what could not be checked is listed in notChecked
+tour.check();           // turning, ground and data edge; speed, acceleration and jerk if you give limits; what could not be checked is in notChecked
 playShots(map, tour.script, { groundAt: ground });
 ```
 
@@ -116,12 +116,11 @@ carry heights from the elevation model used in Dorayaki; the example plays them 
 
 ## Known weaknesses
 
-- A planned track's first and last seconds show acceleration peaks (14 to 21 m/s² against 2.5 planned).
+- A planned track still shows acceleration peaks above what was planned (about 7 to 15 m/s² in the example follows against 2.5).
 - Terrain not yet loaded counts as 0 m when a plan is compiled in a page (the adapter reports it).
-- A follow slows for the bends of its own path, not for how fast its gaze turns: close corners and U-turns exceed the 15 degrees
-  per second limit (`check().turning` lists them).
+- A shot script compiled before 0.7.0 has no `gaze_dps`: its follows turn their gaze as fast as before until the plan is compiled
+  again.
 - An eye's way is not checked against buildings.
-- Comfort limits are spread over the code.
 - The command line only compiles: it reads no data tiles (the linter and flight log are Dorayaki's).
 
 ## 日本語

@@ -8,6 +8,7 @@ import {
   playShots,
   ShotControl,
   timelineOnMap,
+  zoomWarning,
   tourTrack
 } from "./michiyuki.js";
 
@@ -340,6 +341,15 @@ async function attachTour(map, options) {
     } else if (map.getLayer(layer.id)) map.removeLayer(layer.id);
     control?.setPath(shown);
   };
+  const warnZoom = (timeline) => {
+    const message = zoomWarning(timeline, map.getCanvas().clientHeight, map.getMaxZoom?.());
+    if (message && !warnings.includes(message)) warnings.push(message);
+  };
+  const timelineNow = () => {
+    const laid = timelineOnMap(map, script, options.groundAt);
+    laid.restore();
+    return laid.timeline;
+  };
   const length = () => script.shots.reduce((sum, shot) => sum + shot.duration_s, 0);
   const ready = () => control?.show({ kind: "ready", count: script.shots.length, duration: length() });
   const stop = () => {
@@ -390,7 +400,7 @@ async function attachTour(map, options) {
       input = await response.json();
     } else input = options.tour;
     await build();
-    timelineOnMap(map, script, options.groundAt).restore();
+    warnZoom(timelineNow());
   } catch (error) {
     control?.show({ kind: "error", message: error instanceof Error ? error.message : String(error) });
     throw error;
@@ -418,6 +428,7 @@ async function attachTour(map, options) {
       stop();
       control?.show({ kind: "loading" });
       await build();
+      warnZoom(timelineNow());
       ready();
       showPath(pathShown);
     },

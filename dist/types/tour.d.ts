@@ -4,6 +4,7 @@
  * cannot be made is listed in `notChecked`, never counted as passed. No DOM, no map (play it with `playShots(map, tour.script)`).
  */
 import { type BeatReport, type DirectorPlan, type PlanDiagnostic } from "./director-plan.js";
+import { type Limits } from "./limits.js";
 import { type FlightStats } from "./flight-log.js";
 import { type Revision, type RevisionResult } from "./plan-revise.js";
 import { type CameraState, type ShotScript, type Timeline } from "./shot-player.js";
@@ -23,11 +24,7 @@ export interface Viewport {
     width: number;
     height: number;
 }
-export interface Limits {
-    /** The camera's turning, degrees per second (director.md's comfort limit). */
-    maxBearingRateDps: number;
-}
-export declare const DEFAULT_LIMITS: Limits;
+export { DEFAULT_LIMITS, type Limits } from "./limits.js";
 export interface Tour {
     script: ShotScript;
     timeline: Timeline;
@@ -50,6 +47,13 @@ export interface CheckResult {
     turning: Array<{
         shot: number;
         bearingRateDps: number;
+    }>;
+    /** Shots over a speed, acceleration or jerk limit; only the limits given are judged (none by default). */
+    over: Array<{
+        shot: number;
+        measure: "speed" | "accel" | "jerk";
+        value: number;
+        limit: number;
     }>;
     /** Clearance and data edge, when the ground is known; null otherwise. */
     lint: LintResult | null;

@@ -1,3 +1,5 @@
+import { DEFAULT_TRACK_MOTION } from "./limits.js";
+
 /**
  * E031 (proposed, measured before it is kept): a track that moves like a planned flight. Two pure steps on the path in local metres:
  *
@@ -33,9 +35,11 @@ export interface TrackMotion {
    * few metres here to slow for them.
    */
   window: number;
+  /** Largest turn of the gaze (the direction from the camera to what it looks at), degrees per second; none when left out. */
+  gazeRate?: number;
 }
 
-export const DEFAULT_TRACK_MOTION: TrackMotion = { cruise: 40, lateralAccel: 4, accel: 2, headingRate: 15, radius: 40, timeScale: 1, window: 25 };
+export { DEFAULT_TRACK_MOTION };
 
 type P = [number, number];
 
@@ -86,7 +90,7 @@ export function segmentAt(arc: readonly number[], c: number): number {
  * returns increasing times and arc lengths sampled every `step` metres, starting and ending at rest. `caps` (optional, one per vertex of
  * `xy`): a speed limit at each waypoint, so one track can fly fast and high in one part and slow and low in another.
  */
-export function speedProfile(xy: readonly P[], s0: number, s1: number, m: TrackMotion, step = 2, window = m.window, caps?: readonly number[]): { t: number[]; s: number[] } {
+export function speedProfile(xy: readonly P[], s0: number, s1: number, m: TrackMotion, step = 2, window = m.window, caps?: readonly number[], gaze?: (s: number) => number): { t: number[]; s: number[]; v: number[] } {
   const arc = arcLengths(xy);
   const total = arc[arc.length - 1]!;
   // A speed limit by waypoint (`caps`, one per vertex, m/s), linear between vertices; the cruise speed still bounds it.
@@ -115,9 +119,17 @@ export function speedProfile(xy: readonly P[], s0: number, s1: number, m: TrackM
   const ss = Array.from({ length: n }, (_, i) => s0 + ((s1 - s0) * i) / (n - 1));
   const ds = (s1 - s0) / (n - 1);
   const omega = (m.headingRate * Math.PI) / 180;
+  // The gaze's turn per metre of the camera's way (`gaze`: its direction in radians at an arc length), under `gazeRate`.
+  const gazeOmega = m.gazeRate === undefined ? Infinity : (m.gazeRate * Math.PI) / 180;
+  const gazeTurn = (s: number): number => {
+    if (!gaze || gazeOmega === Infinity) return 0;
+    let d = Math.abs(gaze(s + step / 2) - gaze(s - step / 2)) % (2 * Math.PI);
+    if (d > Math.PI) d = 2 * Math.PI - d;
+    return d / step;
+  };
   const vmax = ss.map((s) => {
-    const k = curvatureAt(s);
-    return Math.min(m.cruise, capAt(s), k > 0 ? Math.sqrt(m.lateralAccel / k) : Infinity, k > 0 ? omega / k : Infinity);
+    const k = curvatureAt(s), g = gazeTurn(s);
+    return Math.min(m.cruise, capAt(s), k > 0 ? Math.sqrt(m.lateralAccel / k) : Infinity, k > 0 ? omega / k : Infinity, g > 0 ? gazeOmega / g : Infinity);
   });
   vmax[0] = 0; vmax[n - 1] = 0;
   const v = [...vmax];
@@ -128,16 +140,22 @@ export function speedProfile(xy: readonly P[], s0: number, s1: number, m: TrackM
     const mean = (v[i - 1]! + v[i]!) / 2;
     t.push(t[i - 1]! + (mean > 1e-6 ? ds / mean : Math.sqrt((2 * ds) / m.accel)));
   }
-  return { t, s: ss };
+  return { t, s: ss, v };
 }
 
-/** Arc length at time `time` (linear between samples; clamped). */
-export function arcAt(profile: { t: readonly number[]; s: readonly number[] }, time: number): number {
+/**
+ * Arc length at time `time` (clamped). With the planned speeds (`v`) the speed changes evenly between two samples, so a slow start
+ * or stop is not a flight of steps; without them the arc length is linear between samples.
+ */
+export function arcAt(profile: { t: readonly number[]; s: readonly number[]; v?: readonly number[] }, time: number): number {
   const { t, s } = profile;
   if (time <= 0) return s[0]!;
   if (time >= t[t.length - 1]!) return s[s.length - 1]!;
   let lo = 0, hi = t.length - 1;
   while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (t[mid]! <= time) lo = mid; else hi = mid; }
-  const f = (time - t[lo]!) / (t[hi]! - t[lo]!);
-  return s[lo]! + (s[hi]! - s[lo]!) * f;
+  const span = t[hi]! - t[lo]!, tau = time - t[lo]!;
+  const v0 = profile.v?.[lo], v1 = profile.v?.[hi];
+  // The times were made from the mean speed of each step (speedProfile), so a speed changing evenly ends exactly at the next sample.
+  if (v0 !== undefined && v1 !== undefined && v0 + v1 > 1e-6) return s[lo]! + v0 * tau + ((v1 - v0) * tau * tau) / (2 * span);
+  return s[lo]! + ((s[hi]! - s[lo]!) * tau) / span;
 }

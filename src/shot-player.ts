@@ -89,7 +89,7 @@ export interface TrackShot extends ShotBase {
    * from the plan and `timing` maps seconds to the arc length the camera's base point has travelled.
    */
   motion?: TrackMotion;
-  timing?: { t: number[]; s: number[] };
+  timing?: { t: number[]; s: number[]; v?: number[] };
   /**
    * E057 (proposed): the look-at point takes the height of the camera's base, not of the path under itself, so the camera looks down by
    * the same angle while it climbs and sinks along a path whose heights follow the ground.
@@ -338,8 +338,9 @@ export function parseShotScript(json: unknown): ShotScript {
             accel: num(m, "accel_mps2") ?? DEFAULT_TRACK_MOTION.accel, headingRate: num(m, "heading_dps") ?? DEFAULT_TRACK_MOTION.headingRate,
             radius: num(m, "round_m") ?? DEFAULT_TRACK_MOTION.radius, timeScale: num(m, "time_scale") ?? DEFAULT_TRACK_MOTION.timeScale,
             window: num(m, "window_m") ?? DEFAULT_TRACK_MOTION.window,
+            ...(m.gaze_dps !== undefined ? { gazeRate: num(m, "gaze_dps")! } : {}),
           };
-          if (!(motion.cruise > 0 && motion.lateralAccel > 0 && motion.accel > 0 && motion.headingRate > 0 && motion.radius >= 0 && motion.timeScale > 0 && motion.window > 0)) throw new Error(`${where}: motion limits must be positive`);
+          if (!(motion.cruise > 0 && motion.lateralAccel > 0 && motion.accel > 0 && motion.headingRate > 0 && motion.radius >= 0 && motion.timeScale > 0 && motion.window > 0 && (motion.gazeRate === undefined || motion.gazeRate > 0))) throw new Error(`${where}: motion limits must be positive`);
           // Round the corners in local metres (heights carried along), then plan the speed of the base point over [0, length - lead].
           const lp = localPath(points);
           const r = roundCorners(lp.xy, points.map((q) => q[2] ?? 0), motion.radius);
@@ -352,7 +353,17 @@ export function parseShotScript(json: unknown): ShotScript {
           if (shot.drops_m) shot.drops_m = roundCorners(lp.xy, shot.drops_m, motion.radius).extra;
           endLead();
           const rounded = localPath(shot.path);
-          const timing = speedProfile(rounded.xy, 0, Math.max(0, rounded.length - Math.min(shot.lead_end_m ?? shot.lead_m, rounded.length)), motion, 2, motion.window, caps);
+          // The direction from the camera's base to what it looks at, for `gaze_dps`: the look-at point, or the point the lead ahead.
+          const end = Math.max(0, rounded.length - Math.min(shot.lead_end_m ?? shot.lead_m, rounded.length));
+          const at = shot.look_at ? { x: (shot.look_at.lng - rounded.lng0) * rounded.kx, y: (shot.look_at.lat - rounded.lat0) * rounded.ky } : undefined;
+          const leadM = Math.min(shot.lead_m, rounded.length), leadEndM = Math.min(shot.lead_end_m ?? shot.lead_m, rounded.length);
+          const gaze = (s: number): number => {
+            const base = alongPath(rounded, rounded.arc, s);
+            const ahead = shot.leads_m ? alongPath(rounded, shot.leads_m, s).v : leadM + (leadEndM - leadM) * (end > 0 ? Math.min(1, Math.max(0, s / end)) : 1);
+            const to = at ?? alongPath(rounded, rounded.arc, s + ahead);
+            return Math.atan2(to.y - base.y, to.x - base.x);
+          };
+          const timing = speedProfile(rounded.xy, 0, end, motion, 2, motion.window, caps, gaze);
           shot.motion = motion;
           shot.timing = timing;
           // The planned flight's seconds, shown `timeScale` times faster (the shape of the motion is kept).
@@ -738,6 +749,8 @@ export interface PlayerMap {
   getPitch(): number;
   getBearing(): number;
   getMaxPitch(): number;
+  /** The map's largest zoom (MapLibre: 22 unless the map is made with `maxZoom`); the player warns when the tour needs more. */
+  getMaxZoom?(): number;
   getCanvas(): { clientHeight: number };
   /** With terrain (MapLibre): the look-at point's height, the ground at a point, and the switch that keeps the look-at point on the ground. */
   getCenterElevation?(): number;
@@ -753,6 +766,8 @@ export interface PlayOptions {
   onShot?: (index: number, shot: Shot) => void;
   /** Called once when playing ends: "done", "user" (manual input) or "stopped" (the returned stop()). */
   onEnd?: (reason: "done" | "user" | "stopped") => void;
+  /** Called for what would make the tour look other than planned (a map `maxZoom` too small); default: `console.warn`. */
+  onWarning?: (message: string) => void;
   /** Called every frame with the seconds played and the script's length. */
   onFrame?: (time: number, duration: number) => void;
   /**
@@ -828,10 +843,27 @@ export function timelineOnMap(map: PlayerMap, script: ShotScript, groundAtOption
   return { timeline, restore: () => { if (ownsHeight) map.setCenterClampedToGround!(wasClamped); } };
 }
 
+/**
+ * A map cannot be zoomed past its `maxZoom`: it does so silently, and the camera then stands farther from what it looks at than
+ * planned (a street-level track needs about zoom 23). The warning to give for a timeline on such a map, sampled every `dt` seconds.
+ */
+export function zoomWarning(timeline: Timeline, heightPx: number, maxZoom: number | undefined, dt = 0.5): string | undefined {
+  if (maxZoom === undefined) return undefined;
+  let needed = -Infinity;
+  for (let t = 0; t <= timeline.duration; t += dt) {
+    const c = sampleTimeline(timeline, t).camera;
+    needed = Math.max(needed, zoomForDistance(c.distance, heightPx, c.lat));
+  }
+  if (!(needed > maxZoom + 0.01)) return undefined;
+  return `the tour needs zoom ${needed.toFixed(1)} but the map's maxZoom is ${maxZoom}: where it is closer than that the camera stands farther back; create the map with maxZoom ${Math.ceil(needed)} or more`;
+}
+
 export function playShots(map: PlayerMap, script: ShotScript, options: PlayOptions = {}): TourHandle {
   const { timeline, restore } = timelineOnMap(map, script, options.groundAt);
   const container = map.getContainer();
   const frames = options.frames ?? browserFrames;
+  const tooClose = zoomWarning(timeline, map.getCanvas().clientHeight, map.getMaxZoom?.());
+  if (tooClose) (options.onWarning ?? ((m: string) => (globalThis as unknown as { console?: { warn(m: string): void } }).console?.warn(`michiyuki: ${m}`)))(tooClose);
   let frame = 0, last: number | undefined, rate = finiteRate(options.rate ?? 1), shown = -1, ended = false, lastAhead = -Infinity;
   let time = rate < 0 ? timeline.duration : 0; // played backward from the start: from the end
   const end = (reason: "done" | "user" | "stopped"): void => {

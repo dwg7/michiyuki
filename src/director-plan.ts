@@ -27,6 +27,8 @@
  * One subject seen `from` one side keeps one bearing for the whole plan (a later beat does not swing round), and a dolly keeps the
  * bearing and pitch of the beat before it (it moves along the view axis). Diagnostics name the plan's layer they concern.
  */
+import { DEFAULT_MAX_BEARING_RATE_DPS, EYE_LIMITS, FOLLOW_MAX_GRADIENT, FOLLOW_VERTICAL_ACCEL, TRACK_LIMITS } from "./limits.js";
+export { DEFAULT_MAX_BEARING_RATE_DPS, EYE_LIMITS, FOLLOW_MAX_GRADIENT, FOLLOW_VERTICAL_ACCEL };
 import { cameraModel, distanceForZoom, mercator, zoomForDistance, type View } from "./camera.js";
 import { cameraAtEye, type EyePose, type LngLat, type Shot } from "./shot-player.js";
 
@@ -414,9 +416,6 @@ export const DEFAULT_CLEARANCE_M = 100;
 /** E053: a travel's gaze turns to a standing subject from `STRUCTURE_FAR` times its height away and rests on it within `STRUCTURE_NEAR` times. */
 export const STRUCTURE_FAR = 12;
 export const STRUCTURE_NEAR = 6;
-export const DEFAULT_MAX_BEARING_RATE_DPS = 3;
-/** E059: an eye's limits: speed (m/s) and acceleration (m/s²) of the camera, turn rates of the bearing and the pitch (degrees per second). */
-export const EYE_LIMITS = { speed_mps: 10, accel_mps2: 2.5, bearing_dps: 15, pitch_dps: 10 };
 
 /**
  * E059: the shortest seconds (to 0.1) for an eye to go from `a` to `b` with the player's easeInOut (its rate peaks at 3 times the mean,
@@ -436,10 +435,6 @@ export function eyeDuration(a: EyePose, b: EyePose, rise: number, speed: number,
 export const FOLLOW_STEP_M = 5;
 /** E057: the half width of a follow's height envelope, metres; also the default width of the box means that smooth its line and heights (a follow's `smooth_m` overrides that width). */
 export const FOLLOW_SMOOTH_M = 200;
-/** E057: the steepest climb or descent of a follow's camera, metres per metre of line. */
-export const FOLLOW_MAX_GRADIENT = 0.15;
-/** E058: the largest vertical acceleration a follow's speed allows where its path bends up or down, m/s². */
-export const FOLLOW_VERTICAL_ACCEL = 2.5;
 /** E058: how far a follow's camera may move per metre the gaze moves while its framing changes (1: the lead holds). */
 export const FOLLOW_CAMERA_ADVANCE: readonly [number, number] = [0.3, 1.7];
 
@@ -771,7 +766,7 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
         type: "track", subject: beat.subject, intent: beat.purpose, path: f.at.map((p, k): [number, number, number] => [p[0], p[1], +(f.camera[k]! - first.h).toFixed(3)]),
         speeds_mps: speeds, offset_m: 0, alt_m: Math.round(first.h * 10) / 10, lead_m: Math.round(lead), ...(pois.length ? { pois, ...(reach ? { pois_near_m: reach.near, pois_far_m: reach.far } : {}), ...(m.swing_s !== undefined ? { pois_smooth_s: m.swing_s } : {}) } : {}),
         ...(varies ? { leads_m: f.leads.map((v) => +v.toFixed(2)), drops_m: f.drops.map((v) => +v.toFixed(2)) } : { level_gaze: true }),
-        motion: { cruise_mps: cruise, lateral_accel_mps2: pace2(3), accel_mps2: pace2(2.5), heading_dps: round1(10 * pace), round_m: 0, time_scale: 1 },
+        motion: { cruise_mps: cruise, lateral_accel_mps2: pace2(TRACK_LIMITS.follow.lateralAccel), accel_mps2: pace2(TRACK_LIMITS.follow.accel), heading_dps: round1(TRACK_LIMITS.follow.headingRate * pace), gaze_dps: round1(TRACK_LIMITS.follow.gazeRate * pace), round_m: 0, time_scale: 1 },
       } as unknown as Shot);
       const end = f.at[f.at.length - 1]!;
       // Where the camera comes to rest: `lead` of line before the end.
@@ -873,7 +868,7 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
       shots.push({
         type: "track", subject: beat.subject, intent: beat.purpose, path, speeds_mps: speeds, offset_m: 0, alt_m: hA, lead_m: L, ...(Le !== L ? { lead_end_m: Le } : {}),
         ...(pois.length ? { pois, pois_near_m: 300, pois_far_m: 600 } : {}),
-        motion: { cruise_mps: Math.max(...speeds), lateral_accel_mps2: pace2(3), accel_mps2: pace2(2.5), heading_dps: round1(10 * pace), round_m: 150, time_scale: 1 },
+        motion: { cruise_mps: Math.max(...speeds), lateral_accel_mps2: pace2(TRACK_LIMITS.travel.lateralAccel), accel_mps2: pace2(TRACK_LIMITS.travel.accel), heading_dps: round1(TRACK_LIMITS.travel.headingRate * pace), round_m: 150, time_scale: 1 },
       } as unknown as Shot);
       const sight = sightOf(b.look, b.start, Le, ctx);
       reports.push({
@@ -905,7 +900,7 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
       shots.push({
         type: "track", subject: beat.subject, intent: beat.purpose, path, offset_m: 0, alt_m: f.h, lead_m: 0, look_at: { ...f.look, alt: round1(f.centreZ) },
         max_pitch_deg: Math.min(89, Math.ceil(Math.max(pitchStart, pitchEnd) + 4)),
-        motion: { cruise_mps: cruise, lateral_accel_mps2: pace2(2), accel_mps2: pace2(1), heading_dps: round1(bearingRate * pace * 1.5), round_m: 0, time_scale: 1 },
+        motion: { cruise_mps: cruise, lateral_accel_mps2: pace2(TRACK_LIMITS.orbit.lateralAccel), accel_mps2: pace2(TRACK_LIMITS.orbit.accel), heading_dps: round1(bearingRate * pace * 1.5), round_m: 0, time_scale: 1 },
       } as unknown as Shot);
       const sight = sightOf(f.look, f.end, f.r1, ctx);
       reports.push({
@@ -1009,7 +1004,7 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
 /** The compiled shots as a shot script (the JSON the player and the linter read). */
 export function shotScriptOf(plan: DirectorPlan, result: CompileResult, source: string): Record<string, unknown> {
   return {
-    _note: `Compiled from the director plan ${source} (E044, camera/director-plan.ts): edit the plan, not this file. ${plan.intent ?? ""}`.trim(),
+    _note: `Compiled from the director plan ${source} (E044, director-plan.ts of michiyuki): edit the plan, not this file. ${plan.intent ?? ""}`.trim(),
     _plan: source,
     shots: result.shots,
   };

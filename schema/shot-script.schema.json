@@ -194,6 +194,11 @@
           "type": "number",
           "exclusiveMinimum": 0
         },
+        "gaze_dps": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "largest turn of the gaze, from the camera to what it looks at, degrees per second; none when left out"
+        },
         "window_m": {
           "type": "number",
           "exclusiveMinimum": 0,

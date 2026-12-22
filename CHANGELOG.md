@@ -1,13 +1,24 @@
 # Changes
 
-## Unreleased
+## 0.7.0
 
-A track can slow for street corners (issue #63).
+Street corners, U-turns, and limits in one place.
 
-- `motion.window_m` (default 25): the metres either way over which a track's direction is smoothed, for the planned speed and for
-  the camera's side and tangent. With the default, a right angle of a few metres reads as spread over some 50 m and is barely
-  slowed (7 m/s at 2 m/s² in the issue's case); `window_m: 3` slows it for its own radius. Scripts without the key play as before.
-- README: a street-level camera needs a map `maxZoom` of 24; MapLibre's default (22) clamps the zoom silently.
+- `motion.window_m` (default 25, issue #63): the metres either way over which a track's direction is smoothed, for the planned speed and
+  for the camera's side and tangent. With the default a right angle of a few metres reads as spread over some 50 m and is barely slowed
+  (7 m/s at 2 m/s² in the issue's case); `window_m: 3` slows it for its own radius.
+- `motion.gaze_dps`: the largest turn of the gaze, degrees per second; the track slows where the gaze would turn faster. A compiled
+  follow now writes it (15 at pace 1), so **recompiling a plan makes its follows slower at close bends and U-turns**. Scripts without
+  the key play as before.
+- Between the planned samples the speed now changes evenly (it was constant for each 2 m step, so slow starts and stops came in
+  steps). Seconds and places at the samples are unchanged; in between, a track's camera moves by up to about a step's length
+  differently, without any change of its script. The acceleration peaks of the example follows fall (Muroran 20 to 7 m/s²).
+- `check(limits)` also judges speed, acceleration and jerk when `maxSpeedMps`, `maxAccelMps2` or `maxJerkMps3` is given (`over` in the
+  result). None has a default: a fast tour is often meant.
+- The player warns (`onWarning`, default `console.warn`; in the adapter, `tour.warnings`) when a tour needs more zoom than the map's
+  `maxZoom`. A street-level camera needs about 24; MapLibre's default is 22.
+- The comfort limits are in `src/limits.ts`; `TRACK_LIMITS` (what compiled tracks are written with) is exported.
+- A compiled plan's `_note` names `director-plan.ts of michiyuki` (it named a folder that is gone).
 
 ## 0.6.0 (2026-12-11)
 
