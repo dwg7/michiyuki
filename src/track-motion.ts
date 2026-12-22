@@ -27,9 +27,15 @@ export interface TrackMotion {
    * `timeScale` times faster (2: half the seconds). Speeds and turn rates seen on screen are the planned ones times this.
    */
   timeScale: number;
+  /**
+   * Metres either way over which the direction of travel is smoothed, for the planned speed and for the camera's side and tangent
+   * (default 25). A turn reads as spread over about twice this, so a street-level track, with corners of a few metres, needs a
+   * few metres here to slow for them.
+   */
+  window: number;
 }
 
-export const DEFAULT_TRACK_MOTION: TrackMotion = { cruise: 40, lateralAccel: 4, accel: 2, headingRate: 15, radius: 40, timeScale: 1 };
+export const DEFAULT_TRACK_MOTION: TrackMotion = { cruise: 40, lateralAccel: 4, accel: 2, headingRate: 15, radius: 40, timeScale: 1, window: 25 };
 
 type P = [number, number];
 
@@ -80,7 +86,7 @@ export function segmentAt(arc: readonly number[], c: number): number {
  * returns increasing times and arc lengths sampled every `step` metres, starting and ending at rest. `caps` (optional, one per vertex of
  * `xy`): a speed limit at each waypoint, so one track can fly fast and high in one part and slow and low in another.
  */
-export function speedProfile(xy: readonly P[], s0: number, s1: number, m: TrackMotion, step = 2, window = 25, caps?: readonly number[]): { t: number[]; s: number[] } {
+export function speedProfile(xy: readonly P[], s0: number, s1: number, m: TrackMotion, step = 2, window = m.window, caps?: readonly number[]): { t: number[]; s: number[] } {
   const arc = arcLengths(xy);
   const total = arc[arc.length - 1]!;
   // A speed limit by waypoint (`caps`, one per vertex, m/s), linear between vertices; the cruise speed still bounds it.

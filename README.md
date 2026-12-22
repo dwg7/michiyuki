@@ -48,6 +48,10 @@ A director plan can also be given to `attachTour`, to try things out. A page's t
 MapLibre answers 0 where it has not, so the heights that could not be vouched for are counted in `tour.terrain` and reported in
 `tour.warnings`; `tour.recompile()` compiles again once the map is idle.
 
+A street-level drive (a camera a few metres up, looking some 10 m ahead) needs a zoom of about 23: create the map with
+`maxZoom: 24`, since MapLibre's default (22) clamps the zoom silently and leaves the camera farther back than planned. For its
+corners to be slowed, give the track `motion.window_m` of a few metres (see the shot script schema).
+
 MapLibre GL JS 6.16 or later is typed and tested. Older versions are neither supported nor tested.
 
 ## Use the core

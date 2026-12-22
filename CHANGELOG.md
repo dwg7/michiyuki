@@ -1,5 +1,14 @@
 # Changes
 
+## Unreleased
+
+A track can slow for street corners (issue #63).
+
+- `motion.window_m` (default 25): the metres either way over which a track's direction is smoothed, for the planned speed and for
+  the camera's side and tangent. With the default, a right angle of a few metres reads as spread over some 50 m and is barely
+  slowed (7 m/s at 2 m/s² in the issue's case); `window_m: 3` slows it for its own radius. Scripts without the key play as before.
+- README: a street-level camera needs a map `maxZoom` of 24; MapLibre's default (22) clamps the zoom silently.
+
 ## 0.6.0 (2026-12-11)
 
 One arc length for a follow's keys and its sampling, and a caption for a beat.

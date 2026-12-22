@@ -26,6 +26,12 @@ export interface TrackMotion {
      * `timeScale` times faster (2: half the seconds). Speeds and turn rates seen on screen are the planned ones times this.
      */
     timeScale: number;
+    /**
+     * Metres either way over which the direction of travel is smoothed, for the planned speed and for the camera's side and tangent
+     * (default 25). A turn reads as spread over about twice this, so a street-level track, with corners of a few metres, needs a
+     * few metres here to slow for them.
+     */
+    window: number;
 }
 export declare const DEFAULT_TRACK_MOTION: TrackMotion;
 type P = [number, number];

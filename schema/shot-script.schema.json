@@ -193,6 +193,11 @@
         "time_scale": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "window_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "metres either way over which the direction of travel is smoothed (default 25); a few metres for street-level corners"
         }
       },
       "additionalProperties": false,

@@ -161,7 +161,7 @@ function unpackShotScript(script) {
 }
 
 // src/track-motion.ts
-var DEFAULT_TRACK_MOTION = { cruise: 40, lateralAccel: 4, accel: 2, headingRate: 15, radius: 40, timeScale: 1 };
+var DEFAULT_TRACK_MOTION = { cruise: 40, lateralAccel: 4, accel: 2, headingRate: 15, radius: 40, timeScale: 1, window: 25 };
 function roundCorners(xy, extra, radius) {
   if (radius <= 0 || xy.length < 3) return { xy: xy.map((p) => [p[0], p[1]]), extra: [...extra] };
   const out = [[xy[0][0], xy[0][1]]];
@@ -198,7 +198,7 @@ function segmentAt(arc, c) {
   }
   return lo;
 }
-function speedProfile(xy, s0, s1, m, step = 2, window = 25, caps) {
+function speedProfile(xy, s0, s1, m, step = 2, window = m.window, caps) {
   const arc = arcLengths(xy);
   const total = arc[arc.length - 1];
   const capAt = (s) => {
@@ -498,9 +498,10 @@ function parseShotScript(json) {
             accel: num(m, "accel_mps2") ?? DEFAULT_TRACK_MOTION.accel,
             headingRate: num(m, "heading_dps") ?? DEFAULT_TRACK_MOTION.headingRate,
             radius: num(m, "round_m") ?? DEFAULT_TRACK_MOTION.radius,
-            timeScale: num(m, "time_scale") ?? DEFAULT_TRACK_MOTION.timeScale
+            timeScale: num(m, "time_scale") ?? DEFAULT_TRACK_MOTION.timeScale,
+            window: num(m, "window_m") ?? DEFAULT_TRACK_MOTION.window
           };
-          if (!(motion.cruise > 0 && motion.lateralAccel > 0 && motion.accel > 0 && motion.headingRate > 0 && motion.radius >= 0 && motion.timeScale > 0)) throw new Error(`${where}: motion limits must be positive`);
+          if (!(motion.cruise > 0 && motion.lateralAccel > 0 && motion.accel > 0 && motion.headingRate > 0 && motion.radius >= 0 && motion.timeScale > 0 && motion.window > 0)) throw new Error(`${where}: motion limits must be positive`);
           const lp = localPath(points);
           const r = roundCorners(lp.xy, points.map((q) => q[2] ?? 0), motion.radius);
           const speeds = raw.speeds_mps;
@@ -511,7 +512,7 @@ function parseShotScript(json) {
           if (shot.drops_m) shot.drops_m = roundCorners(lp.xy, shot.drops_m, motion.radius).extra;
           endLead();
           const rounded = localPath(shot.path);
-          const timing = speedProfile(rounded.xy, 0, Math.max(0, rounded.length - Math.min(shot.lead_end_m ?? shot.lead_m, rounded.length)), motion, 2, 25, caps);
+          const timing = speedProfile(rounded.xy, 0, Math.max(0, rounded.length - Math.min(shot.lead_end_m ?? shot.lead_m, rounded.length)), motion, 2, motion.window, caps);
           shot.motion = motion;
           shot.timing = timing;
           shot.duration_s = Math.max(0.1, timing.t[timing.t.length - 1] / motion.timeScale);
@@ -667,7 +668,7 @@ function trackCamera(shot, groundAt, e) {
   for (let i = 0; i < heights.length; i++) {
     if (!Number.isFinite(heights[i])) heights[i] = i > 0 && i > known ? heights[i - 1] : known >= 0 ? heights[known] : 0;
   }
-  const lead = Math.min(shot.lead_m, p.length), leadEnd = Math.min(shot.lead_end_m ?? shot.lead_m, p.length), w = TRACK_TANGENT_HALF_WIDTH_M;
+  const lead = Math.min(shot.lead_m, p.length), leadEnd = Math.min(shot.lead_end_m ?? shot.lead_m, p.length), w = shot.motion?.window ?? TRACK_TANGENT_HALF_WIDTH_M;
   const sEnd = p.length - leadEnd;
   const { leads_m: leads, drops_m: drops } = shot;
   const leadAt = (s) => leads ? alongPath(p, leads, s).v : lead + (leadEnd - lead) * (sEnd > 0 ? Math.min(1, Math.max(0, s / sEnd)) : 1);

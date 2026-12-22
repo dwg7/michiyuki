@@ -337,8 +337,9 @@ export function parseShotScript(json: unknown): ShotScript {
             cruise: num(m, "cruise_mps") ?? DEFAULT_TRACK_MOTION.cruise, lateralAccel: num(m, "lateral_accel_mps2") ?? DEFAULT_TRACK_MOTION.lateralAccel,
             accel: num(m, "accel_mps2") ?? DEFAULT_TRACK_MOTION.accel, headingRate: num(m, "heading_dps") ?? DEFAULT_TRACK_MOTION.headingRate,
             radius: num(m, "round_m") ?? DEFAULT_TRACK_MOTION.radius, timeScale: num(m, "time_scale") ?? DEFAULT_TRACK_MOTION.timeScale,
+            window: num(m, "window_m") ?? DEFAULT_TRACK_MOTION.window,
           };
-          if (!(motion.cruise > 0 && motion.lateralAccel > 0 && motion.accel > 0 && motion.headingRate > 0 && motion.radius >= 0 && motion.timeScale > 0)) throw new Error(`${where}: motion limits must be positive`);
+          if (!(motion.cruise > 0 && motion.lateralAccel > 0 && motion.accel > 0 && motion.headingRate > 0 && motion.radius >= 0 && motion.timeScale > 0 && motion.window > 0)) throw new Error(`${where}: motion limits must be positive`);
           // Round the corners in local metres (heights carried along), then plan the speed of the base point over [0, length - lead].
           const lp = localPath(points);
           const r = roundCorners(lp.xy, points.map((q) => q[2] ?? 0), motion.radius);
@@ -351,7 +352,7 @@ export function parseShotScript(json: unknown): ShotScript {
           if (shot.drops_m) shot.drops_m = roundCorners(lp.xy, shot.drops_m, motion.radius).extra;
           endLead();
           const rounded = localPath(shot.path);
-          const timing = speedProfile(rounded.xy, 0, Math.max(0, rounded.length - Math.min(shot.lead_end_m ?? shot.lead_m, rounded.length)), motion, 2, 25, caps);
+          const timing = speedProfile(rounded.xy, 0, Math.max(0, rounded.length - Math.min(shot.lead_end_m ?? shot.lead_m, rounded.length)), motion, 2, motion.window, caps);
           shot.motion = motion;
           shot.timing = timing;
           // The planned flight's seconds, shown `timeScale` times faster (the shape of the motion is kept).
@@ -562,7 +563,7 @@ function trackCamera(shot: TrackShot, groundAt: GroundAt | undefined, e: (u: num
     if (!Number.isFinite(heights[i]!)) heights[i] = i > 0 && i > known ? heights[i - 1]! : known >= 0 ? heights[known]! : 0;
   }
   // E046: the lead goes from `lead_m` at the start to `lead_end_m` at the end, linearly with the camera's arc length.
-  const lead = Math.min(shot.lead_m, p.length), leadEnd = Math.min(shot.lead_end_m ?? shot.lead_m, p.length), w = TRACK_TANGENT_HALF_WIDTH_M;
+  const lead = Math.min(shot.lead_m, p.length), leadEnd = Math.min(shot.lead_end_m ?? shot.lead_m, p.length), w = shot.motion?.window ?? TRACK_TANGENT_HALF_WIDTH_M;
   const sEnd = p.length - leadEnd;
   const { leads_m: leads, drops_m: drops } = shot;
   const leadAt = (s: number): number => (leads ? alongPath(p, leads, s).v : lead + (leadEnd - lead) * (sEnd > 0 ? Math.min(1, Math.max(0, s / sEnd)) : 1));
