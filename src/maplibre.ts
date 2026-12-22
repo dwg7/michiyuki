@@ -10,7 +10,7 @@
 import type { IControl, Map as MapLibreMap } from "maplibre-gl";
 
 import {
-  cameraOfMapView, compileTour, groundOf, isShotControlEvent, parseShotScript, playShots, ShotControl, timelineOnMap,
+  cameraOfMapView, compileTour, groundOf, isShotControlEvent, parseShotScript, playShots, ShotControl, timelineOnMap, zoomWarning, type Timeline,
   tourTrack, type DirectorPlan, type GroundAt, type PlayOptions, type Shot, type ShotScript, type Tour, type TourHandle, type World,
 } from "./index.js";
 import { TrackLayer, type RailOptions } from "./track-layer.js";
@@ -133,6 +133,11 @@ export async function attachTour(map: MapLibreMap, options: AttachOptions): Prom
     } else if (map.getLayer(layer.id)) map.removeLayer(layer.id);
     control?.setPath(shown);
   };
+  const warnZoom = (timeline: Timeline): void => {
+    const message = zoomWarning(timeline, map.getCanvas().clientHeight, map.getMaxZoom?.());
+    if (message && !warnings.includes(message)) warnings.push(message);
+  };
+  const timelineNow = (): Timeline => { const laid = timelineOnMap(map, script, options.groundAt); laid.restore(); return laid.timeline; };
   const length = (): number => script.shots.reduce((sum, shot) => sum + shot.duration_s, 0);
   const ready = (): void => control?.show({ kind: "ready", count: script.shots.length, duration: length() });
   const stop = (): void => { handle?.(); };
@@ -178,7 +183,7 @@ export async function attachTour(map: MapLibreMap, options: AttachOptions): Prom
     } else input = options.tour;
     await build();
     // The player reads the script against the map; a script it cannot play fails here, not at the first press.
-    timelineOnMap(map, script, options.groundAt).restore();
+    warnZoom(timelineNow());
   } catch (error) {
     control?.show({ kind: "error", message: error instanceof Error ? error.message : String(error) });
     throw error;
@@ -195,7 +200,7 @@ export async function attachTour(map: MapLibreMap, options: AttachOptions): Prom
     showPath,
     play,
     stop,
-    async recompile() { stop(); control?.show({ kind: "loading" }); await build(); ready(); showPath(pathShown); },
+    async recompile() { stop(); control?.show({ kind: "loading" }); await build(); warnZoom(timelineNow()); ready(); showPath(pathShown); },
     remove() { stop(); showPath(false); if (control) map.removeControl(control as IControl); },
   };
 }

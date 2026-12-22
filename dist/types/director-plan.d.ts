@@ -27,6 +27,8 @@
  * One subject seen `from` one side keeps one bearing for the whole plan (a later beat does not swing round), and a dolly keeps the
  * bearing and pitch of the beat before it (it moves along the view axis). Diagnostics name the plan's layer they concern.
  */
+import { DEFAULT_MAX_BEARING_RATE_DPS, EYE_LIMITS, FOLLOW_MAX_GRADIENT, FOLLOW_VERTICAL_ACCEL } from "./limits.js";
+export { DEFAULT_MAX_BEARING_RATE_DPS, EYE_LIMITS, FOLLOW_MAX_GRADIENT, FOLLOW_VERTICAL_ACCEL };
 import { type View } from "./camera.js";
 import { type EyePose, type LngLat, type Shot } from "./shot-player.js";
 export type PlanFrom = "sea" | {
@@ -288,14 +290,6 @@ export declare const DEFAULT_CLEARANCE_M = 100;
 /** E053: a travel's gaze turns to a standing subject from `STRUCTURE_FAR` times its height away and rests on it within `STRUCTURE_NEAR` times. */
 export declare const STRUCTURE_FAR = 12;
 export declare const STRUCTURE_NEAR = 6;
-export declare const DEFAULT_MAX_BEARING_RATE_DPS = 3;
-/** E059: an eye's limits: speed (m/s) and acceleration (m/s²) of the camera, turn rates of the bearing and the pitch (degrees per second). */
-export declare const EYE_LIMITS: {
-    speed_mps: number;
-    accel_mps2: number;
-    bearing_dps: number;
-    pitch_dps: number;
-};
 /**
  * E059: the shortest seconds (to 0.1) for an eye to go from `a` to `b` with the player's easeInOut (its rate peaks at 3 times the mean,
  * its acceleration at 12 per second squared of the whole way) within the limits at `pace`; 0 when it does not move or turn.
@@ -305,10 +299,6 @@ export declare function eyeDuration(a: EyePose, b: EyePose, rise: number, speed:
 export declare const FOLLOW_STEP_M = 5;
 /** E057: the half width of a follow's height envelope, metres; also the default width of the box means that smooth its line and heights (a follow's `smooth_m` overrides that width). */
 export declare const FOLLOW_SMOOTH_M = 200;
-/** E057: the steepest climb or descent of a follow's camera, metres per metre of line. */
-export declare const FOLLOW_MAX_GRADIENT = 0.15;
-/** E058: the largest vertical acceleration a follow's speed allows where its path bends up or down, m/s². */
-export declare const FOLLOW_VERTICAL_ACCEL = 2.5;
 /** E058: how far a follow's camera may move per metre the gaze moves while its framing changes (1: the lead holds). */
 export declare const FOLLOW_CAMERA_ADVANCE: readonly [number, number];
 export declare function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileResult;

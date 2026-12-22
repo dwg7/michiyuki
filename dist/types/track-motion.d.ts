@@ -1,3 +1,4 @@
+import { DEFAULT_TRACK_MOTION } from "./limits.js";
 /**
  * E031 (proposed, measured before it is kept): a track that moves like a planned flight. Two pure steps on the path in local metres:
  *
@@ -26,8 +27,16 @@ export interface TrackMotion {
      * `timeScale` times faster (2: half the seconds). Speeds and turn rates seen on screen are the planned ones times this.
      */
     timeScale: number;
+    /**
+     * Metres either way over which the direction of travel is smoothed, for the planned speed and for the camera's side and tangent
+     * (default 25). A turn reads as spread over about twice this, so a street-level track, with corners of a few metres, needs a
+     * few metres here to slow for them.
+     */
+    window: number;
+    /** Largest turn of the gaze (the direction from the camera to what it looks at), degrees per second; none when left out. */
+    gazeRate?: number;
 }
-export declare const DEFAULT_TRACK_MOTION: TrackMotion;
+export { DEFAULT_TRACK_MOTION };
 type P = [number, number];
 /** Corners replaced by quadratic curves (8 segments each); values carried along by `extra` are interpolated the same way. */
 export declare function roundCorners(xy: readonly P[], extra: readonly number[], radius: number): {
@@ -47,13 +56,17 @@ export declare function segmentAt(arc: readonly number[], c: number): number;
  * returns increasing times and arc lengths sampled every `step` metres, starting and ending at rest. `caps` (optional, one per vertex of
  * `xy`): a speed limit at each waypoint, so one track can fly fast and high in one part and slow and low in another.
  */
-export declare function speedProfile(xy: readonly P[], s0: number, s1: number, m: TrackMotion, step?: number, window?: number, caps?: readonly number[]): {
+export declare function speedProfile(xy: readonly P[], s0: number, s1: number, m: TrackMotion, step?: number, window?: number, caps?: readonly number[], gaze?: (s: number) => number): {
     t: number[];
     s: number[];
+    v: number[];
 };
-/** Arc length at time `time` (linear between samples; clamped). */
+/**
+ * Arc length at time `time` (clamped). With the planned speeds (`v`) the speed changes evenly between two samples, so a slow start
+ * or stop is not a flight of steps; without them the arc length is linear between samples.
+ */
 export declare function arcAt(profile: {
     t: readonly number[];
     s: readonly number[];
+    v?: readonly number[];
 }, time: number): number;
-export {};

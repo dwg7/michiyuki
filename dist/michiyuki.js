@@ -1,3 +1,16 @@
+// src/limits.ts
+var DEFAULT_LIMITS = { maxBearingRateDps: 15 };
+var DEFAULT_TRACK_MOTION = { cruise: 40, lateralAccel: 4, accel: 2, headingRate: 15, radius: 40, timeScale: 1, window: 25 };
+var DEFAULT_MAX_BEARING_RATE_DPS = 3;
+var EYE_LIMITS = { speed_mps: 10, accel_mps2: 2.5, bearing_dps: 15, pitch_dps: 10 };
+var FOLLOW_MAX_GRADIENT = 0.15;
+var FOLLOW_VERTICAL_ACCEL = 2.5;
+var TRACK_LIMITS = {
+  follow: { lateralAccel: 3, accel: 2.5, headingRate: 10, gazeRate: 15 },
+  travel: { lateralAccel: 3, accel: 2.5, headingRate: 10 },
+  orbit: { lateralAccel: 2, accel: 1 }
+};
+
 // src/camera.ts
 var EARTH_CIRCUMFERENCE_METRES = 2 * Math.PI * 6378137;
 var FOV = 0.6435011087932844;
@@ -161,7 +174,6 @@ function unpackShotScript(script) {
 }
 
 // src/track-motion.ts
-var DEFAULT_TRACK_MOTION = { cruise: 40, lateralAccel: 4, accel: 2, headingRate: 15, radius: 40, timeScale: 1 };
 function roundCorners(xy, extra, radius) {
   if (radius <= 0 || xy.length < 3) return { xy: xy.map((p) => [p[0], p[1]]), extra: [...extra] };
   const out = [[xy[0][0], xy[0][1]]];
@@ -198,7 +210,7 @@ function segmentAt(arc, c) {
   }
   return lo;
 }
-function speedProfile(xy, s0, s1, m, step = 2, window = 25, caps) {
+function speedProfile(xy, s0, s1, m, step = 2, window = m.window, caps, gaze) {
   const arc = arcLengths(xy);
   const total = arc[arc.length - 1];
   const capAt = (s) => {
@@ -227,9 +239,16 @@ function speedProfile(xy, s0, s1, m, step = 2, window = 25, caps) {
   const ss = Array.from({ length: n }, (_, i) => s0 + (s1 - s0) * i / (n - 1));
   const ds = (s1 - s0) / (n - 1);
   const omega = m.headingRate * Math.PI / 180;
+  const gazeOmega = m.gazeRate === void 0 ? Infinity : m.gazeRate * Math.PI / 180;
+  const gazeTurn = (s) => {
+    if (!gaze || gazeOmega === Infinity) return 0;
+    let d = Math.abs(gaze(s + step / 2) - gaze(s - step / 2)) % (2 * Math.PI);
+    if (d > Math.PI) d = 2 * Math.PI - d;
+    return d / step;
+  };
   const vmax = ss.map((s) => {
-    const k = curvatureAt(s);
-    return Math.min(m.cruise, capAt(s), k > 0 ? Math.sqrt(m.lateralAccel / k) : Infinity, k > 0 ? omega / k : Infinity);
+    const k = curvatureAt(s), g = gazeTurn(s);
+    return Math.min(m.cruise, capAt(s), k > 0 ? Math.sqrt(m.lateralAccel / k) : Infinity, k > 0 ? omega / k : Infinity, g > 0 ? gazeOmega / g : Infinity);
   });
   vmax[0] = 0;
   vmax[n - 1] = 0;
@@ -241,7 +260,7 @@ function speedProfile(xy, s0, s1, m, step = 2, window = 25, caps) {
     const mean = (v[i - 1] + v[i]) / 2;
     t.push(t[i - 1] + (mean > 1e-6 ? ds / mean : Math.sqrt(2 * ds / m.accel)));
   }
-  return { t, s: ss };
+  return { t, s: ss, v };
 }
 function arcAt(profile, time) {
   const { t, s } = profile;
@@ -253,8 +272,10 @@ function arcAt(profile, time) {
     if (t[mid] <= time) lo = mid;
     else hi = mid;
   }
-  const f = (time - t[lo]) / (t[hi] - t[lo]);
-  return s[lo] + (s[hi] - s[lo]) * f;
+  const span2 = t[hi] - t[lo], tau = time - t[lo];
+  const v0 = profile.v?.[lo], v1 = profile.v?.[hi];
+  if (v0 !== void 0 && v1 !== void 0 && v0 + v1 > 1e-6) return s[lo] + v0 * tau + (v1 - v0) * tau * tau / (2 * span2);
+  return s[lo] + (s[hi] - s[lo]) * tau / span2;
 }
 
 // src/joint-blend.ts
@@ -498,9 +519,11 @@ function parseShotScript(json) {
             accel: num(m, "accel_mps2") ?? DEFAULT_TRACK_MOTION.accel,
             headingRate: num(m, "heading_dps") ?? DEFAULT_TRACK_MOTION.headingRate,
             radius: num(m, "round_m") ?? DEFAULT_TRACK_MOTION.radius,
-            timeScale: num(m, "time_scale") ?? DEFAULT_TRACK_MOTION.timeScale
+            timeScale: num(m, "time_scale") ?? DEFAULT_TRACK_MOTION.timeScale,
+            window: num(m, "window_m") ?? DEFAULT_TRACK_MOTION.window,
+            ...m.gaze_dps !== void 0 ? { gazeRate: num(m, "gaze_dps") } : {}
           };
-          if (!(motion.cruise > 0 && motion.lateralAccel > 0 && motion.accel > 0 && motion.headingRate > 0 && motion.radius >= 0 && motion.timeScale > 0)) throw new Error(`${where}: motion limits must be positive`);
+          if (!(motion.cruise > 0 && motion.lateralAccel > 0 && motion.accel > 0 && motion.headingRate > 0 && motion.radius >= 0 && motion.timeScale > 0 && motion.window > 0 && (motion.gazeRate === void 0 || motion.gazeRate > 0))) throw new Error(`${where}: motion limits must be positive`);
           const lp = localPath(points);
           const r = roundCorners(lp.xy, points.map((q) => q[2] ?? 0), motion.radius);
           const speeds = raw.speeds_mps;
@@ -511,7 +534,16 @@ function parseShotScript(json) {
           if (shot.drops_m) shot.drops_m = roundCorners(lp.xy, shot.drops_m, motion.radius).extra;
           endLead();
           const rounded = localPath(shot.path);
-          const timing = speedProfile(rounded.xy, 0, Math.max(0, rounded.length - Math.min(shot.lead_end_m ?? shot.lead_m, rounded.length)), motion, 2, 25, caps);
+          const end = Math.max(0, rounded.length - Math.min(shot.lead_end_m ?? shot.lead_m, rounded.length));
+          const at2 = shot.look_at ? { x: (shot.look_at.lng - rounded.lng0) * rounded.kx, y: (shot.look_at.lat - rounded.lat0) * rounded.ky } : void 0;
+          const leadM = Math.min(shot.lead_m, rounded.length), leadEndM = Math.min(shot.lead_end_m ?? shot.lead_m, rounded.length);
+          const gaze = (s) => {
+            const base2 = alongPath(rounded, rounded.arc, s);
+            const ahead = shot.leads_m ? alongPath(rounded, shot.leads_m, s).v : leadM + (leadEndM - leadM) * (end > 0 ? Math.min(1, Math.max(0, s / end)) : 1);
+            const to = at2 ?? alongPath(rounded, rounded.arc, s + ahead);
+            return Math.atan2(to.y - base2.y, to.x - base2.x);
+          };
+          const timing = speedProfile(rounded.xy, 0, end, motion, 2, motion.window, caps, gaze);
           shot.motion = motion;
           shot.timing = timing;
           shot.duration_s = Math.max(0.1, timing.t[timing.t.length - 1] / motion.timeScale);
@@ -667,7 +699,7 @@ function trackCamera(shot, groundAt, e) {
   for (let i = 0; i < heights.length; i++) {
     if (!Number.isFinite(heights[i])) heights[i] = i > 0 && i > known ? heights[i - 1] : known >= 0 ? heights[known] : 0;
   }
-  const lead = Math.min(shot.lead_m, p.length), leadEnd = Math.min(shot.lead_end_m ?? shot.lead_m, p.length), w = TRACK_TANGENT_HALF_WIDTH_M;
+  const lead = Math.min(shot.lead_m, p.length), leadEnd = Math.min(shot.lead_end_m ?? shot.lead_m, p.length), w = shot.motion?.window ?? TRACK_TANGENT_HALF_WIDTH_M;
   const sEnd = p.length - leadEnd;
   const { leads_m: leads, drops_m: drops } = shot;
   const leadAt = (s) => leads ? alongPath(p, leads, s).v : lead + (leadEnd - lead) * (sEnd > 0 ? Math.min(1, Math.max(0, s / sEnd)) : 1);
@@ -834,10 +866,22 @@ function timelineOnMap(map, script, groundAtOption) {
     if (ownsHeight) map.setCenterClampedToGround(wasClamped);
   } };
 }
+function zoomWarning(timeline, heightPx, maxZoom, dt = 0.5) {
+  if (maxZoom === void 0) return void 0;
+  let needed = -Infinity;
+  for (let t = 0; t <= timeline.duration; t += dt) {
+    const c = sampleTimeline(timeline, t).camera;
+    needed = Math.max(needed, zoomForDistance(c.distance, heightPx, c.lat));
+  }
+  if (!(needed > maxZoom + 0.01)) return void 0;
+  return `the tour needs zoom ${needed.toFixed(1)} but the map's maxZoom is ${maxZoom}: where it is closer than that the camera stands farther back; create the map with maxZoom ${Math.ceil(needed)} or more`;
+}
 function playShots(map, script, options = {}) {
   const { timeline, restore } = timelineOnMap(map, script, options.groundAt);
   const container = map.getContainer();
   const frames = options.frames ?? browserFrames;
+  const tooClose = zoomWarning(timeline, map.getCanvas().clientHeight, map.getMaxZoom?.());
+  if (tooClose) (options.onWarning ?? ((m) => globalThis.console?.warn(`michiyuki: ${m}`)))(tooClose);
   let frame = 0, last, rate = finiteRate(options.rate ?? 1), shown = -1, ended = false, lastAhead = -Infinity;
   let time = rate < 0 ? timeline.duration : 0;
   const end = (reason) => {
@@ -1095,8 +1139,6 @@ var ROUND_STEP_DEG = 35;
 var DEFAULT_CLEARANCE_M = 100;
 var STRUCTURE_FAR = 12;
 var STRUCTURE_NEAR = 6;
-var DEFAULT_MAX_BEARING_RATE_DPS = 3;
-var EYE_LIMITS = { speed_mps: 10, accel_mps2: 2.5, bearing_dps: 15, pitch_dps: 10 };
 function eyeDuration(a, b, rise, speed, pace) {
   const way = Math.hypot(distanceTo([a.lng, a.lat], [b.lng, b.lat]), Math.abs(b.alt - a.alt) + 2 * rise);
   const turn2 = Math.abs(((b.bearing - a.bearing) % 360 + 540) % 360 - 180), tilt = Math.abs(b.pitch - a.pitch);
@@ -1110,8 +1152,6 @@ function eyeDuration(a, b, rise, speed, pace) {
 }
 var FOLLOW_STEP_M = 5;
 var FOLLOW_SMOOTH_M = 200;
-var FOLLOW_MAX_GRADIENT = 0.15;
-var FOLLOW_VERTICAL_ACCEL = 2.5;
 var FOLLOW_CAMERA_ADVANCE = [0.3, 1.7];
 function framingAlong(keys, a) {
   let i = 1;
@@ -1488,7 +1528,7 @@ function compilePlan(plan, ctx) {
         lead_m: Math.round(lead),
         ...pois.length ? { pois, ...reach ? { pois_near_m: reach.near, pois_far_m: reach.far } : {}, ...m.swing_s !== void 0 ? { pois_smooth_s: m.swing_s } : {} } : {},
         ...varies ? { leads_m: f.leads.map((v) => +v.toFixed(2)), drops_m: f.drops.map((v) => +v.toFixed(2)) } : { level_gaze: true },
-        motion: { cruise_mps: cruise, lateral_accel_mps2: pace2(3), accel_mps2: pace2(2.5), heading_dps: round1(10 * pace), round_m: 0, time_scale: 1 }
+        motion: { cruise_mps: cruise, lateral_accel_mps2: pace2(TRACK_LIMITS.follow.lateralAccel), accel_mps2: pace2(TRACK_LIMITS.follow.accel), heading_dps: round1(TRACK_LIMITS.follow.headingRate * pace), gaze_dps: round1(TRACK_LIMITS.follow.gazeRate * pace), round_m: 0, time_scale: 1 }
       });
       const end = f.at[f.at.length - 1];
       const k = Math.max(0, Math.min(f.at.length - 1, Math.round((f.length - leadEnd) / f.length * (f.at.length - 1))));
@@ -1611,7 +1651,7 @@ function compilePlan(plan, ctx) {
         lead_m: L,
         ...Le !== L ? { lead_end_m: Le } : {},
         ...pois.length ? { pois, pois_near_m: 300, pois_far_m: 600 } : {},
-        motion: { cruise_mps: Math.max(...speeds), lateral_accel_mps2: pace2(3), accel_mps2: pace2(2.5), heading_dps: round1(10 * pace), round_m: 150, time_scale: 1 }
+        motion: { cruise_mps: Math.max(...speeds), lateral_accel_mps2: pace2(TRACK_LIMITS.travel.lateralAccel), accel_mps2: pace2(TRACK_LIMITS.travel.accel), heading_dps: round1(TRACK_LIMITS.travel.headingRate * pace), round_m: 150, time_scale: 1 }
       });
       const sight = sightOf(b.look, b.start, Le, ctx);
       reports.push({
@@ -1667,7 +1707,7 @@ function compilePlan(plan, ctx) {
         lead_m: 0,
         look_at: { ...f.look, alt: round1(f.centreZ) },
         max_pitch_deg: Math.min(89, Math.ceil(Math.max(pitchStart, pitchEnd) + 4)),
-        motion: { cruise_mps: cruise, lateral_accel_mps2: pace2(2), accel_mps2: pace2(1), heading_dps: round1(bearingRate * pace * 1.5), round_m: 0, time_scale: 1 }
+        motion: { cruise_mps: cruise, lateral_accel_mps2: pace2(TRACK_LIMITS.orbit.lateralAccel), accel_mps2: pace2(TRACK_LIMITS.orbit.accel), heading_dps: round1(bearingRate * pace * 1.5), round_m: 0, time_scale: 1 }
       });
       const sight = sightOf(f.look, f.end, f.r1, ctx);
       reports.push({
@@ -1831,7 +1871,7 @@ function compilePlan(plan, ctx) {
 }
 function shotScriptOf(plan, result, source) {
   return {
-    _note: `Compiled from the director plan ${source} (E044, camera/director-plan.ts): edit the plan, not this file. ${plan.intent ?? ""}`.trim(),
+    _note: `Compiled from the director plan ${source} (E044, director-plan.ts of michiyuki): edit the plan, not this file. ${plan.intent ?? ""}`.trim(),
     _plan: source,
     shots: result.shots
   };
@@ -2148,7 +2188,6 @@ function diagnose(frames, o) {
 }
 
 // src/tour.ts
-var DEFAULT_LIMITS = { maxBearingRateDps: 15 };
 var TourError = class extends Error {
   constructor(diagnostics) {
     super(diagnostics.map((d) => `${d.layer}${d.beat === null ? "" : `, beat ${d.beat + 1}`}: ${d.message}`).join("; "));
@@ -2193,13 +2232,18 @@ function compileTour(input, o) {
     check(limits = DEFAULT_LIMITS) {
       const flight = flightStats(sampleFlight(timeline, 0.1));
       const turning = flight.shots.filter((s) => s.shot >= 0 && s.maxBearingRate > limits.maxBearingRateDps).map((s) => ({ shot: s.shot, bearingRateDps: s.maxBearingRate }));
+      const over = [];
+      for (const [measure, key, limit] of [["speed", "maxSpeed", limits.maxSpeedMps], ["accel", "maxAccel", limits.maxAccelMps2], ["jerk", "maxJerk", limits.maxJerkMps3]]) {
+        if (limit === void 0) continue;
+        for (const s of flight.shots) if (s.shot >= 0 && s[key] > limit) over.push({ shot: s.shot, measure, value: s[key], limit });
+      }
       const notChecked = [];
       let lint = null;
       const ground = world.ground;
       if (ground) lint = lintTimeline(timeline, { width: o.viewport.width, height: o.viewport.height, ground, hasData: world.hasData ?? (() => true), ...world.isSea ? { isSea: world.isSea } : {} });
       else notChecked.push("clearance");
       if (!ground || !world.hasData) notChecked.push("data-edge");
-      return { flight, turning, lint, diagnostics: lint?.diagnostics ?? [], notChecked };
+      return { flight, turning, over, lint, diagnostics: lint?.diagnostics ?? [], notChecked };
     }
   };
 }
@@ -2452,6 +2496,7 @@ export {
   STRUCTURE_FAR,
   STRUCTURE_NEAR,
   ShotControl,
+  TRACK_LIMITS,
   TRACK_LOOK_FRAME_PLACE,
   TRACK_LOOK_MAX_PITCH_DEG,
   TRACK_MIN_HEIGHT_M,
@@ -2506,5 +2551,6 @@ export {
   unpackShotScript,
   visibleBounds,
   zoomForDistance,
-  zoomOfRange
+  zoomOfRange,
+  zoomWarning
 };

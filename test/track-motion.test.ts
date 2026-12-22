@@ -5,7 +5,7 @@ import { flightStats, sampleFlight } from "../src/index.js";
 import { buildTimeline, cameraOfMapView, parseShotScript } from "../src/index.js";
 import { arcAt, arcLengths, roundCorners, segmentAt, speedProfile, type TrackMotion } from "../src/index.js";
 
-const M: TrackMotion = { cruise: 40, lateralAccel: 4, accel: 2, headingRate: 15, radius: 40, timeScale: 1 };
+const M: TrackMotion = { cruise: 40, lateralAccel: 4, accel: 2, headingRate: 15, radius: 40, timeScale: 1, window: 25 };
 
 test("E031 roundCorners: a right angle becomes a curve that starts and ends `radius` before and after it; straight ends stay", () => {
   const { xy } = roundCorners([[0, 0], [200, 0], [200, 200]], [0, 0, 0], 40);
@@ -100,4 +100,46 @@ test("E032 a far point of interest: the view turns toward it, the pitch stays un
   }
   assert.match(parseShotScript({ shots: [{ type: "track", duration_s: 10, path, alt_m: 80, max_pitch_deg: 60 }] }).warnings[0]!, /look_at only/);
   assert.throws(() => parseShotScript({ shots: [{ type: "track", duration_s: 10, path, alt_m: 80, look_at: far, max_pitch_deg: 90 }] }), /between 0 and 90/);
+});
+
+test("motion.window_m: a street corner is slowed for its own radius, and the default stays 25 m", () => {
+  const d = 100 / (6378137 * (Math.PI / 180)); // 100 m in degrees at the equator
+  const path = [[0, 0, 0], [0, d, 0], [d, d, 0]];
+  const motion = { cruise_mps: 22, accel_mps2: 3.5, lateral_accel_mps2: 2, heading_dps: 30, round_m: 3 };
+  const slowest = (extra: object): number => {
+    const shot = parseShotScript({ shots: [{ type: "track", path, alt_m: 2.5, lead_m: 25, motion: { ...motion, ...extra } }] }).shots[0]!;
+    const { t, s } = (shot as { timing: { t: number[]; s: number[] } }).timing;
+    let v = Infinity;
+    for (let i = 1; i < t.length; i++) if (s[i]! > 80 && s[i]! < 120) v = Math.min(v, (s[i]! - s[i - 1]!) / (t[i]! - t[i - 1]!));
+    return v;
+  };
+  assert.equal(slowest({}), slowest({ window_m: 25 }));
+  assert.ok(slowest({}) > 5, `${slowest({}).toFixed(1)} m/s with the default`);
+  assert.ok(slowest({ window_m: 3 }) < 3.5, `${slowest({ window_m: 3 }).toFixed(1)} m/s with window_m 3`);
+  assert.throws(() => parseShotScript({ shots: [{ type: "track", path, alt_m: 2.5, motion: { window_m: 0 } }] }), /positive/);
+});
+
+test("speeds change evenly between samples: a start from rest has no steps of speed", () => {
+  const p = speedProfile([[0, 0], [100, 0]], 0, 100, { ...M, accel: 2 });
+  let prev = 0, worst = 0;
+  for (let t = 0.1; t <= p.t[p.t.length - 1]!; t += 0.1) {
+    const v = (arcAt(p, t) - arcAt(p, t - 0.1)) / 0.1;
+    worst = Math.max(worst, Math.abs(v - prev) / 0.1);
+    prev = v;
+  }
+  assert.ok(worst <= 2.01, `${worst.toFixed(2)} m/s² for a limit of 2`);
+});
+
+test("gaze_dps: a U-turn's gaze turns no faster than the limit; without the key the plan is as before", () => {
+  const d = 1 / (6378137 * (Math.PI / 180)); // a metre in degrees at the equator
+  const path = [[0, 0], [0, 600 * d], [60 * d, 600 * d], [60 * d, 0]];
+  const rate = (extra: object): { rate: number; duration: number } => {
+    const shots = parseShotScript({ shots: [{ type: "track", path, alt_m: 300, lead_m: 200, level_gaze: true, motion: { cruise_mps: 30, heading_dps: 30, lateral_accel_mps2: 3, accel_mps2: 2.5, round_m: 0, ...extra } }] }).shots;
+    const tl = buildTimeline(shots, cameraOfMapView({ lng: 0, lat: 0, zoom: 15, pitch: 30, bearing: 0 }, 800), 800);
+    return { rate: flightStats(sampleFlight(tl, 0.1)).shots.find((s) => s.shot === -1)!.maxBearingRate, duration: tl.duration };
+  };
+  const free = rate({}), held = rate({ gaze_dps: 15 });
+  assert.ok(free.rate > 30, `${free.rate.toFixed(1)} deg/s without the limit`);
+  assert.ok(held.rate <= 16.5, `${held.rate.toFixed(1)} deg/s with it`);
+  assert.ok(held.duration > free.duration);
 });

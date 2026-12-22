@@ -7,6 +7,7 @@
  * Comments naming experiments (E053) and decisions (D32) refer to dwg7/dorayaki, where this code was developed.
  */
 export * from "./tour.js";
+export { TRACK_LIMITS } from "./limits.js";
 export * from "./camera.js";
 export * from "./track-motion.js";
 export * from "./shot-player.js";

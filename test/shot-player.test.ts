@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { distanceForZoom, zoomForDistance } from "../src/index.js";
 import {
   buildTimeline, cameraOfMapView, describePlayback, ease, mapViewOf, parseShotScript, playShots, sampleTimeline,
-  TRACK_TANGENT_HALF_WIDTH_M, type CameraState, type MapView, type PlayerMap, type Shot,
+  TRACK_TANGENT_HALF_WIDTH_M, zoomWarning, type CameraState, type MapView, type PlayerMap, type Shot,
 } from "../src/index.js";
 
 const H = 600;
@@ -452,4 +452,12 @@ test("describePlayback: the rate is shown while playing", () => {
   assert.match(describePlayback({ ...base, rate: -4 }).text, /^◀◀ 4×/);
   assert.match(describePlayback({ ...base, rate: 0 }).text, /^⏸ Paused/);
   assert.match(describePlayback(base).text, /^▶ Playing/);
+});
+
+test("zoomWarning: only when the tour needs more zoom than the map has", () => {
+  const s = parseShotScript({ shots: [{ type: "hold", duration_s: 2, look_at: { lng: 0, lat: 0 }, camera: { range_m: 10, pitch: 60, bearing: 0 } }] });
+  const tl = buildTimeline(s.shots, cameraOfMapView({ lng: 0, lat: 0, zoom: 15, pitch: 60, bearing: 0 }, 800), 800);
+  assert.match(zoomWarning(tl, 800, 16)!, /maxZoom/);
+  assert.equal(zoomWarning(tl, 800, 30), undefined);
+  assert.equal(zoomWarning(tl, 800, undefined), undefined);
 });

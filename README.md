@@ -13,7 +13,7 @@ No npm publication yet; install from GitHub. The plain line tracks `main`, which
 
 ```sh
 npm install github:dwg7/michiyuki          # latest on main
-npm install github:dwg7/michiyuki#v0.5.0   # pinned tag
+npm install github:dwg7/michiyuki#v0.7.0   # pinned tag
 ```
 
 ```js
@@ -48,6 +48,10 @@ A director plan can also be given to `attachTour`, to try things out. A page's t
 MapLibre answers 0 where it has not, so the heights that could not be vouched for are counted in `tour.terrain` and reported in
 `tour.warnings`; `tour.recompile()` compiles again once the map is idle.
 
+A street-level drive (a camera a few metres up, looking some 10 m ahead) needs a zoom of about 23: create the map with
+`maxZoom: 24`, since MapLibre's default (22) clamps the zoom silently and leaves the camera farther back than planned. For its
+corners to be slowed, give the track `motion.window_m` of a few metres (see the shot script schema).
+
 MapLibre GL JS 6.16 or later is typed and tested. Older versions are neither supported nor tested.
 
 ## Use the core
@@ -58,7 +62,7 @@ import { compileTour, playShots } from "michiyuki";
 const tour = compileTour(planOrShotScript, { viewport: { width: 1280, height: 800 }, world: { ground } });
 tour.duration;          // seconds
 tour.sample(12);        // the camera at second 12
-tour.check();           // speed, acceleration, turning; what could not be checked is listed in notChecked
+tour.check();           // turning, ground and data edge; speed, acceleration and jerk if you give limits; what could not be checked is in notChecked
 playShots(map, tour.script, { groundAt: ground });
 ```
 
@@ -112,12 +116,11 @@ carry heights from the elevation model used in Dorayaki; the example plays them 
 
 ## Known weaknesses
 
-- A planned track's first and last seconds show acceleration peaks (14 to 21 m/s² against 2.5 planned).
+- A planned track still shows acceleration peaks above what was planned (about 7 to 15 m/s² in the example follows against 2.5).
 - Terrain not yet loaded counts as 0 m when a plan is compiled in a page (the adapter reports it).
-- A follow slows for the bends of its own path, not for how fast its gaze turns: close corners and U-turns exceed the 15 degrees
-  per second limit (`check().turning` lists them).
+- A shot script compiled before 0.7.0 has no `gaze_dps`: its follows turn their gaze as fast as before until the plan is compiled
+  again.
 - An eye's way is not checked against buildings.
-- Comfort limits are spread over the code.
 - The command line only compiles: it reads no data tiles (the linter and flight log are Dorayaki's).
 
 ## 日本語

@@ -4,6 +4,7 @@
  * cannot be made is listed in `notChecked`, never counted as passed. No DOM, no map (play it with `playShots(map, tour.script)`).
  */
 import { compilePlan, type BeatReport, type DirectorPlan, type PlanDiagnostic } from "./director-plan.js";
+import { DEFAULT_LIMITS, type Limits } from "./limits.js";
 import { flightStats, sampleFlight, type FlightStats } from "./flight-log.js";
 import { revisePlan, type Revision, type RevisionResult } from "./plan-revise.js";
 import { buildTimeline, cameraOfMapView, parseShotScript, sampleTimeline, type CameraState, type Shot, type ShotScript, type Timeline } from "./shot-player.js";
@@ -24,11 +25,7 @@ export interface World {
 
 export interface Viewport { width: number; height: number }
 
-export interface Limits {
-  /** The camera's turning, degrees per second (director.md's comfort limit). */
-  maxBearingRateDps: number;
-}
-export const DEFAULT_LIMITS: Limits = { maxBearingRateDps: 15 };
+export { DEFAULT_LIMITS, type Limits } from "./limits.js";
 
 export interface Tour {
   script: ShotScript;
@@ -48,6 +45,8 @@ export interface CheckResult {
   flight: FlightStats;
   /** Shots turning faster than the limit. */
   turning: Array<{ shot: number; bearingRateDps: number }>;
+  /** Shots over a speed, acceleration or jerk limit; only the limits given are judged (none by default). */
+  over: Array<{ shot: number; measure: "speed" | "accel" | "jerk"; value: number; limit: number }>;
   /** Clearance and data edge, when the ground is known; null otherwise. */
   lint: LintResult | null;
   diagnostics: Diagnostic[];
@@ -101,13 +100,18 @@ export function compileTour(input: DirectorPlan | { shots: unknown[] }, o: TourO
     check(limits = DEFAULT_LIMITS) {
       const flight = flightStats(sampleFlight(timeline, 0.1));
       const turning = flight.shots.filter((s) => s.shot >= 0 && s.maxBearingRate > limits.maxBearingRateDps).map((s) => ({ shot: s.shot, bearingRateDps: s.maxBearingRate }));
+      const over: CheckResult["over"] = [];
+      for (const [measure, key, limit] of [["speed", "maxSpeed", limits.maxSpeedMps], ["accel", "maxAccel", limits.maxAccelMps2], ["jerk", "maxJerk", limits.maxJerkMps3]] as const) {
+        if (limit === undefined) continue;
+        for (const s of flight.shots) if (s.shot >= 0 && s[key] > limit) over.push({ shot: s.shot, measure, value: s[key], limit });
+      }
       const notChecked: CheckResult["notChecked"] = [];
       let lint: LintResult | null = null;
       const ground = world.ground;
       if (ground) lint = lintTimeline(timeline, { width: o.viewport.width, height: o.viewport.height, ground, hasData: world.hasData ?? (() => true), ...(world.isSea ? { isSea: world.isSea } : {}) });
       else notChecked.push("clearance");
       if (!ground || !world.hasData) notChecked.push("data-edge");
-      return { flight, turning, lint, diagnostics: lint?.diagnostics ?? [], notChecked };
+      return { flight, turning, over, lint, diagnostics: lint?.diagnostics ?? [], notChecked };
     },
   };
 }

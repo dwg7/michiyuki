@@ -193,6 +193,16 @@
         "time_scale": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "gaze_dps": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "largest turn of the gaze, from the camera to what it looks at, degrees per second; none when left out"
+        },
+        "window_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "metres either way over which the direction of travel is smoothed (default 25); a few metres for street-level corners"
         }
       },
       "additionalProperties": false,
