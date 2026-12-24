@@ -1,6 +1,12 @@
 # Changes
 
-## Unreleased
+## 0.8.0
+
+Long, timed flights built in the page, and a check that says what it leaves out.
+
+**What changes for existing users.** Scripts and plans give the same camera as in 0.7.0 (28 of the examples compared every 0.1 s). Three
+things read or play differently: what `check()` counts as a cut (and `flight.cuts`, whose entries are now `{ t, shot, jump, turn }`),
+`flightStats` without a `cutSpeed`, and playback after a pause in frames.
 
 - `michiyuki/maplibre`: two parts for a tour built in the page. `coarseGround(line, { tiles })` fetches a few coarse elevation tiles along a
   line (15 at most) and answers heights from them, null where a tile was not had; give its `ground` to `compileTour` and to `playShots`
@@ -27,7 +33,7 @@
   2,000 m/s was dropped from the numbers without saying so: a flight at 14 km/s reported a top speed of 0.
 - Every cut is listed in `diagnostics` (`check: "cut"`, a warning) and in `flight.cuts` (now with `shot` and `turn`).
 - `flightStats(samples)` judges nothing by speed unless given a `cutSpeed`; `CUT_JUMP_M` and `CUT_TURN_DEG` are exported.
-- The camera does not move differently; only the report changes. In the examples, three joints under 2,000 m/s now show as cuts:
+- This changes the report, not the camera. In the examples, three joints under 2,000 m/s now show as cuts:
   New Chitose to Haneda at 4 s (49 m; its largest acceleration reads 62 m/s² where it read 4,937), the fly-over recipe at 13.8 s (the
   pitch snaps 2.5 degrees; largest pitch rate 4.2 deg/s where it read 25.2) and a recompiled Unzen plan at 233 s (3.7 degrees; 7.4
   where it read 37.5). The other examples report as before.

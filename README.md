@@ -13,7 +13,7 @@ No npm publication yet; install from GitHub. The plain line tracks `main`, which
 
 ```sh
 npm install github:dwg7/michiyuki          # latest on main
-npm install github:dwg7/michiyuki#v0.7.0   # pinned tag
+npm install github:dwg7/michiyuki#v0.8.0   # pinned tag
 ```
 
 ```js
@@ -132,6 +132,10 @@ carry heights from the elevation model used in Dorayaki; the example plays them 
 ## Known weaknesses
 
 - A planned track still shows acceleration peaks above what was planned (about 7 to 15 m/s² in the example follows against 2.5).
+- Three examples snap at a joint, as `check()` now says: New Chitose to Haneda at 4 s (49 m), the fly-over recipe at 13.8 s (2.5 degrees)
+  and Unzen compiled again at 233 s (3.7 degrees).
+- A timed follow (`stops`) has been scored on a made-up coast with mountains and tried on a real coastline over flat ground, not over
+  real terrain.
 - Terrain not yet loaded counts as 0 m when a plan is compiled in a page (the adapter reports it).
 - A shot script compiled before 0.7.0 has no `gaze_dps`: its follows turn their gaze as fast as before until the plan is compiled
   again.
