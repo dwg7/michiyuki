@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A follow can be given its seconds: with `stops` (a new field: `subject`, `hold_s`, `height_m`, `pass`, `radius_m`, `priority`) it takes
+  `timing.duration_s`, goes low and slow round each stop without standing still, and high and fast between them at an even rate over the
+  ground. `pass: "sea"` goes round a cape off its tip, `"land"` behind a town. Stops the seconds do not hold are dropped, the lowest
+  `priority` first, and named in a warning. It compiles to a `poses` shot, and its report has `stops` (seconds held) and `top_m`. A follow
+  without `stops` is as it was.
 - `fov_deg`, the vertical field of view in degrees, for `compileTour` (`viewport.fov_deg`), `playShots`, `attachTour` (`play.fov_deg`),
   the linter and `michiyuki compile --fov`. The player sets it on the map with the first frame and leaves it there. A script's camera
   stands where it did, in a wider or narrower frame (its `zoom` and a track's `frame_place` are read at MapLibre's default, 36.87); a
