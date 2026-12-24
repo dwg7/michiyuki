@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { distanceForZoom, zoomForDistance } from "../src/index.js";
 import {
   buildTimeline, cameraOfMapView, describePlayback, ease, mapViewOf, parseShotScript, playShots, sampleTimeline,
-  TRACK_TANGENT_HALF_WIDTH_M, zoomWarning, type CameraState, type MapView, type PlayerMap, type Shot,
+  MAX_FRAME_S, TRACK_TANGENT_HALF_WIDTH_M, zoomWarning, type CameraState, type MapView, type PlayerMap, type Shot,
 } from "../src/index.js";
 
 const H = 600;
@@ -146,7 +146,10 @@ function fakeMap() {
   let pending: ((now: number) => void) | undefined;
   const frames = { request: (cb: (now: number) => void) => { pending = cb; return 1; }, cancel: () => { pending = undefined; } };
   const step = (now: number): void => { const cb = pending; pending = undefined; cb?.(now); };
-  return { map, jumps, listeners, frames, step, hasFrame: () => pending !== undefined };
+  // Frames on from the last one to `now`, never further apart than the player lets one frame count.
+  let clock = 0;
+  const run = (now: number): void => { while (now - clock > MAX_FRAME_S * 1000) step(clock += MAX_FRAME_S * 1000); step(clock = now); };
+  return { map, jumps, listeners, frames, step, run, hasFrame: () => pending !== undefined };
 }
 
 test("playShots: one jumpTo per frame to the end, then done; the listeners are removed", () => {
@@ -154,11 +157,11 @@ test("playShots: one jumpTo per frame to the end, then done; the listeners are r
   const ends: string[] = [];
   const started: number[] = [];
   playShots(f.map, parseShotScript({ shots: [
-    { type: "hold", duration_s: 1, look_at: { lng: 129.72, lat: 33.18 }, camera: { zoom: 16, pitch: 50, bearing: 0 } },
-    { type: "dolly", duration_s: 1, look_at: { lng: 129.72, lat: 33.18 }, to: { range_m: 200 } },
+    { type: "hold", duration_s: 0.5, look_at: { lng: 129.72, lat: 33.18 }, camera: { zoom: 16, pitch: 50, bearing: 0 } },
+    { type: "dolly", duration_s: 0.5, look_at: { lng: 129.72, lat: 33.18 }, to: { range_m: 200 } },
   ] }), { frames: f.frames, onEnd: (r) => ends.push(r), onShot: (i) => started.push(i) });
   assert.equal(f.listeners.size, 4);
-  for (const now of [1000, 1500, 2100, 2600, 3000]) f.step(now);
+  for (const now of [1000, 1250, 1500, 1750, 2000]) f.step(now);
   assert.deepEqual(ends, ["done"]);
   assert.deepEqual(started, [0, 1]);
   assert.equal(f.jumps.length, 5);
@@ -227,7 +230,7 @@ test("playShots with terrain: the map's clamping is switched off while playing, 
   assert.equal(clamped, false);
   f.step(0);
   assert.equal(f.jumps[0]!.elevation, 30);
-  f.step(1500);
+  f.run(1500);
   assert.deepEqual(ends, ["done"]);
   assert.equal(clamped, true);
 });
@@ -350,7 +353,7 @@ test("playShots with the caller's groundAt and no terrain: the player owns the h
   assert.equal(clamped, false);
   f.step(0);
   assert.equal(f.jumps[0]!.elevation, 12);
-  f.step(1500);
+  f.run(1500);
   assert.equal(clamped, true);
   // Without groundAt and without terrain, nothing changes: no elevation.
   const g = fakeMap();
@@ -363,15 +366,15 @@ test("playShots: onFrame reports the time played; input the control ignores does
   const f = fakeMap();
   const ends: string[] = [];
   const frames: Array<[number, number]> = [];
-  playShots(f.map, parseShotScript({ shots: [{ type: "hold", duration_s: 2, look_at: { lng: 129.72, lat: 33.18 }, camera: {} }] }), {
+  playShots(f.map, parseShotScript({ shots: [{ type: "hold", duration_s: 0.5, look_at: { lng: 129.72, lat: 33.18 }, camera: {} }] }), {
     frames: f.frames, onEnd: (r) => ends.push(r), onFrame: (t, d) => frames.push([t, d]), ignoreInput: (e) => e.target === "control",
   });
   f.step(0);
   f.listeners.get("pointerdown")!({ target: "control" });
-  f.step(1000);
+  f.step(250);
   assert.deepEqual(ends, []);
-  f.step(2500);
-  assert.deepEqual(frames, [[0, 2], [1, 2], [2, 2]]);
+  f.step(500);
+  assert.deepEqual(frames, [[0, 0.5], [0.25, 0.5], [0.5, 0.5]]);
   assert.deepEqual(ends, ["done"]);
 });
 
@@ -403,9 +406,9 @@ test("playShots: onAhead reports the views 1.5 and 3 s ahead, about every 500 ms
     { type: "hold", duration_s: 2, look_at: { lng: 129.72, lat: 33.18 }, camera: { range_m: 2000 } },
     { type: "dolly", duration_s: 2, look_at: { lng: 129.72, lat: 33.18 }, to: { range_m: 200 } },
   ] }), { frames: f.frames, onAhead: (views) => calls.push({ at: now, zooms: views.map((v) => v.zoom) }) });
-  for (now of [0, 200, 600, 1200, 3500]) f.step(now);
-  // 200 ms is too soon after 0; at 3.5 s both views would be past the 4 s script, so there is no call.
-  assert.deepEqual(calls.map((c) => c.at), [0, 600, 1200]);
+  for (now = 0; now <= 3600; now += 200) f.step(now);
+  // 200 ms is too soon after 0; from 3 s on both views would be past the 4 s script, so there is no call.
+  assert.deepEqual(calls.map((c) => c.at), [0, 600, 1200, 1800, 2400]);
   assert.equal(calls[0]!.zooms.length, 2);
   assert.ok(calls[0]!.zooms[1]! > calls[0]!.zooms[0]!, "3 s ahead the dolly has moved in");
   assert.equal(calls[2]!.zooms.length, 1, "at 1.2 s only the view 1.5 s ahead is within the script");
@@ -418,30 +421,30 @@ test("playShots: the playback rate scales the tour's clock, 0 pauses, a negative
   const shots = parseShotScript({ shots: [{ type: "orbit", duration_s: 10, easing: "linear", look_at: { lng: 129.72, lat: 33.18 }, camera: { alt_m: 400, radius_m: 800 } }] });
   const h = playShots(f.map, shots, { frames: f.frames, onEnd: (r) => ends.push(r), onFrame: (t) => times.push(t), rate: 2 });
   assert.equal(h.duration, 10);
-  f.step(0); f.step(1000);
+  f.run(0); f.run(1000);
   assert.ok(near(h.time(), 2), "2x: two tour seconds in one");
-  h.setRate(0); f.step(3000);
+  h.setRate(0); f.run(3000);
   assert.ok(near(h.time(), 2), "paused");
-  h.setRate(-1); f.step(4000);
+  h.setRate(-1); f.run(4000);
   assert.ok(near(h.time(), 1), "backward");
-  f.step(9000);
+  f.run(9000);
   assert.equal(h.time(), 0, "waits at the start");
   assert.deepEqual(ends, [], "going back to the start does not end the tour");
-  h.seek(7.5); f.step(9000);
+  h.seek(7.5); f.run(9000);
   assert.ok(near(times[times.length - 1]!, 7.5));
   // The camera after a seek is the timeline's camera at that time, however it got there.
   const at = mapViewOf(sampleTimeline(buildTimeline(shots.shots, cameraOfMapView({ lng: 129.72, lat: 33.179, zoom: 16, pitch: 60, bearing: 0 }, H), H), 7.5).camera, H);
   assert.ok(near(f.jumps[f.jumps.length - 1]!.bearing, at.bearing));
-  h.setRate(1); f.step(12000);
+  h.setRate(1); f.run(12000);
   assert.deepEqual(ends, ["done"]);
 });
 
 test("playShots: a negative rate at the start plays from the end", () => {
   const f = fakeMap();
   const h = playShots(f.map, parseShotScript({ shots: [{ type: "hold", duration_s: 5, look_at: { lng: 129.72, lat: 33.18 }, camera: {} }] }), { frames: f.frames, rate: -2 });
-  f.step(0);
+  f.run(0);
   assert.equal(h.time(), 5);
-  f.step(1000);
+  f.run(1000);
   assert.ok(near(h.time(), 3));
   h();
 });
@@ -460,4 +463,21 @@ test("zoomWarning: only when the tour needs more zoom than the map has", () => {
   assert.match(zoomWarning(tl, 800, 16)!, /maxZoom/);
   assert.equal(zoomWarning(tl, 800, 30), undefined);
   assert.equal(zoomWarning(tl, 800, undefined), undefined);
+});
+
+test("playShots: a frame after a long gap (a hidden page) moves the tour 0.25 s times the rate at most", () => {
+  const script = parseShotScript({ shots: [{ type: "orbit", duration_s: 100, look_at: { lng: 129.72, lat: 33.18 }, camera: { alt_m: 400, radius_m: 800 } }] });
+  for (const rate of [1, 4, -2]) {
+    const f = fakeMap();
+    const stop = playShots(f.map, script, { frames: f.frames, rate });
+    const from = stop.time();
+    f.step(1000);
+    f.step(1100);
+    assert.ok(Math.abs(stop.time() - (from + 0.1 * rate)) < 1e-9, "an ordinary frame adds its own time");
+    f.step(31_100);
+    assert.ok(Math.abs(stop.time() - (from + (0.1 + MAX_FRAME_S) * rate)) < 1e-9, `${stop.time()} s after a 30 s gap at rate ${rate}`);
+    f.step(31_350);
+    assert.ok(Math.abs(stop.time() - (from + (0.1 + 2 * MAX_FRAME_S) * rate)) < 1e-9, "four frames a second still play in real time");
+    stop();
+  }
 });

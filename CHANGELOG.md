@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `playShots` moves a tour on by 0.25 s of wall-clock time per frame at most (`MAX_FRAME_S`), times the rate. Coming back to a hidden
+  page no longer jumps ahead by the time away (a 30 s absence moved the tour 30 s in one frame); it goes on from where it was. At 4
+  frames a second or more nothing changes; a slower frame clock, a host's own included, now plays slower than real time.
 - `check()` no longer takes fast motion for cuts. A cut is now a jump at a joint of the script (the camera more than 1 m or 0.5 degrees
   from where the shot before left it, with no `join_s` over it); within a shot nothing is left out, however fast. Before, any step over
   2,000 m/s was dropped from the numbers without saying so: a flight at 14 km/s reported a top speed of 0.
