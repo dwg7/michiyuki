@@ -341,10 +341,16 @@ export interface FrameClock {
     cancel(id: number): void;
 }
 /**
+ * The most wall-clock seconds one frame moves a playing tour on (before the playback rate). A hidden page gets no frames; without
+ * this the first frame after it came back would jump the tour ahead by all the time away. At 4 frames a second or more the tour
+ * plays in real time; slower than that it plays slow.
+ */
+export declare const MAX_FRAME_S = 0.25;
+/**
  * Plays the script on the map from the current view, one `jumpTo` per animation frame. Any pointer, wheel, touch or key
  * input on the map stops it at once and leaves the camera where it is. Returns a function that stops it, which also carries
  * the playback rate and seeking (`TourHandle`). The tour's time is a media clock: each frame adds the wall-clock seconds since the
- * last frame times the rate, so the camera at any time is the same however it was reached (the timeline is a pure function of time).
+ * last frame (`MAX_FRAME_S` at most) times the rate, so the camera at any time is the same however it was reached (the timeline is a pure function of time).
  * Playing forward ends at the tour's end ("done"); playing backward stops at its start and waits there.
  */
 /**

@@ -845,6 +845,7 @@ function cameraOfMapView(view, heightPx) {
     ...view.elevation !== void 0 ? { elevation: view.elevation } : {}
   };
 }
+var MAX_FRAME_S = 0.25;
 var browserFrames = {
   request: (callback) => globalThis.requestAnimationFrame(callback),
   cancel: (id) => globalThis.cancelAnimationFrame(id)
@@ -898,7 +899,7 @@ function playShots(map, script, options = {}) {
   for (const type of INTERRUPTS) container.addEventListener(type, onUser, { capture: true });
   const tick = (now) => {
     if (ended) return;
-    time = Math.min(timeline.duration, Math.max(0, time + (last === void 0 ? 0 : (now - last) / 1e3 * rate)));
+    time = Math.min(timeline.duration, Math.max(0, time + (last === void 0 ? 0 : Math.min(MAX_FRAME_S, (now - last) / 1e3) * rate)));
     last = now;
     const { camera, index } = sampleTimeline(timeline, time);
     if (index !== shown && index >= 0) {
@@ -2523,6 +2524,7 @@ export {
   FOLLOW_VERTICAL_ACCEL,
   FOV,
   GROUND_STEP_M,
+  MAX_FRAME_S,
   OWN_REACH_RELEASE,
   PLAYBACK_RATES,
   POI_MAX_PITCH_DEG,
