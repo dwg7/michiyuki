@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A new shot, `poses`: `{ "type": "poses", "step_s": 0.05, "eyes": [[lng, lat, alt, bearing, pitch], ...] }`, for a camera path computed
+  elsewhere. At each step the camera is that eye; between steps it follows a curve through them, within 1 m of the straight line
+  (`POSES_CURVE_M`). `packShotScript` packs its eyes. For a 40 s flight at 800 poses: 34,922 bytes of JSON and 20,027 packed, against
+  94,082 as one `eye` shot each. A script with it needs this version: an older reader refuses the shot type.
 - `playShots` moves a tour on by 0.25 s of wall-clock time per frame at most (`MAX_FRAME_S`), times the rate. Coming back to a hidden
   page no longer jumps ahead by the time away (a 30 s absence moved the tour 30 s in one frame); it goes on from where it was. At 4
   frames a second or more nothing changes; a slower frame clock, a host's own included, now plays slower than real time.

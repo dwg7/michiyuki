@@ -1,7 +1,7 @@
 # Packed shot scripts
 
 A shot script says at the top how it is written. Plain, it says nothing; packed, it says
-`"packed": "delta1"`, and the tracks' per-point arrays are integers: each value on a stated quantum, the
+`"packed": "delta1"`, and the per-point arrays of tracks and poses are integers: each value on a stated quantum, the
 first whole, each after it the difference from the one before.
 
 ```json
@@ -20,10 +20,13 @@ to 1e-7 degrees (about a centimetre):
 | `leads_m`, `drops_m`, `timing.s` | 0.01 m |
 | `speeds_mps` | 1 m/s |
 | `timing.t` | 0.001 s |
+| `poses` eyes: longitude, latitude | 1e-7 degrees |
+| `poses` eyes: height | 0.01 m |
+| `poses` eyes: bearing, pitch | 0.001 degrees |
 
 `parseShotScript` unpacks before it reads, so the player, the checks and the tools see the same shots either
-way, and nothing downstream knows the packing exists. Only tracks are packed; the other shots carry no
-per-point arrays. Packing is the compiler's side of the bargain: `packShotScript` in the library, or
+way, and nothing downstream knows the packing exists. Tracks and `poses` shots (their eyes, column by
+column) are packed; the other shots carry no per-point arrays. Packing is the compiler's side of the bargain: `packShotScript` in the library, or
 `michiyuki compile --pack`. A reader needs no flag and no new code beyond the library itself.
 
 ## Why

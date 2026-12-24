@@ -159,7 +159,21 @@ export interface EyeShot extends ShotBase {
     to: EyePose;
     rise_m?: number;
 }
-export type Shot = HoldShot | CraneShot | TraverseShot | OrbitShot | DollyShot | TrackShot | EyeShot;
+/** One pose of a `poses` shot: `[lng, lat, alt, bearing, pitch]`, as the fields of `EyePose`. */
+export type PoseRow = [number, number, number, number, number];
+/**
+ * A camera path computed elsewhere: `eyes[k]` is where the camera stands `k * step_s` seconds into the shot, and the shot lasts
+ * `(eyes.length - 1) * step_s`. At those times the camera is that eye; between them it follows a Catmull-Rom curve through the
+ * poses, held within `POSES_CURVE_M` of the straight line from one to the next. The times are the path's own, so there is no easing.
+ */
+export interface PosesShot extends ShotBase {
+    type: "poses";
+    step_s: number;
+    eyes: PoseRow[];
+}
+/** How far (metres of the camera's place) a `poses` shot's curve may leave the straight line between two poses. */
+export declare const POSES_CURVE_M = 1;
+export type Shot = HoldShot | CraneShot | TraverseShot | OrbitShot | DollyShot | TrackShot | EyeShot | PosesShot;
 /** E059: how far along its view the look-at point of an eye camera is put: where it meets the ground's level under the eye, within these. */
 export declare const EYE_LOOK_M: readonly [number, number];
 /** E059: where a camera stands. */

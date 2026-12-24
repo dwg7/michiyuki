@@ -154,9 +154,20 @@ var unpackTrack = (shot, where) => {
   }
   return out;
 };
+var POSE_Q = [LNG_LAT_Q, LNG_LAT_Q, METRE_Q, TIME_Q, TIME_Q];
+var mapPoses = (shot, where, pack) => {
+  const eyes = shot.eyes;
+  if (!Array.isArray(eyes) || !eyes.every((q) => Array.isArray(q) && q.length === 5)) throw new Error(`${where}: eyes must be rows of five numbers`);
+  const columns = POSE_Q.map((q, c) => {
+    const values = eyes.map((row) => row[c]);
+    return pack ? packArray(values, q) : unpackArray(values, q, `${where}: eyes`);
+  });
+  return { ...shot, eyes: eyes.map((_, k) => columns.map((col) => col[k])) };
+};
 var mapShots = (script, pack) => {
   if (!isObject(script) || !Array.isArray(script.shots)) throw new Error("a shot script is an object with a `shots` array");
   const shots = script.shots.map((raw, i) => {
+    if (isObject(raw) && raw.type === "poses") return mapPoses(raw, `shot ${i + 1}`, pack);
     if (!isObject(raw) || raw.type !== "track") return raw;
     return pack ? packTrack(raw) : unpackTrack(raw, `shot ${i + 1}`);
   });
@@ -337,6 +348,7 @@ var EASINGS = {
 function ease(easing, u) {
   return EASINGS[easing](Math.min(1, Math.max(0, u)));
 }
+var POSES_CURVE_M = 1;
 var EYE_LOOK_M = [100, 5e3];
 function eyeOf(c) {
   const h = c.distance * Math.sin(c.pitch * DEG2);
@@ -354,6 +366,36 @@ function cameraAtEye(eye, ground = 0) {
 }
 var isObject2 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 var finite = (v) => typeof v === "number" && Number.isFinite(v);
+function readPoses(raw, where) {
+  const { step_s, eyes } = raw;
+  if (!finite(step_s) || !(step_s > 0)) throw new Error(`${where}: step_s must be a positive number`);
+  if (!Array.isArray(eyes) || eyes.length < 2) throw new Error(`${where}: poses needs eyes, at least two [lng, lat, alt, bearing, pitch]`);
+  const rows = eyes.map((q, k) => {
+    if (!Array.isArray(q) || q.length !== 5 || !q.every(finite)) throw new Error(`${where}: eye ${k + 1} must be [lng, lat, alt, bearing, pitch]`);
+    if (!(q[4] >= 0 && q[4] <= 85)) throw new Error(`${where}: eye ${k + 1}: pitch must be between 0 and 85`);
+    return [q[0], q[1], q[2], q[3], q[4]];
+  });
+  return { step_s, eyes: rows };
+}
+function poseAt(eyes, u) {
+  const last = eyes.length - 1;
+  const x = Math.min(last, Math.max(0, u * last));
+  const i = Math.min(last - 1, Math.floor(x)), t = x - i;
+  const p1 = eyes[i], p2 = eyes[i + 1], p0 = eyes[i - 1] ?? p1, p3 = eyes[i + 2] ?? p2;
+  const turn2 = (from, to) => ((to - from) % 360 + 540) % 360 - 180;
+  const b1 = p1[3], b2 = b1 + turn2(b1, p2[3]), b0 = b1 - turn2(p0[3], b1), b3 = b2 + turn2(b2, p3[3]);
+  const v0 = [p0[0], p0[1], p0[2], b0, p0[4]], v1 = [p1[0], p1[1], p1[2], b1, p1[4]], v2 = [p2[0], p2[1], p2[2], b2, p2[4]], v3 = [p3[0], p3[1], p3[2], b3, p3[4]];
+  const d = v1.map((v, k) => v2[k] - v);
+  const a = d.map((dk, k) => i > 0 ? (v2[k] - v0[k]) / 2 - dk : 0);
+  const b = d.map((dk, k) => i + 2 <= last ? (v3[k] - v1[k]) / 2 - dk : 0);
+  const bend = (s) => d.map((_, k) => a[k] * s * (1 - s) * (1 - s) - b[k] * s * s * (1 - s));
+  const metres = (e2) => Math.hypot(e2[0] * DEG2 * EARTH_RADIUS_M * Math.cos(p1[1] * DEG2), e2[1] * DEG2 * EARTH_RADIUS_M, e2[2]);
+  const far = Math.max(metres(bend(0.25)), metres(bend(0.5)), metres(bend(0.75)));
+  const keep = far > POSES_CURVE_M * 0.98 ? POSES_CURVE_M * 0.98 / far : 1;
+  const e = bend(t);
+  const [lng, lat, alt, bearing, pitch] = v1.map((v, k) => v + d[k] * t + keep * e[k]);
+  return { lng, lat, alt, bearing, pitch: Math.min(85, Math.max(0, pitch)) };
+}
 function parseShotScript(json) {
   if (isObject2(json) && json.packed !== void 0) json = unpackShotScript(json);
   if (!isObject2(json) || !Array.isArray(json.shots)) throw new Error("a shot script is an object with a `shots` array");
@@ -384,9 +426,12 @@ function parseShotScript(json) {
       return out;
     };
     const planned = raw.type === "track" && raw.motion !== void 0;
-    const duration_s = planned ? num(raw, "duration_s") ?? 1 : num(raw, "duration_s", true);
+    const poses = raw.type === "poses" ? readPoses(raw, where) : void 0;
+    const duration_s = poses ? (poses.eyes.length - 1) * poses.step_s : planned ? num(raw, "duration_s") ?? 1 : num(raw, "duration_s", true);
+    if (poses && raw.duration_s !== void 0 && !(Math.abs(num(raw, "duration_s") - duration_s) <= 1e-6)) throw new Error(`${where}: duration_s of a poses shot is (eyes - 1) * step_s, ${duration_s}; leave it out`);
+    if (poses && raw.easing !== void 0 && raw.easing !== "linear") warnings.push(`${where}: a poses shot states its own times; easing is not used`);
     if (!(duration_s > 0)) throw new Error(`${where}: duration_s must be positive`);
-    const easing = raw.easing ?? "easeInOut";
+    const easing = poses ? "linear" : raw.easing ?? "easeInOut";
     if (!(easing in EASINGS)) throw new Error(`${where}: easing must be one of ${Object.keys(EASINGS).join(", ")}`);
     const join = num(raw, "join_s");
     if (join !== void 0 && !(join > 0)) throw new Error(`${where}: join_s must be positive`);
@@ -432,6 +477,8 @@ function parseShotScript(json) {
         if (rise_m !== void 0 && !(rise_m >= 0)) throw new Error(`${where}: rise_m must not be negative`);
         return { ...base, type: "eye", ...from ? { from } : {}, to: pose("to", true), ...rise_m !== void 0 ? { rise_m } : {} };
       }
+      case "poses":
+        return { ...base, type: "poses", ...poses };
       case "track": {
         const path = raw.path;
         if (!Array.isArray(path) || path.length < 2) throw new Error(`${where}: track needs a path of at least two [lng, lat, alt?] points`);
@@ -663,13 +710,20 @@ function buildTimeline(shots, start, heightPx, groundAt) {
         };
         break;
       }
+      case "poses": {
+        at2 = (u) => {
+          const eye = poseAt(shot.eyes, u);
+          return cameraAtEye(eye, groundAt?.(eye.lng, eye.lat) ?? 0);
+        };
+        break;
+      }
       case "dolly": {
         const { distance: d0, pitch, bearing } = prev;
         at2 = (u) => ({ ...shot.look_at, distance: lerpLog(d0, shot.to.range_m, e(u)), pitch, bearing });
         break;
       }
     }
-    if (groundAt && shot.type !== "track" && shot.type !== "eye") {
+    if (groundAt && shot.type !== "track" && shot.type !== "eye" && shot.type !== "poses") {
       const flat = at2;
       const a = flat(0), b = flat(1);
       const sameAsBefore = a.lng === prev.lng && a.lat === prev.lat;
@@ -855,7 +909,7 @@ function timelineOnMap(map, script, groundAtOption) {
   const c = map.getCenter();
   const heightPx = map.getCanvas().clientHeight;
   const terrain = !!map.getTerrain?.() && !!map.queryTerrainElevation && !!map.getCenterElevation;
-  const eyes = script.shots.some((s) => s.type === "eye");
+  const eyes = script.shots.some((s) => s.type === "eye" || s.type === "poses");
   const ownsHeight = (terrain || !!groundAtOption || eyes) && !!map.setCenterClampedToGround;
   const wasClamped = map.getCenterClampedToGround?.() ?? true;
   const groundAt = !ownsHeight ? void 0 : groundAtOption ?? (terrain ? (lng, lat) => map.queryTerrainElevation({ lng, lat }) : () => 0);
@@ -2223,7 +2277,7 @@ function defaultStart(shots, reports, height) {
   const r = reports[0];
   if (r) return cameraOfMapView({ lng: r.look_at[0], lat: r.look_at[1], zoom: zoomForDistance(r.range_m, height, r.look_at[1]), bearing: r.bearing, pitch: r.pitch }, height);
   const s = shots[0];
-  const at2 = s === void 0 ? { lng: 0, lat: 0 } : s.type === "track" ? { lng: s.path[0][0], lat: s.path[0][1] } : s.type === "traverse" ? s.from_look_at ?? s.to_look_at : s.type === "eye" ? s.from ?? s.to : s.look_at;
+  const at2 = s === void 0 ? { lng: 0, lat: 0 } : s.type === "track" ? { lng: s.path[0][0], lat: s.path[0][1] } : s.type === "traverse" ? s.from_look_at ?? s.to_look_at : s.type === "eye" ? s.from ?? s.to : s.type === "poses" ? { lng: s.eyes[0][0], lat: s.eyes[0][1] } : s.look_at;
   return cameraOfMapView({ lng: at2.lng, lat: at2.lat, zoom: 15, bearing: 0, pitch: 60 }, height);
 }
 function compileTour(input, o) {
@@ -2530,6 +2584,7 @@ export {
   POI_MAX_PITCH_DEG,
   POI_SMOOTH_DT_S,
   POI_SMOOTH_S,
+  POSES_CURVE_M,
   REVISION_WORDS,
   SEA_BEARING_STEP_DEG,
   STRUCTURE_FAR,

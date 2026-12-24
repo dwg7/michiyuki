@@ -10,7 +10,8 @@
  * - longitude and latitude: 1e-7 degrees (about a centimetre);
  * - path heights: 1e-3 m (the precision the compiler itself writes);
  * - `leads_m`, `drops_m` and `timing.s`: 1e-2 m (again the compiler's precision);
- * - `speeds_mps`: 1 m/s; `timing.t`: 1e-3 s.
+ * - `speeds_mps`: 1 m/s; `timing.t`: 1e-3 s;
+ * - a `poses` shot's eyes, column by column: longitude and latitude 1e-7 degrees, height 1e-2 m, bearing and pitch 1e-3 degrees.
  *
  * `parseShotScript` unpacks a packed script before it reads it, so the player, the checks and the tools see
  * the same shots either way: the packing is a way of writing a shot script, not another kind of script. It is
@@ -99,9 +100,23 @@ const unpackTrack = (shot: Record<string, unknown>, where: string): Record<strin
   return out;
 };
 
+/** The quanta of a pose: longitude, latitude, height, bearing, pitch. Each column is differenced along the shot. */
+const POSE_Q: readonly Quantum[] = [LNG_LAT_Q, LNG_LAT_Q, METRE_Q, TIME_Q, TIME_Q];
+
+const mapPoses = (shot: Record<string, unknown>, where: string, pack: boolean): Record<string, unknown> => {
+  const eyes = shot.eyes;
+  if (!Array.isArray(eyes) || !eyes.every((q) => Array.isArray(q) && q.length === 5)) throw new Error(`${where}: eyes must be rows of five numbers`);
+  const columns = POSE_Q.map((q, c) => {
+    const values = eyes.map((row) => (row as number[])[c]!);
+    return pack ? packArray(values, q) : unpackArray(values, q, `${where}: eyes`);
+  });
+  return { ...shot, eyes: eyes.map((_, k) => columns.map((col) => col[k]!)) };
+};
+
 const mapShots = (script: unknown, pack: boolean): Record<string, unknown> => {
   if (!isObject(script) || !Array.isArray(script.shots)) throw new Error("a shot script is an object with a `shots` array");
   const shots = script.shots.map((raw, i) => {
+    if (isObject(raw) && raw.type === "poses") return mapPoses(raw, `shot ${i + 1}`, pack);
     if (!isObject(raw) || raw.type !== "track") return raw;
     return pack ? packTrack(raw) : unpackTrack(raw, `shot ${i + 1}`);
   });
@@ -110,7 +125,7 @@ const mapShots = (script: unknown, pack: boolean): Record<string, unknown> => {
 
 /**
  * Writes a shot script (as parsed JSON) in its packed form: a new object with `packed: "delta1"` at the top
- * and the tracks' per-point arrays as integer differences. The input is not changed. Packing rounds to the
+ * and the per-point arrays of tracks and poses as integer differences. The input is not changed. Packing rounds to the
  * quanta named above, which are the precisions the compiler itself writes, bar longitude and latitude, which
  * it rounds to 1e-7 degrees.
  */

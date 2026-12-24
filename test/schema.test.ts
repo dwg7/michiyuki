@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import {
-  compilePlan, parseShotScript, shotScriptOf,
+  compilePlan, packShotScript, parseShotScript, shotScriptOf,
   type CameraSpec, type CraneShot, type DirectorPlan, type DollyShot, type EyePose, type EyeShot, type HoldShot, type OrbitShot, type PlanBeat,
   type PlanFramingAt, type PlanLandmark, type PlanLine, type PlanMotion, type PlanPlace, type PlanSubject, type PlanVia, type TrackShot, type TraverseShot,
 } from "../src/index.js";
@@ -150,4 +150,11 @@ test("the plan schema names the keys the plan types have", () => {
   const motions = keys<Record<PlanMotion["type"], true>>({ hold: true, dolly: true, orbit: true, travel: true, crane: true, follow: true, eye: true });
   const branches = (planSchema.$defs!.beat!.properties!.motion!.oneOf as Array<{ $ref: string }>).map((r) => r.$ref.replace("#/$defs/", ""));
   assert.deepEqual(branches.sort(), motions);
+});
+
+test("the shot schema takes a poses shot, plain and packed, and no unknown key in it", () => {
+  const script = { shots: [{ type: "poses", step_s: 0.05, eyes: [[145.5, 43.3, 500, 0, 60], [145.51, 43.3, 500, 1, 60]] }] };
+  assert.deepEqual(errors(shotSchema, shotSchema, script), []);
+  assert.deepEqual(errors(shotSchema, shotSchema, packShotScript(script)), []);
+  assert.notDeepEqual(errors(shotSchema, shotSchema, { shots: [{ ...script.shots[0], speed: 1 }] }), []);
 });
