@@ -28,6 +28,8 @@
           },
           {
             "$ref": "#/$defs/eye"
+          }, {
+            "$ref": "#/$defs/poses"
           }
         ]
       }
@@ -40,7 +42,7 @@
       "enum": [
         "delta1"
       ],
-      "description": "The tracks' per-point arrays (path, speeds_mps, leads_m, drops_m, timing) are packed: integers on a stated quantum, the first whole, each after it the difference from the one before. The reader unpacks before it reads, so the shots are the same either way. See documents/packed-shot-scripts.md."
+      "description": "The per-point arrays of tracks (path, speeds_mps, leads_m, drops_m, timing) and poses (eyes) are packed: integers on a stated quantum, the first whole, each after it the difference from the one before. The reader unpacks before it reads, so the shots are the same either way. See documents/packed-shot-scripts.md."
     }
   },
   "additionalProperties": false,
@@ -704,6 +706,72 @@
           ]
         }
       ]
+    },
+    "poses": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "poses"
+        },
+        "intent": {
+          "type": "string",
+          "description": "why the shot is there (not read)"
+        },
+        "subject": {
+          "type": "string",
+          "description": "what it shows (not read)"
+        },
+        "join_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "smooth the joint with the shot before over this many seconds"
+        },
+        "caption": {
+          "type": "string",
+          "description": "a line of text the host shows while the shot (the beat) plays"
+        },
+        "duration_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "(eyes - 1) * step_s; leave it out"
+        },
+        "easing": {
+          "enum": [
+            "linear",
+            "easeIn",
+            "easeOut",
+            "easeInOut"
+          ],
+          "description": "default easeInOut"
+        },
+        "step_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "seconds from one pose to the next"
+        },
+        "eyes": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "array",
+            "minItems": 5,
+            "maxItems": 5,
+            "items": {
+              "type": "number"
+            }
+          },
+          "description": "[lng, lat, alt, bearing, pitch] at each step: degrees, meters above sea level, pitch 0 to 85"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "step_s",
+        "eyes"
+      ],
+      "patternProperties": {
+        "^_": {}
+      }
     },
     "eye": {
       "type": "object",

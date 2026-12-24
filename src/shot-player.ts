@@ -27,6 +27,7 @@
  * - Without terrain, a caller can still own the height: `PlayOptions.groundAt` (for example from the data's own heights) makes
  *   the player set `elevation` as with terrain.
  * - `eye` (E059) states the camera by where it stands instead (see `EyeShot`).
+ * - `poses` states it so at even steps of time: a camera path computed elsewhere (see `PosesShot`).
  * - A shot that does not give a quantity keeps the one the camera already has (the end of the previous shot, or the
  *   map's view when playing starts). A shot whose look-at point differs from where the camera is pointed starts with a
  *   cut, except `traverse`, which travels.
@@ -138,7 +139,17 @@ export interface EyePose { lng: number; lat: number; alt: number; bearing: numbe
  * `rise_m` lifts the way by a parabola, highest in the middle (over a parapet between the two).
  */
 export interface EyeShot extends ShotBase { type: "eye"; from?: EyePose; to: EyePose; rise_m?: number }
-export type Shot = HoldShot | CraneShot | TraverseShot | OrbitShot | DollyShot | TrackShot | EyeShot;
+/** One pose of a `poses` shot: `[lng, lat, alt, bearing, pitch]`, as the fields of `EyePose`. */
+export type PoseRow = [number, number, number, number, number];
+/**
+ * A camera path computed elsewhere: `eyes[k]` is where the camera stands `k * step_s` seconds into the shot, and the shot lasts
+ * `(eyes.length - 1) * step_s`. At those times the camera is that eye; between them it follows a Catmull-Rom curve through the
+ * poses, held within `POSES_CURVE_M` of the straight line from one to the next. The times are the path's own, so there is no easing.
+ */
+export interface PosesShot extends ShotBase { type: "poses"; step_s: number; eyes: PoseRow[] }
+/** How far (metres of the camera's place) a `poses` shot's curve may leave the straight line between two poses. */
+export const POSES_CURVE_M = 1;
+export type Shot = HoldShot | CraneShot | TraverseShot | OrbitShot | DollyShot | TrackShot | EyeShot | PosesShot;
 
 /** E059: how far along its view the look-at point of an eye camera is put: where it meets the ground's level under the eye, within these. */
 export const EYE_LOOK_M: readonly [number, number] = [100, 5000];
@@ -169,6 +180,42 @@ export interface ShotScript { shots: Shot[]; warnings: string[] }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+function readPoses(raw: Record<string, unknown>, where: string): { step_s: number; eyes: PoseRow[] } {
+  const { step_s, eyes } = raw;
+  if (!finite(step_s) || !(step_s > 0)) throw new Error(`${where}: step_s must be a positive number`);
+  if (!Array.isArray(eyes) || eyes.length < 2) throw new Error(`${where}: poses needs eyes, at least two [lng, lat, alt, bearing, pitch]`);
+  const rows = eyes.map((q: unknown, k): PoseRow => {
+    if (!Array.isArray(q) || q.length !== 5 || !q.every(finite)) throw new Error(`${where}: eye ${k + 1} must be [lng, lat, alt, bearing, pitch]`);
+    if (!(q[4]! >= 0 && q[4]! <= 85)) throw new Error(`${where}: eye ${k + 1}: pitch must be between 0 and 85`);
+    return [q[0]!, q[1]!, q[2]!, q[3]!, q[4]!];
+  });
+  return { step_s, eyes: rows };
+}
+
+/** The pose `u` (0 to 1) of the way through a `poses` shot's eyes. */
+function poseAt(eyes: readonly PoseRow[], u: number): EyePose {
+  const last = eyes.length - 1;
+  const x = Math.min(last, Math.max(0, u * last));
+  const i = Math.min(last - 1, Math.floor(x)), t = x - i;
+  const p1 = eyes[i]!, p2 = eyes[i + 1]!, p0 = eyes[i - 1] ?? p1, p3 = eyes[i + 2] ?? p2;
+  // Bearings unwrapped about p1, so 359 to 1 turns 2 degrees and not 358.
+  const turn = (from: number, to: number): number => ((((to - from) % 360) + 540) % 360) - 180;
+  const b1 = p1[3], b2 = b1 + turn(b1, p2[3]), b0 = b1 - turn(p0[3], b1), b3 = b2 + turn(b2, p3[3]);
+  const v0 = [p0[0], p0[1], p0[2], b0, p0[4]], v1 = [p1[0], p1[1], p1[2], b1, p1[4]], v2 = [p2[0], p2[1], p2[2], b2, p2[4]], v3 = [p3[0], p3[1], p3[2], b3, p3[4]];
+  // The Hermite curve's two tangent terms beyond the straight line, per quantity: (m1 - d) and (m2 - d); at an end the slope is d.
+  const d = v1.map((v, k) => v2[k]! - v);
+  const a = d.map((dk, k) => (i > 0 ? (v2[k]! - v0[k]!) / 2 - dk : 0));
+  const b = d.map((dk, k) => (i + 2 <= last ? (v3[k]! - v1[k]!) / 2 - dk : 0));
+  const bend = (s: number): number[] => d.map((_, k) => a[k]! * s * (1 - s) * (1 - s) - b[k]! * s * s * (1 - s));
+  // The furthest the camera's place gets from the straight line, looked at at three points of the step.
+  const metres = (e: number[]): number => Math.hypot(e[0]! * DEG * EARTH_RADIUS_M * Math.cos(p1[1] * DEG), e[1]! * DEG * EARTH_RADIUS_M, e[2]!);
+  const far = Math.max(metres(bend(0.25)), metres(bend(0.5)), metres(bend(0.75)));
+  const keep = far > POSES_CURVE_M * 0.98 ? (POSES_CURVE_M * 0.98) / far : 1;
+  const e = bend(t);
+  const [lng, lat, alt, bearing, pitch] = v1.map((v, k) => v + d[k]! * t + keep * e[k]!) as PoseRow;
+  return { lng, lat, alt, bearing, pitch: Math.min(85, Math.max(0, pitch)) };
+}
 
 /**
  * Reads a shot script (parsed JSON). A packed script (`packed: "delta1"`, shot-packing.ts) is unpacked first, so what is
@@ -207,9 +254,13 @@ export function parseShotScript(json: unknown): ShotScript {
     };
     // A track with `motion` gets its duration from the plan (E031).
     const planned = raw.type === "track" && raw.motion !== undefined;
-    const duration_s = planned ? (num(raw, "duration_s") ?? 1) : num(raw, "duration_s", true)!;
+    // A `poses` shot's duration is its steps.
+    const poses = raw.type === "poses" ? readPoses(raw, where) : undefined;
+    const duration_s = poses ? (poses.eyes.length - 1) * poses.step_s : planned ? (num(raw, "duration_s") ?? 1) : num(raw, "duration_s", true)!;
+    if (poses && raw.duration_s !== undefined && !(Math.abs(num(raw, "duration_s")! - duration_s) <= 1e-6)) throw new Error(`${where}: duration_s of a poses shot is (eyes - 1) * step_s, ${duration_s}; leave it out`);
+    if (poses && raw.easing !== undefined && raw.easing !== "linear") warnings.push(`${where}: a poses shot states its own times; easing is not used`);
     if (!(duration_s > 0)) throw new Error(`${where}: duration_s must be positive`);
-    const easing = (raw.easing ?? "easeInOut") as Easing;
+    const easing = (poses ? "linear" : raw.easing ?? "easeInOut") as Easing;
     if (!(easing in EASINGS)) throw new Error(`${where}: easing must be one of ${Object.keys(EASINGS).join(", ")}`);
     const join = num(raw, "join_s");
     if (join !== undefined && !(join > 0)) throw new Error(`${where}: join_s must be positive`);
@@ -255,6 +306,8 @@ export function parseShotScript(json: unknown): ShotScript {
         if (rise_m !== undefined && !(rise_m >= 0)) throw new Error(`${where}: rise_m must not be negative`);
         return { ...base, type: "eye", ...(from ? { from } : {}), to: pose("to", true)!, ...(rise_m !== undefined ? { rise_m } : {}) };
       }
+      case "poses":
+        return { ...base, type: "poses", ...poses! };
       case "track": {
         const path = raw.path;
         if (!Array.isArray(path) || path.length < 2) throw new Error(`${where}: track needs a path of at least two [lng, lat, alt?] points`);
@@ -529,6 +582,13 @@ export function buildTimeline(shots: readonly Shot[], start: CameraState, height
         };
         break;
       }
+      case "poses": {
+        at = (u) => {
+          const eye = poseAt(shot.eyes, u);
+          return cameraAtEye(eye, groundAt?.(eye.lng, eye.lat) ?? 0);
+        };
+        break;
+      }
       case "dolly": {
         // Along the view axis: pitch and bearing stay, the distance goes to range_m.
         const { distance: d0, pitch, bearing } = prev; // copied now: `prev` moves on to the next shot
@@ -536,7 +596,7 @@ export function buildTimeline(shots: readonly Shot[], start: CameraState, height
         break;
       }
     }
-    if (groundAt && shot.type !== "track" && shot.type !== "eye") { // a track and an eye set their own heights
+    if (groundAt && shot.type !== "track" && shot.type !== "eye" && shot.type !== "poses") { // a track, an eye and poses set their own heights
       const flat = at;
       const a = flat(0), b = flat(1);
       const sameAsBefore = a.lng === prev.lng && a.lat === prev.lat;
@@ -838,7 +898,7 @@ export function timelineOnMap(map: PlayerMap, script: ShotScript, groundAtOption
   const heightPx = map.getCanvas().clientHeight;
   const terrain = !!map.getTerrain?.() && !!map.queryTerrainElevation && !!map.getCenterElevation;
   // E059: an eye's height is its look-at point's, so a script with one owns the height also on a map without terrain.
-  const eyes = script.shots.some((s) => s.type === "eye");
+  const eyes = script.shots.some((s) => s.type === "eye" || s.type === "poses");
   const ownsHeight = (terrain || !!groundAtOption || eyes) && !!map.setCenterClampedToGround;
   const wasClamped = map.getCenterClampedToGround?.() ?? true;
   const groundAt: GroundAt | undefined = !ownsHeight ? undefined : groundAtOption ?? (terrain ? (lng, lat) => map.queryTerrainElevation!({ lng, lat }) : () => 0);
