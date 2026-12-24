@@ -111,7 +111,13 @@ export function compileTour(input: DirectorPlan | { shots: unknown[] }, o: TourO
       if (ground) lint = lintTimeline(timeline, { width: o.viewport.width, height: o.viewport.height, ground, hasData: world.hasData ?? (() => true), ...(world.isSea ? { isSea: world.isSea } : {}) });
       else notChecked.push("clearance");
       if (!ground || !world.hasData) notChecked.push("data-edge");
-      return { flight, turning, over, lint, diagnostics: lint?.diagnostics ?? [], notChecked };
+      // What the flight's numbers leave out is said: one warning for each cut.
+      const cuts: Diagnostic[] = flight.cuts.map((c) => {
+        const at = sampleTimeline(timeline, c.t).camera;
+        return { severity: "warning", check: "cut", shot: c.shot, at: [+at.lng.toFixed(5), +at.lat.toFixed(5)], from: c.t, to: c.t, worst: c.jump,
+          message: `the camera jumps ${c.jump} m and turns ${c.turn} degrees between shots; the step is left out of speeds and turning rates` };
+      });
+      return { flight, turning, over, lint, diagnostics: [...(lint?.diagnostics ?? []), ...cuts], notChecked };
     },
   };
 }

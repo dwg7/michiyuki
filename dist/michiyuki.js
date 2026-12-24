@@ -1883,21 +1883,41 @@ function zoomOfRange(range, heightPx, lat) {
 // src/flight-log.ts
 var DEG4 = Math.PI / 180;
 var R = 6378137;
+var CUT_JUMP_M = 1;
+var CUT_TURN_DEG = 0.5;
+function placeOf(c, lng0, lat0) {
+  const le = (c.lng - lng0) * R * DEG4 * Math.cos(lat0 * DEG4), ln = (c.lat - lat0) * R * DEG4;
+  const h = c.distance * Math.sin(c.pitch * DEG4), v = c.distance * Math.cos(c.pitch * DEG4);
+  return { e: le - h * Math.sin(c.bearing * DEG4), n: ln - h * Math.cos(c.bearing * DEG4), up: (c.elevation ?? 0) + v, le, ln };
+}
+function cutAt(timeline, k) {
+  const before = timeline.segments[k - 1], after = timeline.segments[k];
+  if (timeline.joints?.some((j) => after.start > j.from && after.start < j.to)) return null;
+  const a = before.at(1), b = after.at(0);
+  const p = placeOf(a, a.lng, a.lat), q = placeOf(b, a.lng, a.lat);
+  const jump = Math.hypot(q.e - p.e, q.n - p.n, q.up - p.up);
+  const turned = Math.max(Math.abs(turn(a.bearing, b.bearing)), Math.abs(b.pitch - a.pitch));
+  return jump > CUT_JUMP_M || turned > CUT_TURN_DEG ? { t: after.start, shot: k, jump, turn: turned } : null;
+}
 function sampleFlight(timeline, dt = 0.1) {
   const out = [];
   const first = sampleTimeline(timeline, 0).camera;
   const lat0 = first.lat, lng0 = first.lng;
-  const kx = R * DEG4 * Math.cos(lat0 * DEG4), ky = R * DEG4;
+  let shot = -1;
   for (let t = 0; t <= timeline.duration + 1e-9; t += dt) {
     const { camera: c, index } = sampleTimeline(timeline, t);
-    const le = (c.lng - lng0) * kx, ln = (c.lat - lat0) * ky;
-    const h = c.distance * Math.sin(c.pitch * DEG4), v = c.distance * Math.cos(c.pitch * DEG4);
-    out.push({ t, shot: index, e: le - h * Math.sin(c.bearing * DEG4), n: ln - h * Math.cos(c.bearing * DEG4), up: (c.elevation ?? 0) + v, bearing: c.bearing, pitch: c.pitch, le, ln });
+    const cuts = [];
+    if (out.length) for (let k = shot + 1; k <= index; k++) {
+      const cut = cutAt(timeline, k);
+      if (cut) cuts.push(cut);
+    }
+    shot = index;
+    out.push({ t, shot: index, ...placeOf(c, lng0, lat0), bearing: c.bearing, pitch: c.pitch, ...cuts.length ? { cuts } : {} });
   }
   return out;
 }
 var turn = (a, b) => ((b - a) % 360 + 540) % 360 - 180;
-function flightStats(s, cutSpeed = 2e3) {
+function flightStats(s, cutSpeed = Infinity) {
   const n = s.length;
   if (n < 2) return { shots: [], cuts: [] };
   const dt = s[1].t - s[0].t;
@@ -1905,10 +1925,12 @@ function flightStats(s, cutSpeed = 2e3) {
   const cuts = [];
   for (let i = 1; i < n; i++) {
     const d = Math.hypot(s[i].e - s[i - 1].e, s[i].n - s[i - 1].n, s[i].up - s[i - 1].up);
-    const isCut = d / dt > cutSpeed;
+    const joints = s[i].cuts ?? [], fast = d / dt > cutSpeed;
+    const isCut = joints.length > 0 || fast;
     cut.push(isCut);
     speed.push(isCut ? NaN : d / dt);
-    if (isCut) cuts.push({ t: +s[i].t.toFixed(2), jump: Math.round(d) });
+    for (const c of joints) cuts.push({ t: +c.t.toFixed(2), shot: c.shot, jump: Math.round(c.jump), turn: +c.turn.toFixed(1) });
+    if (!joints.length && fast) cuts.push({ t: +s[i].t.toFixed(2), shot: s[i].shot, jump: Math.round(d), turn: +Math.abs(turn(s[i - 1].bearing, s[i].bearing)).toFixed(1) });
   }
   const vel = (i) => [(s[i].e - s[i - 1].e) / dt, (s[i].n - s[i - 1].n) / dt, (s[i].up - s[i - 1].up) / dt];
   const acc = new Array(n).fill(NaN), accV = new Array(n);
@@ -2243,7 +2265,20 @@ function compileTour(input, o) {
       if (ground) lint = lintTimeline(timeline, { width: o.viewport.width, height: o.viewport.height, ground, hasData: world.hasData ?? (() => true), ...world.isSea ? { isSea: world.isSea } : {} });
       else notChecked.push("clearance");
       if (!ground || !world.hasData) notChecked.push("data-edge");
-      return { flight, turning, over, lint, diagnostics: lint?.diagnostics ?? [], notChecked };
+      const cuts = flight.cuts.map((c) => {
+        const at2 = sampleTimeline(timeline, c.t).camera;
+        return {
+          severity: "warning",
+          check: "cut",
+          shot: c.shot,
+          at: [+at2.lng.toFixed(5), +at2.lat.toFixed(5)],
+          from: c.t,
+          to: c.t,
+          worst: c.jump,
+          message: `the camera jumps ${c.jump} m and turns ${c.turn} degrees between shots; the step is left out of speeds and turning rates`
+        };
+      });
+      return { flight, turning, over, lint, diagnostics: [...lint?.diagnostics ?? [], ...cuts], notChecked };
     }
   };
 }
@@ -2470,6 +2505,8 @@ function tourTrack(timeline, step = 0.2, max = 6e3) {
 }
 export {
   CANOPY_M,
+  CUT_JUMP_M,
+  CUT_TURN_DEG,
   DEFAULT_CLEARANCE_M,
   DEFAULT_LIMITS,
   DEFAULT_MAX_BEARING_RATE_DPS,

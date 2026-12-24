@@ -1,5 +1,17 @@
 # Changes
 
+## Unreleased
+
+- `check()` no longer takes fast motion for cuts. A cut is now a jump at a joint of the script (the camera more than 1 m or 0.5 degrees
+  from where the shot before left it, with no `join_s` over it); within a shot nothing is left out, however fast. Before, any step over
+  2,000 m/s was dropped from the numbers without saying so: a flight at 14 km/s reported a top speed of 0.
+- Every cut is listed in `diagnostics` (`check: "cut"`, a warning) and in `flight.cuts` (now with `shot` and `turn`).
+- `flightStats(samples)` judges nothing by speed unless given a `cutSpeed`; `CUT_JUMP_M` and `CUT_TURN_DEG` are exported.
+- The camera does not move differently; only the report changes. In the examples, three joints under 2,000 m/s now show as cuts:
+  New Chitose to Haneda at 4 s (49 m; its largest acceleration reads 62 m/s² where it read 4,937), the fly-over recipe at 13.8 s (the
+  pitch snaps 2.5 degrees; largest pitch rate 4.2 deg/s where it read 25.2) and a recompiled Unzen plan at 233 s (3.7 degrees; 7.4
+  where it read 37.5). The other examples report as before.
+
 ## 0.7.0
 
 Street corners, U-turns, and limits in one place.

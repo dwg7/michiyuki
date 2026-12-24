@@ -61,7 +61,7 @@ export interface FrameCheck {
 export type Severity = "error" | "warning";
 export interface Diagnostic {
   severity: Severity;
-  check: "clearance" | "ground-unknown" | "look-at-no-data" | "data-share";
+  check: "clearance" | "ground-unknown" | "look-at-no-data" | "data-share" | "cut";
   shot: number;
   /** The look-at point of the run's first frame. */
   at: [number, number];
