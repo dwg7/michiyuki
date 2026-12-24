@@ -54,6 +54,21 @@ corners to be slowed, give the track `motion.window_m` of a few metres (see the 
 
 MapLibre GL JS 6.16 or later is typed and tested. Older versions are neither supported nor tested.
 
+For a long flight laid in the page, get the ground first and the tiles before they are wanted:
+
+```js
+import { compileTour, playShots } from "michiyuki";
+import { coarseGround, tourTiles } from "michiyuki/maplibre";
+
+const { ground, missing } = await coarseGround(line, { tiles: "https://…/{z}/{x}/{y}.png" }); // null where a tile was not had
+const tour = compileTour(plan, { viewport, world: { ground, isSea } });
+for (const { source, z, x, y, at } of tourTiles(map, tour)) { /* fetch it before second `at`, in your own way */ }
+playShots(map, tour.script, { groundAt: ground });
+```
+
+A map asks for the tiles of its first view as soon as it has its sources. If the path is not known yet, start the map without them and
+add them when it is.
+
 ## Use the core
 
 ```js
