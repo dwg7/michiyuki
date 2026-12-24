@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `michiyuki/maplibre`: two parts for a tour built in the page. `coarseGround(line, { tiles })` fetches a few coarse elevation tiles along a
+  line (15 at most) and answers heights from them, null where a tile was not had; give its `ground` to `compileTour` and to `playShots`
+  or `attachTour` (`groundAt`). `tourTiles(map, tour)` lists the tiles the tour needs, each with the second it is first needed, chosen as
+  MapLibre chooses them, the terrain's parents included.
 - A follow can be given its seconds: with `stops` (a new field: `subject`, `hold_s`, `height_m`, `pass`, `radius_m`, `priority`) it takes
   `timing.duration_s`, goes low and slow round each stop without standing still, and high and fast between them at an even rate over the
   ground. `pass: "sea"` goes round a cape off its tip, `"land"` behind a town. Stops the seconds do not hold are dropped, the lowest

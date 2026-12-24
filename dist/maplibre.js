@@ -273,6 +273,136 @@ var TileControl = class {
   }
 };
 
+// src/coarse-ground.ts
+var DEG = Math.PI / 180;
+var M_PER_DEG = 4007501668557849e-8 / 360;
+var among = (lng, lat, z) => {
+  const n = 2 ** z, l = Math.min(85.05, Math.max(-85.05, lat)) * DEG;
+  return [((lng + 180) / 360 % 1 + 1) % 1 * n, Math.min(n - 1e-9, Math.max(0, (1 - Math.log(Math.tan(l) + 1 / Math.cos(l)) / Math.PI) / 2 * n))];
+};
+function tilesAlong(line, z, margin_m) {
+  const keys = /* @__PURE__ */ new Set();
+  const add = (lng, lat) => {
+    const dLat = margin_m / M_PER_DEG, dLng = dLat / Math.max(0.05, Math.cos(lat * DEG));
+    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) {
+      const [x, y] = among(lng + i * dLng, lat + j * dLat, z);
+      keys.add(`${z}/${Math.floor(x)}/${Math.floor(y)}`);
+    }
+  };
+  line.forEach((b, k) => {
+    const a = line[Math.max(0, k - 1)], [ax, ay] = among(a[0], a[1], z), [bx, by] = among(b[0], b[1], z);
+    const tile = 360 / 2 ** z * M_PER_DEG * Math.cos(b[1] * DEG), n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) * 4 * Math.max(1, Math.min(8, tile / Math.max(1, 4 * margin_m)))));
+    for (let i = 1; i <= n; i++) add(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n);
+  });
+  return [...keys];
+}
+async function loadTile(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.arrayBuffer();
+}
+async function decodeImage(bytes) {
+  const image = await createImageBitmap(new Blob([bytes]), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  const g = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true });
+  g.drawImage(image, 0, 0);
+  return { size: image.width, data: g.getImageData(0, 0, image.width, image.height).data };
+}
+async function coarseGround(line, o) {
+  const { minzoom = 0, maxzoom = 12, maxTiles = 15, margin_m = 1e4, load = loadTile, decode = decodeImage } = o;
+  if (!line.length) throw new Error("coarseGround: the line has no points");
+  let zoom = minzoom, asked = tilesAlong(line, zoom, margin_m);
+  while (zoom < maxzoom) {
+    const finer = tilesAlong(line, zoom + 1, margin_m);
+    if (finer.length > maxTiles) break;
+    zoom++;
+    asked = finer;
+  }
+  const read = /* @__PURE__ */ new Map(), missing = [];
+  await Promise.all(asked.map(async (key) => {
+    try {
+      const [z, x, y] = key.split("/");
+      const { size, data } = await decode(await load(o.tiles.replace("{z}", z).replace("{x}", x).replace("{y}", y)));
+      if (!(size > 0) || data.length !== size * size * 4) throw new Error("not a square image");
+      const h = new Float32Array(size * size);
+      for (let i = 0; i < h.length; i++) {
+        const r = data[4 * i], g = data[4 * i + 1], b = data[4 * i + 2];
+        h[i] = o.encoding === "mapbox" ? (r * 65536 + g * 256 + b) / 10 - 1e4 : r * 256 + g + b / 256 - 32768;
+      }
+      read.set(key, { size, h });
+    } catch {
+      missing.push(key);
+    }
+  }));
+  const ground = (lng, lat) => {
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) return null;
+    const [x, y] = among(lng, lat, zoom), tile = read.get(`${zoom}/${Math.floor(x)}/${Math.floor(y)}`);
+    if (!tile) return null;
+    const { size, h } = tile, last = size - 1;
+    const px = Math.min(last, Math.max(0, x % 1 * size - 0.5)), py = Math.min(last, Math.max(0, y % 1 * size - 0.5));
+    const i = Math.min(Math.max(0, last - 1), Math.floor(px)), j = Math.min(Math.max(0, last - 1), Math.floor(py)), f = px - i, g = py - j;
+    const at = (a, b) => h[Math.min(last, b) * size + Math.min(last, a)];
+    return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g;
+  };
+  return { ground, zoom, asked, missing };
+}
+
+// src/tour-tiles.ts
+import { mapViewOf, sampleTimeline } from "./michiyuki.js";
+var TILED = /* @__PURE__ */ new Set(["raster", "raster-dem", "vector"]);
+function tourTiles(map, tour, options = {}) {
+  const timeline = "timeline" in tour ? tour.timeline : tour, dt = options.dt ?? Math.max(1 / 60, timeline.duration / 6e3), fov = options.fov_deg;
+  if (!(dt > 0)) throw new Error("tourTiles: dt must be positive");
+  const style = map.getStyle(), terrain = map.getTerrain(), first = /* @__PURE__ */ new Map();
+  const drawn = /* @__PURE__ */ new Map();
+  for (const layer of style.layers) if (layer.source && layer.layout?.visibility !== "none") drawn.set(layer.source, [...drawn.get(layer.source) ?? [], layer]);
+  const sources = Object.keys(style.sources).flatMap((id) => {
+    const source = map.getSource(id), isTerrain = terrain?.source === id;
+    if (!source || !TILED.has(source.type) || !isTerrain && !drawn.has(id) || options.sources && !options.sources.includes(id)) return [];
+    return [{ id, source, isTerrain }];
+  });
+  const need = (source, z, x, y, at) => {
+    const key = `${source}/${z}/${x}/${y}`;
+    if (!first.has(key)) first.set(key, { source, z, x, y, at });
+  };
+  const height = map.getCanvas().clientHeight, maxPitch = map.getMaxPitch();
+  const before = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(), elevation: map.getCenterElevation() };
+  const clamped = map.getCenterClampedToGround(), fovBefore = map.getVerticalFieldOfView();
+  map.setCenterClampedToGround(false);
+  if (fov !== void 0) map.setVerticalFieldOfView(fov);
+  try {
+    const n = Math.max(1, Math.ceil(timeline.duration / dt - 1e-9));
+    for (let k = 0; k <= n; k++) {
+      const t = Math.min(timeline.duration, k * dt);
+      map.jumpTo(mapViewOf(sampleTimeline(timeline, t).camera, height, maxPitch, fov));
+      const zoom = map.getZoom();
+      for (const { id, source, isTerrain } of sources) {
+        if (!isTerrain && !drawn.get(id).some((l) => zoom >= (l.minzoom ?? 0) && zoom < (l.maxzoom ?? Infinity))) continue;
+        const tiles = map.coveringTiles({
+          tileSize: isTerrain ? source.tileSize * 2 : source.tileSize,
+          minzoom: source.minzoom,
+          maxzoom: source.maxzoom,
+          roundZoom: isTerrain ? false : source.roundZoom ?? false,
+          // What MapLibre also gives its own choice, though the public type leaves it out.
+          terrain: map.terrain,
+          calculateTileZoom: source.calculateTileZoom
+        });
+        for (const tile of tiles) {
+          if (source.hasTile && !source.hasTile(tile)) continue;
+          const { z, x, y } = tile.canonical;
+          const at = Math.max(0, t - dt);
+          need(id, z, x, y, at);
+          if (isTerrain && z > source.minzoom) for (const up of [z - 1, Math.max(source.minzoom, Math.min(z, 5))]) need(id, up, x >> z - up, y >> z - up, at);
+        }
+      }
+    }
+  } finally {
+    if (fov !== void 0) map.setVerticalFieldOfView(fovBefore);
+    map.jumpTo(before);
+    map.setCenterClampedToGround(clamped);
+  }
+  return [...first.values()].sort((a, b) => a.at - b.at);
+}
+
 // src/maplibre.ts
 var idle = (map) => map.loaded() ? Promise.resolve() : new Promise((resolve) => {
   map.once("idle", () => resolve());
@@ -444,6 +574,9 @@ export {
   TileControl,
   TrackLayer,
   attachTour,
+  coarseGround,
   railsOf,
+  tilesAlong,
+  tourTiles,
   watchTiles
 };

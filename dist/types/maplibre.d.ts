@@ -13,6 +13,8 @@ import { type RailOptions } from "./track-layer.js";
 export { TrackLayer, railsOf, type RailOptions, type Rails } from "./track-layer.js";
 export { watchTiles } from "./tile-watch.js";
 export { TileControl, type TileControlOptions } from "./tile-control.js";
+export { coarseGround, tilesAlong, type CoarseGround, type CoarseGroundOptions } from "./coarse-ground.js";
+export { tourTiles, type TourTile, type TourTilesOptions } from "./tour-tiles.js";
 export interface AttachOptions {
     /** Where to fetch the tour from (JSON: a shot script or a director plan). Exactly one of `url` and `tour`. */
     url?: string;
