@@ -26,7 +26,7 @@ export interface AttachOptions {
     world?: Omit<World, "ground">;
     /** The path to be traveled and traveled, as rails in the map: true shows it from the start (the control's button toggles it). */
     path?: boolean | RailOptions;
-    /** Passed to the player (`onShot`, `onEnd`, `onAhead`, `rate`, ...). */
+    /** Passed to the player (`onShot`, `onEnd`, `onAhead`, `rate`, `fov_deg`, ...). */
     play?: Omit<PlayOptions, "groundAt" | "onFrame"> & Pick<PlayOptions, "onFrame">;
 }
 /** What a plan compiled in the page could not vouch for. */

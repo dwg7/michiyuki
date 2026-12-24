@@ -8,6 +8,7 @@ import { demGround } from "./dem.mjs";
 
 const USAGE = `usage: michiyuki compile <plan.json> -o <shots.json> [options]
   --size WxH          the viewport the plan is framed for (default 1280x800)
+  --fov <degrees>     the vertical field of view it is framed for (default MapLibre's, 36.87); play with the same one
   --dem <template>    Terrarium elevation tiles (PNG, or lossless WebP), {z}/{x}/{y}: an http(s) address or a file path
   --dem-zoom <z>      their zoom (default 14)
   --dem-shift <m>     how far the page that plays the tour lowers its terrain (default 0)
@@ -27,16 +28,17 @@ const opt = (name, fallback) => {
 if (args.shift() !== "compile") fail(USAGE);
 const out = opt("-o", opt("--out", ""));
 const size = opt("--size", "1280x800").split("x").map(Number);
+const fov = opt("--fov", "");
 const template = opt("--dem", ""), zoom = Number(opt("--dem-zoom", "14")), shift = Number(opt("--dem-shift", "0")), cache = opt("--dem-cache", "");
 const pack = args.includes("--pack");
 if (pack) args.splice(args.indexOf("--pack"), 1);
 const [planPath, ...rest] = args;
-if (!planPath || !out || rest.length || size.length !== 2 || !size.every((v) => v > 0) || !Number.isInteger(zoom) || zoom < 0 || zoom > 22 || !Number.isFinite(shift)) fail(USAGE);
+if (!planPath || !out || rest.length || size.length !== 2 || !size.every((v) => v > 0) || !Number.isInteger(zoom) || zoom < 0 || zoom > 22 || !Number.isFinite(shift) || (fov && !(Number(fov) >= 0.1 && Number(fov) <= 150))) fail(USAGE);
 
 const plan = JSON.parse(readFileSync(planPath, "utf8"));
 if (!Array.isArray(plan.beats)) fail(`${planPath} is not a director plan (no beats)`);
 const dem = template ? demGround({ template, zoom, shift, cache }) : null;
-const viewport = { width: size[0], height: size[1] };
+const viewport = { width: size[0], height: size[1], ...(fov ? { fov_deg: Number(fov) } : {}) };
 const world = dem ? { ground: dem.ground, isSea: (lng, lat) => { const g = dem.ground(lng, lat); return g !== null && g + shift <= 0.5; } } : {};
 
 // The ground is asked for synchronously: compile and check, read the tiles that were missing, and again until none is.
@@ -68,5 +70,5 @@ writeFileSync(out, JSON.stringify(script).replace('"shots":[{', '"shots":[\n{').
 console.log(`written ${out}`);
 
 function compiledShots() {
-  return compilePlan(plan, { width: viewport.width, height: viewport.height, ground: world.ground ?? (() => null), isSea: world.isSea ?? (() => false) }).shots;
+  return compilePlan(plan, { ...viewport, ground: world.ground ?? (() => null), isSea: world.isSea ?? (() => false) }).shots;
 }

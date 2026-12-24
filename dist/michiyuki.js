@@ -14,6 +14,12 @@ var TRACK_LIMITS = {
 // src/camera.ts
 var EARTH_CIRCUMFERENCE_METRES = 2 * Math.PI * 6378137;
 var FOV = 0.6435011087932844;
+var FOV_RANGE_DEG = [0.1, 150];
+function tanHalfFov(fovDeg) {
+  if (fovDeg === void 0) return Math.tan(FOV / 2);
+  if (!(fovDeg >= FOV_RANGE_DEG[0] && fovDeg <= FOV_RANGE_DEG[1])) throw new Error(`fov_deg must be between ${FOV_RANGE_DEG[0]} and ${FOV_RANGE_DEG[1]}`);
+  return Math.tan(fovDeg * Math.PI / 360);
+}
 var dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 var mercator = (lng, lat) => {
   const x = (lng + 180) / 360;
@@ -21,14 +27,14 @@ var mercator = (lng, lat) => {
   const y = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
   return [x, y];
 };
-function distanceForZoom(zoom, heightPx, lat) {
+function distanceForZoom(zoom, heightPx, lat, fovDeg) {
   const K = EARTH_CIRCUMFERENCE_METRES * Math.cos(lat * Math.PI / 180);
   const ppm = 512 * 2 ** zoom / K;
-  return heightPx / 2 / Math.tan(FOV / 2) / ppm;
+  return heightPx / 2 / tanHalfFov(fovDeg) / ppm;
 }
-function zoomForDistance(distance, heightPx, lat) {
+function zoomForDistance(distance, heightPx, lat, fovDeg) {
   const K = EARTH_CIRCUMFERENCE_METRES * Math.cos(lat * Math.PI / 180);
-  return Math.log2(heightPx / 2 / Math.tan(FOV / 2) / distance * K / 512);
+  return Math.log2(heightPx / 2 / tanHalfFov(fovDeg) / distance * K / 512);
 }
 function cameraModel(view) {
   const K = EARTH_CIRCUMFERENCE_METRES * Math.cos(view.lat * Math.PI / 180);
@@ -38,8 +44,8 @@ function cameraModel(view) {
   const f = [Math.sin(th) * Math.sin(ph), Math.cos(th) * Math.sin(ph), -Math.cos(ph)];
   const right = [Math.cos(th), -Math.sin(th), 0];
   const up = [right[1] * f[2] - right[2] * f[1], right[2] * f[0] - right[0] * f[2], right[0] * f[1] - right[1] * f[0]];
-  const tanHalf = Math.tan(FOV / 2);
-  const distance = distanceForZoom(view.zoom, view.height, view.lat);
+  const tanHalf = tanHalfFov(view.fov_deg);
+  const distance = distanceForZoom(view.zoom, view.height, view.lat, view.fov_deg);
   const position = [-f[0] * distance, -f[1] * distance, view.centreZ - f[2] * distance];
   return { K, mx, my, f, right, up, position, pxPerUnit: view.height / 2 / tanHalf };
 }
@@ -880,20 +886,20 @@ function sampleSegments(segments, time, start) {
   }
   return { camera: segments[segments.length - 1].at(1), index: segments.length - 1 };
 }
-function mapViewOf(camera, heightPx, maxPitch = 85) {
+function mapViewOf(camera, heightPx, maxPitch = 85, fovDeg) {
   return {
     center: [camera.lng, camera.lat],
-    zoom: zoomForDistance(camera.distance, heightPx, camera.lat),
+    zoom: zoomForDistance(camera.distance, heightPx, camera.lat, fovDeg),
     pitch: Math.min(maxPitch, Math.max(0, camera.pitch)),
     bearing: camera.bearing,
     ...camera.elevation !== void 0 ? { elevation: camera.elevation } : {}
   };
 }
-function cameraOfMapView(view, heightPx) {
+function cameraOfMapView(view, heightPx, fovDeg) {
   return {
     lng: view.lng,
     lat: view.lat,
-    distance: distanceForZoom(view.zoom, heightPx, view.lat),
+    distance: distanceForZoom(view.zoom, heightPx, view.lat, fovDeg),
     pitch: view.pitch,
     bearing: view.bearing,
     ...view.elevation !== void 0 ? { elevation: view.elevation } : {}
@@ -905,7 +911,7 @@ var browserFrames = {
   cancel: (id) => globalThis.cancelAnimationFrame(id)
 };
 var INTERRUPTS = ["pointerdown", "wheel", "touchstart", "keydown"];
-function timelineOnMap(map, script, groundAtOption) {
+function timelineOnMap(map, script, groundAtOption, fovDeg) {
   const c = map.getCenter();
   const heightPx = map.getCanvas().clientHeight;
   const terrain = !!map.getTerrain?.() && !!map.queryTerrainElevation && !!map.getCenterElevation;
@@ -915,27 +921,30 @@ function timelineOnMap(map, script, groundAtOption) {
   const groundAt = !ownsHeight ? void 0 : groundAtOption ?? (terrain ? (lng, lat) => map.queryTerrainElevation({ lng, lat }) : () => 0);
   const startElevation = !ownsHeight ? void 0 : groundAtOption ? groundAtOption(c.lng, c.lat) ?? map.getCenterElevation?.() ?? 0 : map.getCenterElevation?.() ?? 0;
   const view = { lng: c.lng, lat: c.lat, zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(), ...startElevation !== void 0 ? { elevation: startElevation } : {} };
-  const timeline = buildTimeline(script.shots, cameraOfMapView(view, heightPx), heightPx, groundAt);
+  const timeline = buildTimeline(script.shots, cameraOfMapView(view, heightPx, fovDeg === void 0 ? void 0 : map.getVerticalFieldOfView?.()), heightPx, groundAt);
   if (ownsHeight) map.setCenterClampedToGround(false);
   return { timeline, restore: () => {
     if (ownsHeight) map.setCenterClampedToGround(wasClamped);
   } };
 }
-function zoomWarning(timeline, heightPx, maxZoom, dt = 0.5) {
+function zoomWarning(timeline, heightPx, maxZoom, dt = 0.5, fovDeg) {
   if (maxZoom === void 0) return void 0;
   let needed = -Infinity;
   for (let t = 0; t <= timeline.duration; t += dt) {
     const c = sampleTimeline(timeline, t).camera;
-    needed = Math.max(needed, zoomForDistance(c.distance, heightPx, c.lat));
+    needed = Math.max(needed, zoomForDistance(c.distance, heightPx, c.lat, fovDeg));
   }
   if (!(needed > maxZoom + 0.01)) return void 0;
   return `the tour needs zoom ${needed.toFixed(1)} but the map's maxZoom is ${maxZoom}: where it is closer than that the camera stands farther back; create the map with maxZoom ${Math.ceil(needed)} or more`;
 }
 function playShots(map, script, options = {}) {
-  const { timeline, restore } = timelineOnMap(map, script, options.groundAt);
+  const fov = options.fov_deg;
+  if (fov !== void 0 && !map.setVerticalFieldOfView) throw new Error("fov_deg: this map has no setVerticalFieldOfView");
+  if (fov !== void 0 && !(fov >= FOV_RANGE_DEG[0] && fov <= FOV_RANGE_DEG[1])) throw new Error(`fov_deg must be between ${FOV_RANGE_DEG[0]} and ${FOV_RANGE_DEG[1]}`);
+  const { timeline, restore } = timelineOnMap(map, script, options.groundAt, fov);
   const container = map.getContainer();
   const frames = options.frames ?? browserFrames;
-  const tooClose = zoomWarning(timeline, map.getCanvas().clientHeight, map.getMaxZoom?.());
+  const tooClose = zoomWarning(timeline, map.getCanvas().clientHeight, map.getMaxZoom?.(), void 0, fov);
   if (tooClose) (options.onWarning ?? ((m) => globalThis.console?.warn(`michiyuki: ${m}`)))(tooClose);
   let frame = 0, last, rate = finiteRate(options.rate ?? 1), shown = -1, ended = false, lastAhead = -Infinity;
   let time = rate < 0 ? timeline.duration : 0;
@@ -964,10 +973,11 @@ function playShots(map, script, options = {}) {
     if (options.onAhead && now - lastAhead >= (options.aheadEvery ?? 500)) {
       lastAhead = now;
       const h = map.getCanvas().clientHeight, maxPitch = map.getMaxPitch();
-      const views = rate === 0 ? [] : (options.ahead ?? [1.5, 3]).map((dt) => time + dt * rate).filter((t) => t > 0 && t < timeline.duration).map((t) => mapViewOf(sampleTimeline(timeline, t).camera, h, maxPitch));
+      const views = rate === 0 ? [] : (options.ahead ?? [1.5, 3]).map((dt) => time + dt * rate).filter((t) => t > 0 && t < timeline.duration).map((t) => mapViewOf(sampleTimeline(timeline, t).camera, h, maxPitch, fov));
       if (views.length > 0) options.onAhead(views);
     }
-    map.jumpTo(mapViewOf(camera, map.getCanvas().clientHeight, map.getMaxPitch()));
+    if (fov !== void 0 && map.getVerticalFieldOfView?.() !== fov) map.setVerticalFieldOfView(fov);
+    map.jumpTo(mapViewOf(camera, map.getCanvas().clientHeight, map.getMaxPitch(), fov));
     if (time >= timeline.duration && rate > 0) {
       end("done");
       return;
@@ -1093,18 +1103,18 @@ function fillOf(view, ring, by = "frame") {
   }
   return by === "width" ? (x1 - x0) / view.width : Math.max((x1 - x0) / view.width, (y1 - y0) / view.height);
 }
-function distanceForFill(look, centreZ, bearing, pitch, ring, fill, width, height, by = "frame") {
-  const view = (zoom) => ({ lng: look.lng, lat: look.lat, zoom, bearing, pitch, width, height, centreZ });
+function distanceForFill(look, centreZ, bearing, pitch, ring, fill, width, height, by = "frame", fovDeg) {
+  const view = (zoom) => ({ lng: look.lng, lat: look.lat, zoom, bearing, pitch, width, height, centreZ, fov_deg: fovDeg });
   let lo = 6, hi = 22;
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
     if (fillOf(view(mid), ring, by) < fill) lo = mid;
     else hi = mid;
   }
-  return distanceForZoom((lo + hi) / 2, height, look.lat);
+  return distanceForZoom((lo + hi) / 2, height, look.lat, fovDeg);
 }
 function place(look, centreZ, bearing, pitch, ring, fill, ctx) {
-  const distance = distanceForFill(look, centreZ, bearing, pitch, ring, fill, ctx.width, ctx.height);
+  const distance = distanceForFill(look, centreZ, bearing, pitch, ring, fill, ctx.width, ctx.height, "frame", ctx.fov_deg);
   const r = distance * Math.sin(pitch * DEG3);
   const cameraAt = unlocal(look, -Math.sin(bearing * DEG3) * r, -Math.cos(bearing * DEG3) * r);
   let sea = 0;
@@ -1154,7 +1164,7 @@ function toward(p, bearing, d) {
 }
 function fillAt(look, centreZ, bearing, r, h, ring, ctx, by = "frame") {
   const distance = Math.hypot(r, h), pitch = Math.atan2(r, h) / DEG3;
-  return fillOf({ lng: look.lng, lat: look.lat, zoom: zoomForDistance(distance, ctx.height, look.lat), bearing, pitch, width: ctx.width, height: ctx.height, centreZ }, ring, by);
+  return fillOf({ lng: look.lng, lat: look.lat, zoom: zoomForDistance(distance, ctx.height, look.lat, ctx.fov_deg), bearing, pitch, width: ctx.width, height: ctx.height, centreZ, fov_deg: ctx.fov_deg }, ring, by);
 }
 function radiusForFillAtHeight(look, centreZ, bearing, h, ring, fill, ctx, by = "frame") {
   let lo = Math.log(5), hi = Math.log(5e4);
@@ -1391,7 +1401,7 @@ function compilePlan(plan, ctx) {
       h = beat.framing.height_m;
       r1 = radiusForFillAtHeight(look, centreZ, end, h, ring, fill, ctx, fillBy);
     } else {
-      const d = distanceForFill(look, centreZ, end, pitch0, ring, fill, ctx.width, ctx.height, fillBy);
+      const d = distanceForFill(look, centreZ, end, pitch0, ring, fill, ctx.width, ctx.height, fillBy, ctx.fov_deg);
       h = d * Math.cos(pitch0 * DEG3);
       r1 = d * Math.sin(pitch0 * DEG3);
     }
@@ -2202,8 +2212,8 @@ function lintTimeline(timeline, o) {
   const frames = [];
   for (let t = 0; t <= timeline.duration + 1e-9; t += dt) {
     const { camera, index } = sampleTimeline(timeline, t);
-    const v = mapViewOf(camera, o.height);
-    const view = { lng: v.center[0], lat: v.center[1], zoom: v.zoom, bearing: v.bearing, pitch: v.pitch, width: o.width, height: o.height, centreZ: v.elevation ?? 0 };
+    const v = mapViewOf(camera, o.height, void 0, o.fov_deg);
+    const view = { lng: v.center[0], lat: v.center[1], zoom: v.zoom, bearing: v.bearing, pitch: v.pitch, width: o.width, height: o.height, centreZ: v.elevation ?? 0, fov_deg: o.fov_deg };
     frames.push({ t: +t.toFixed(3), shot: index, lng: +view.lng.toFixed(5), lat: +view.lat.toFixed(5), ...checkFrame(view, o) });
   }
   return { frames, shots: summarize(frames), diagnostics: diagnose(frames, o) };
@@ -2287,6 +2297,7 @@ function compileTour(input, o) {
     const result = compilePlan(input, {
       width: o.viewport.width,
       height: o.viewport.height,
+      fov_deg: o.viewport.fov_deg,
       ground: world.ground ?? (() => null),
       isSea: world.isSea ?? (() => false),
       ...world.top ? { top: world.top } : {}
@@ -2317,7 +2328,7 @@ function compileTour(input, o) {
       const notChecked = [];
       let lint = null;
       const ground = world.ground;
-      if (ground) lint = lintTimeline(timeline, { width: o.viewport.width, height: o.viewport.height, ground, hasData: world.hasData ?? (() => true), ...world.isSea ? { isSea: world.isSea } : {} });
+      if (ground) lint = lintTimeline(timeline, { width: o.viewport.width, height: o.viewport.height, fov_deg: o.viewport.fov_deg, ground, hasData: world.hasData ?? (() => true), ...world.isSea ? { isSea: world.isSea } : {} });
       else notChecked.push("clearance");
       if (!ground || !world.hasData) notChecked.push("data-edge");
       const cuts = flight.cuts.map((c) => {
@@ -2577,6 +2588,7 @@ export {
   FOLLOW_STEP_M,
   FOLLOW_VERTICAL_ACCEL,
   FOV,
+  FOV_RANGE_DEG,
   GROUND_STEP_M,
   MAX_FRAME_S,
   OWN_REACH_RELEASE,

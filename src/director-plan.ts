@@ -148,6 +148,8 @@ export interface DirectorPlan {
 export interface CompileContext {
   width: number;
   height: number;
+  /** Vertical field of view the plan is framed for, degrees (default: MapLibre's, 36.87). */
+  fov_deg?: number | undefined;
   /** Ground height (metres above sea level) at a point, where known. */
   ground: (lng: number, lat: number) => number | null;
   isSea: (lng: number, lat: number) => boolean;
@@ -279,21 +281,21 @@ export function fillOf(view: View, ring: ReadonlyArray<[number, number]>, by: Fi
 }
 
 /** The distance (metres, camera to look-at point) that gives the footprint `fill` of the frame. */
-export function distanceForFill(look: LngLat, centreZ: number, bearing: number, pitch: number, ring: ReadonlyArray<[number, number]>, fill: number, width: number, height: number, by: FillBy = "frame"): number {
-  const view = (zoom: number): View => ({ lng: look.lng, lat: look.lat, zoom, bearing, pitch, width, height, centreZ });
+export function distanceForFill(look: LngLat, centreZ: number, bearing: number, pitch: number, ring: ReadonlyArray<[number, number]>, fill: number, width: number, height: number, by: FillBy = "frame", fovDeg?: number): number {
+  const view = (zoom: number): View => ({ lng: look.lng, lat: look.lat, zoom, bearing, pitch, width, height, centreZ, fov_deg: fovDeg });
   // Fill grows with zoom; bisect the zoom between a far view and a near one.
   let lo = 6, hi = 22;
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
     if (fillOf(view(mid), ring, by) < fill) lo = mid; else hi = mid;
   }
-  return distanceForZoom((lo + hi) / 2, height, look.lat);
+  return distanceForZoom((lo + hi) / 2, height, look.lat, fovDeg);
 }
 
 interface Placement { bearing: number; pitch: number; distance: number; cameraAt: [number, number]; overSea: boolean; seaShare: number }
 
 function place(look: LngLat, centreZ: number, bearing: number, pitch: number, ring: ReadonlyArray<[number, number]>, fill: number, ctx: CompileContext): Placement {
-  const distance = distanceForFill(look, centreZ, bearing, pitch, ring, fill, ctx.width, ctx.height);
+  const distance = distanceForFill(look, centreZ, bearing, pitch, ring, fill, ctx.width, ctx.height, "frame", ctx.fov_deg);
   const r = distance * Math.sin(pitch * DEG);
   const cameraAt = unlocal(look, -Math.sin(bearing * DEG) * r, -Math.cos(bearing * DEG) * r);
   // The line of sight's ground from the camera to the subject's edge (the nearest footprint point along the bearing is not needed:
@@ -355,7 +357,7 @@ function toward(p: [number, number], bearing: number, d: number): [number, numbe
 /** The footprint's fill for a camera `r` metres out (horizontally) and `h` metres up from the look-at point, looking toward `bearing`. */
 function fillAt(look: LngLat, centreZ: number, bearing: number, r: number, h: number, ring: ReadonlyArray<[number, number]>, ctx: CompileContext, by: FillBy = "frame"): number {
   const distance = Math.hypot(r, h), pitch = Math.atan2(r, h) / DEG;
-  return fillOf({ lng: look.lng, lat: look.lat, zoom: zoomForDistance(distance, ctx.height, look.lat), bearing, pitch, width: ctx.width, height: ctx.height, centreZ }, ring, by);
+  return fillOf({ lng: look.lng, lat: look.lat, zoom: zoomForDistance(distance, ctx.height, look.lat, ctx.fov_deg), bearing, pitch, width: ctx.width, height: ctx.height, centreZ, fov_deg: ctx.fov_deg }, ring, by);
 }
 /** E046: the horizontal stand-off that gives `fill` at a fixed camera height `h` (fill shrinks as the camera backs off). */
 export function radiusForFillAtHeight(look: LngLat, centreZ: number, bearing: number, h: number, ring: ReadonlyArray<[number, number]>, fill: number, ctx: CompileContext, by: FillBy = "frame"): number {
@@ -640,7 +642,7 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
       h = beat.framing.height_m;
       r1 = radiusForFillAtHeight(look, centreZ, end, h, ring, fill, ctx, fillBy);
     } else {
-      const d = distanceForFill(look, centreZ, end, pitch0, ring, fill, ctx.width, ctx.height, fillBy);
+      const d = distanceForFill(look, centreZ, end, pitch0, ring, fill, ctx.width, ctx.height, fillBy, ctx.fov_deg);
       h = d * Math.cos(pitch0 * DEG); r1 = d * Math.sin(pitch0 * DEG);
     }
     // An orbit keeps its stand-off; the travel before it brings the camera there (its lead goes from one orbit's radius to the next's).

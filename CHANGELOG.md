@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `fov_deg`, the vertical field of view in degrees, for `compileTour` (`viewport.fov_deg`), `playShots`, `attachTour` (`play.fov_deg`),
+  the linter and `michiyuki compile --fov`. The player sets it on the map with the first frame and leaves it there. A script's camera
+  stands where it did, in a wider or narrower frame (its `zoom` and a track's `frame_place` are read at MapLibre's default, 36.87); a
+  plan's `fill` is of the frame at that angle, so the camera stands nearer or farther. Left out, nothing changes.
 - A new shot, `poses`: `{ "type": "poses", "step_s": 0.05, "eyes": [[lng, lat, alt, bearing, pitch], ...] }`, for a camera path computed
   elsewhere. At each step the camera is that eye; between steps it follows a curve through them, within 1 m of the straight line
   (`POSES_CURVE_M`). `packShotScript` packs its eyes. For a 40 s flight at 800 poses: 34,922 bytes of JSON and 20,027 packed, against

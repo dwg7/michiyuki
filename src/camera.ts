@@ -19,6 +19,8 @@ export interface View {
   height: number;
   /** Height in metres of the point the camera looks at. */
   centreZ: number;
+  /** Vertical field of view, degrees (default: MapLibre's, 36.87). */
+  fov_deg?: number | undefined;
   /**
    * E034: the ground height (metres) at a point, where it is known (the terrain); the tile selection then measures each tile at its own
    * ground instead of at `centreZ` (a ridge above the view's centre is nearer the camera). Undefined, or a point it returns no height
@@ -29,8 +31,16 @@ export interface View {
   canopy?: number;
 }
 
-/** MapLibre's vertical field of view, radians. */
+/** MapLibre's default vertical field of view, radians. */
 export const FOV = 0.6435011087932844;
+/** The vertical fields of view taken (degrees): what MapLibre itself draws. */
+export const FOV_RANGE_DEG: readonly [number, number] = [0.1, 150];
+/** The tangent of half the vertical field of view, `fovDeg` degrees (default: MapLibre's). */
+function tanHalfFov(fovDeg?: number): number {
+  if (fovDeg === undefined) return Math.tan(FOV / 2);
+  if (!(fovDeg >= FOV_RANGE_DEG[0] && fovDeg <= FOV_RANGE_DEG[1])) throw new Error(`fov_deg must be between ${FOV_RANGE_DEG[0]} and ${FOV_RANGE_DEG[1]}`);
+  return Math.tan((fovDeg * Math.PI) / 360);
+}
 
 export type V3 = [number, number, number];
 export const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -63,16 +73,16 @@ export interface CameraModel {
  * tall, at latitude `lat`: the centre is drawn at 512 * 2^zoom pixels per Mercator unit, and the camera sits where the
  * vertical field of view spans the canvas height. The same relation cameraModel uses; `zoomForDistance` inverts it.
  */
-export function distanceForZoom(zoom: number, heightPx: number, lat: number): number {
+export function distanceForZoom(zoom: number, heightPx: number, lat: number, fovDeg?: number): number {
   const K = EARTH_CIRCUMFERENCE_METRES * Math.cos((lat * Math.PI) / 180);
   const ppm = (512 * 2 ** zoom) / K; // pixels per metre at the view centre
-  return heightPx / 2 / Math.tan(FOV / 2) / ppm;
+  return heightPx / 2 / tanHalfFov(fovDeg) / ppm;
 }
 
 /** The MapLibre zoom that puts the camera `distance` metres from the point it looks at (the inverse of `distanceForZoom`). */
-export function zoomForDistance(distance: number, heightPx: number, lat: number): number {
+export function zoomForDistance(distance: number, heightPx: number, lat: number, fovDeg?: number): number {
   const K = EARTH_CIRCUMFERENCE_METRES * Math.cos((lat * Math.PI) / 180);
-  return Math.log2((heightPx / 2 / Math.tan(FOV / 2) / distance) * K / 512);
+  return Math.log2((heightPx / 2 / tanHalfFov(fovDeg) / distance) * K / 512);
 }
 
 export function cameraModel(view: View): CameraModel {
@@ -83,8 +93,8 @@ export function cameraModel(view: View): CameraModel {
   const f: V3 = [Math.sin(th) * Math.sin(ph), Math.cos(th) * Math.sin(ph), -Math.cos(ph)];
   const right: V3 = [Math.cos(th), -Math.sin(th), 0];
   const up: V3 = [right[1] * f[2] - right[2] * f[1], right[2] * f[0] - right[0] * f[2], right[0] * f[1] - right[1] * f[0]];
-  const tanHalf = Math.tan(FOV / 2);
-  const distance = distanceForZoom(view.zoom, view.height, view.lat);
+  const tanHalf = tanHalfFov(view.fov_deg);
+  const distance = distanceForZoom(view.zoom, view.height, view.lat, view.fov_deg);
   const position: V3 = [-f[0] * distance, -f[1] * distance, view.centreZ - f[2] * distance];
   return { K, mx, my, f, right, up, position, pxPerUnit: view.height / 2 / tanHalf };
 }

@@ -18,6 +18,8 @@ import { type Timeline } from "./shot-player.js";
 export interface LintOptions {
     width: number;
     height: number;
+    /** Vertical field of view, degrees (default: MapLibre's, 36.87). */
+    fov_deg?: number | undefined;
     /** Seconds between checked frames (default 0.1, as director.md asks). */
     dt?: number;
     /** The ground at a point as the map would have it at `zoom` (null: unknown). */

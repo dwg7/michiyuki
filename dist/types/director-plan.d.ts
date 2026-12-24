@@ -211,6 +211,8 @@ export interface DirectorPlan {
 export interface CompileContext {
     width: number;
     height: number;
+    /** Vertical field of view the plan is framed for, degrees (default: MapLibre's, 36.87). */
+    fov_deg?: number | undefined;
     /** Ground height (metres above sea level) at a point, where known. */
     ground: (lng: number, lat: number) => number | null;
     isSea: (lng: number, lat: number) => boolean;
@@ -277,7 +279,7 @@ export declare function centroid(ring: ReadonlyArray<[number, number]>): [number
 /** How much of the frame the footprint takes (the larger share of width and height) for a view; Infinity when a point is behind the camera. */
 export declare function fillOf(view: View, ring: ReadonlyArray<[number, number]>, by?: FillBy): number;
 /** The distance (metres, camera to look-at point) that gives the footprint `fill` of the frame. */
-export declare function distanceForFill(look: LngLat, centreZ: number, bearing: number, pitch: number, ring: ReadonlyArray<[number, number]>, fill: number, width: number, height: number, by?: FillBy): number;
+export declare function distanceForFill(look: LngLat, centreZ: number, bearing: number, pitch: number, ring: ReadonlyArray<[number, number]>, fill: number, width: number, height: number, by?: FillBy, fovDeg?: number): number;
 /**
  * The shortest dolly duration (seconds, to 0.1 s) between two distances at a pitch that keeps the ground flow (the camera's speed over its
  * height above the look-at point, director.md's comfort limit) under `maxGroundFlow` per second. Along the view axis the speed over the

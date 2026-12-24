@@ -23,7 +23,8 @@ export interface World {
   hasData?: (lng: number, lat: number) => boolean;
 }
 
-export interface Viewport { width: number; height: number }
+/** The frame, in CSS pixels; `fov_deg` is its vertical field of view (default: MapLibre's, 36.87): play with the same one. */
+export interface Viewport { width: number; height: number; fov_deg?: number | undefined }
 
 export { DEFAULT_LIMITS, type Limits } from "./limits.js";
 
@@ -82,7 +83,7 @@ export function compileTour(input: DirectorPlan | { shots: unknown[] }, o: TourO
   let reports: BeatReport[] = [], diagnostics: PlanDiagnostic[] = [], json: unknown = input;
   if (isPlan(input)) {
     const result = compilePlan(input, {
-      width: o.viewport.width, height: o.viewport.height,
+      width: o.viewport.width, height: o.viewport.height, fov_deg: o.viewport.fov_deg,
       ground: world.ground ?? (() => null), isSea: world.isSea ?? (() => false), ...(world.top ? { top: world.top } : {}),
     });
     const errors = result.diagnostics.filter((d) => d.severity === "error");
@@ -108,7 +109,7 @@ export function compileTour(input: DirectorPlan | { shots: unknown[] }, o: TourO
       const notChecked: CheckResult["notChecked"] = [];
       let lint: LintResult | null = null;
       const ground = world.ground;
-      if (ground) lint = lintTimeline(timeline, { width: o.viewport.width, height: o.viewport.height, ground, hasData: world.hasData ?? (() => true), ...(world.isSea ? { isSea: world.isSea } : {}) });
+      if (ground) lint = lintTimeline(timeline, { width: o.viewport.width, height: o.viewport.height, fov_deg: o.viewport.fov_deg, ground, hasData: world.hasData ?? (() => true), ...(world.isSea ? { isSea: world.isSea } : {}) });
       else notChecked.push("clearance");
       if (!ground || !world.hasData) notChecked.push("data-edge");
       // What the flight's numbers leave out is said: one warning for each cut.

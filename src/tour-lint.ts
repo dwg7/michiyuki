@@ -19,6 +19,8 @@ import { mapViewOf, sampleTimeline, type Timeline } from "./shot-player.js";
 export interface LintOptions {
   width: number;
   height: number;
+  /** Vertical field of view, degrees (default: MapLibre's, 36.87). */
+  fov_deg?: number | undefined;
   /** Seconds between checked frames (default 0.1, as director.md asks). */
   dt?: number;
   /** The ground at a point as the map would have it at `zoom` (null: unknown). */
@@ -124,8 +126,8 @@ export function lintTimeline(timeline: Timeline, o: LintOptions): LintResult {
   const frames: FrameCheck[] = [];
   for (let t = 0; t <= timeline.duration + 1e-9; t += dt) {
     const { camera, index } = sampleTimeline(timeline, t);
-    const v = mapViewOf(camera, o.height);
-    const view: View = { lng: v.center[0], lat: v.center[1], zoom: v.zoom, bearing: v.bearing, pitch: v.pitch, width: o.width, height: o.height, centreZ: v.elevation ?? 0 };
+    const v = mapViewOf(camera, o.height, undefined, o.fov_deg);
+    const view: View = { lng: v.center[0], lat: v.center[1], zoom: v.zoom, bearing: v.bearing, pitch: v.pitch, width: o.width, height: o.height, centreZ: v.elevation ?? 0, fov_deg: o.fov_deg };
     frames.push({ t: +t.toFixed(3), shot: index, lng: +view.lng.toFixed(5), lat: +view.lat.toFixed(5), ...checkFrame(view, o) });
   }
   return { frames, shots: summarize(frames), diagnostics: diagnose(frames, o) };

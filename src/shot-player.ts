@@ -32,7 +32,7 @@
  *   map's view when playing starts). A shot whose look-at point differs from where the camera is pointed starts with a
  *   cut, except `traverse`, which travels.
  */
-import { distanceForZoom, FOV, zoomForDistance } from "./camera.js";
+import { distanceForZoom, FOV, FOV_RANGE_DEG, zoomForDistance } from "./camera.js";
 import { unpackShotScript } from "./shot-packing.js";
 import { arcAt, DEFAULT_TRACK_MOTION, roundCorners, segmentAt, speedProfile, type TrackMotion } from "./track-motion.js";
 import { blended, blendOf, type JointBlend } from "./joint-blend.js";
@@ -779,10 +779,10 @@ function sampleSegments(segments: readonly TimelineSegment[], time: number, star
 }
 
 /** The MapLibre view for a camera on a canvas `heightPx` tall; pitch is kept within [0, maxPitch]. */
-export function mapViewOf(camera: CameraState, heightPx: number, maxPitch = 85): MapView {
+export function mapViewOf(camera: CameraState, heightPx: number, maxPitch = 85, fovDeg?: number): MapView {
   return {
     center: [camera.lng, camera.lat],
-    zoom: zoomForDistance(camera.distance, heightPx, camera.lat),
+    zoom: zoomForDistance(camera.distance, heightPx, camera.lat, fovDeg),
     pitch: Math.min(maxPitch, Math.max(0, camera.pitch)),
     bearing: camera.bearing,
     ...(camera.elevation !== undefined ? { elevation: camera.elevation } : {}),
@@ -792,9 +792,9 @@ export function mapViewOf(camera: CameraState, heightPx: number, maxPitch = 85):
 export interface MapView { center: [number, number]; zoom: number; pitch: number; bearing: number; elevation?: number }
 
 /** The camera of a MapLibre view (the inverse of `mapViewOf`, for the starting point). */
-export function cameraOfMapView(view: { lng: number; lat: number; zoom: number; pitch: number; bearing: number; elevation?: number }, heightPx: number): CameraState {
+export function cameraOfMapView(view: { lng: number; lat: number; zoom: number; pitch: number; bearing: number; elevation?: number }, heightPx: number, fovDeg?: number): CameraState {
   return {
-    lng: view.lng, lat: view.lat, distance: distanceForZoom(view.zoom, heightPx, view.lat), pitch: view.pitch, bearing: view.bearing,
+    lng: view.lng, lat: view.lat, distance: distanceForZoom(view.zoom, heightPx, view.lat, fovDeg), pitch: view.pitch, bearing: view.bearing,
     ...(view.elevation !== undefined ? { elevation: view.elevation } : {}),
   };
 }
@@ -812,6 +812,9 @@ export interface PlayerMap {
   /** The map's largest zoom (MapLibre: 22 unless the map is made with `maxZoom`); the player warns when the tour needs more. */
   getMaxZoom?(): number;
   getCanvas(): { clientHeight: number };
+  /** The map's vertical field of view, degrees; needed only to play with `fov_deg`. */
+  getVerticalFieldOfView?(): number;
+  setVerticalFieldOfView?(fov: number): unknown;
   /** With terrain (MapLibre): the look-at point's height, the ground at a point, and the switch that keeps the look-at point on the ground. */
   getCenterElevation?(): number;
   queryTerrainElevation?(lngLat: { lng: number; lat: number }): number | null | undefined;
@@ -844,6 +847,12 @@ export interface PlayOptions {
    * look-at point's height with or without terrain, as it does with terrain. With terrain it replaces the terrain's own query.
    */
   groundAt?: GroundAt;
+  /**
+   * The vertical field of view to play with, degrees (default: MapLibre's own, 36.87, and the map is not touched). The player sets it on
+   * the map with the first frame and leaves it there, so the view stays as the tour left it. The camera stands where it would without
+   * it, only the frame is wider or narrower: a script's `zoom` and a track's `frame_place` are read at the default field of view.
+   */
+  fov_deg?: number | undefined;
   /** The frame clock (default: the browser's requestAnimationFrame); tests pass their own. */
   frames?: FrameClock;
   /**
@@ -893,7 +902,7 @@ const INTERRUPTS = ["pointerdown", "wheel", "touchstart", "keydown"] as const;
  * The script's timeline from the map's present view, as the player builds it: with terrain, or with `groundAt`, the player sets the
  * look-at point's height itself (see the file comment) and switches the map's clamping off; `restore` switches it back.
  */
-export function timelineOnMap(map: PlayerMap, script: ShotScript, groundAtOption?: GroundAt): { timeline: Timeline; restore: () => void } {
+export function timelineOnMap(map: PlayerMap, script: ShotScript, groundAtOption?: GroundAt, fovDeg?: number): { timeline: Timeline; restore: () => void } {
   const c = map.getCenter();
   const heightPx = map.getCanvas().clientHeight;
   const terrain = !!map.getTerrain?.() && !!map.queryTerrainElevation && !!map.getCenterElevation;
@@ -904,7 +913,7 @@ export function timelineOnMap(map: PlayerMap, script: ShotScript, groundAtOption
   const groundAt: GroundAt | undefined = !ownsHeight ? undefined : groundAtOption ?? (terrain ? (lng, lat) => map.queryTerrainElevation!({ lng, lat }) : () => 0);
   const startElevation = !ownsHeight ? undefined : groundAtOption ? groundAtOption(c.lng, c.lat) ?? map.getCenterElevation?.() ?? 0 : map.getCenterElevation?.() ?? 0;
   const view = { lng: c.lng, lat: c.lat, zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(), ...(startElevation !== undefined ? { elevation: startElevation } : {}) };
-  const timeline = buildTimeline(script.shots, cameraOfMapView(view, heightPx), heightPx, groundAt);
+  const timeline = buildTimeline(script.shots, cameraOfMapView(view, heightPx, fovDeg === undefined ? undefined : map.getVerticalFieldOfView?.()), heightPx, groundAt);
   if (ownsHeight) map.setCenterClampedToGround!(false);
   return { timeline, restore: () => { if (ownsHeight) map.setCenterClampedToGround!(wasClamped); } };
 }
@@ -913,22 +922,25 @@ export function timelineOnMap(map: PlayerMap, script: ShotScript, groundAtOption
  * A map cannot be zoomed past its `maxZoom`: it does so silently, and the camera then stands farther from what it looks at than
  * planned (a street-level track needs about zoom 23). The warning to give for a timeline on such a map, sampled every `dt` seconds.
  */
-export function zoomWarning(timeline: Timeline, heightPx: number, maxZoom: number | undefined, dt = 0.5): string | undefined {
+export function zoomWarning(timeline: Timeline, heightPx: number, maxZoom: number | undefined, dt = 0.5, fovDeg?: number): string | undefined {
   if (maxZoom === undefined) return undefined;
   let needed = -Infinity;
   for (let t = 0; t <= timeline.duration; t += dt) {
     const c = sampleTimeline(timeline, t).camera;
-    needed = Math.max(needed, zoomForDistance(c.distance, heightPx, c.lat));
+    needed = Math.max(needed, zoomForDistance(c.distance, heightPx, c.lat, fovDeg));
   }
   if (!(needed > maxZoom + 0.01)) return undefined;
   return `the tour needs zoom ${needed.toFixed(1)} but the map's maxZoom is ${maxZoom}: where it is closer than that the camera stands farther back; create the map with maxZoom ${Math.ceil(needed)} or more`;
 }
 
 export function playShots(map: PlayerMap, script: ShotScript, options: PlayOptions = {}): TourHandle {
-  const { timeline, restore } = timelineOnMap(map, script, options.groundAt);
+  const fov = options.fov_deg;
+  if (fov !== undefined && !map.setVerticalFieldOfView) throw new Error("fov_deg: this map has no setVerticalFieldOfView");
+  if (fov !== undefined && !(fov >= FOV_RANGE_DEG[0] && fov <= FOV_RANGE_DEG[1])) throw new Error(`fov_deg must be between ${FOV_RANGE_DEG[0]} and ${FOV_RANGE_DEG[1]}`);
+  const { timeline, restore } = timelineOnMap(map, script, options.groundAt, fov);
   const container = map.getContainer();
   const frames = options.frames ?? browserFrames;
-  const tooClose = zoomWarning(timeline, map.getCanvas().clientHeight, map.getMaxZoom?.());
+  const tooClose = zoomWarning(timeline, map.getCanvas().clientHeight, map.getMaxZoom?.(), undefined, fov);
   if (tooClose) (options.onWarning ?? ((m: string) => (globalThis as unknown as { console?: { warn(m: string): void } }).console?.warn(`michiyuki: ${m}`)))(tooClose);
   let frame = 0, last: number | undefined, rate = finiteRate(options.rate ?? 1), shown = -1, ended = false, lastAhead = -Infinity;
   let time = rate < 0 ? timeline.duration : 0; // played backward from the start: from the end
@@ -953,10 +965,12 @@ export function playShots(map: PlayerMap, script: ShotScript, options: PlayOptio
       lastAhead = now;
       const h = map.getCanvas().clientHeight, maxPitch = map.getMaxPitch();
       // Ahead in the direction of play, by tour seconds (the wall-clock lead times the rate); none while paused.
-      const views = rate === 0 ? [] : (options.ahead ?? [1.5, 3]).map((dt) => time + dt * rate).filter((t) => t > 0 && t < timeline.duration).map((t) => mapViewOf(sampleTimeline(timeline, t).camera, h, maxPitch));
+      const views = rate === 0 ? [] : (options.ahead ?? [1.5, 3]).map((dt) => time + dt * rate).filter((t) => t > 0 && t < timeline.duration).map((t) => mapViewOf(sampleTimeline(timeline, t).camera, h, maxPitch, fov));
       if (views.length > 0) options.onAhead(views);
     }
-    map.jumpTo(mapViewOf(camera, map.getCanvas().clientHeight, map.getMaxPitch()));
+    // With the first frame, not before it: the map is never drawn with the new field of view at the old zoom.
+    if (fov !== undefined && map.getVerticalFieldOfView?.() !== fov) map.setVerticalFieldOfView!(fov);
+    map.jumpTo(mapViewOf(camera, map.getCanvas().clientHeight, map.getMaxPitch(), fov));
     if (time >= timeline.duration && rate > 0) { end("done"); return; }
     frame = frames.request(tick);
   };

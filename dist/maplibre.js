@@ -294,6 +294,7 @@ async function attachTour(map, options) {
     map.addControl(control, options.control || "top-right");
     control.show({ kind: "loading" });
   }
+  const fov = options.play?.fov_deg;
   let input;
   let script, compiled = null, terrain = null;
   let warnings = [];
@@ -310,9 +311,9 @@ async function attachTour(map, options) {
       if (!ground && hasTerrain) ground = countedGround(map, terrain = { samples: 0, unverified: 0 });
       const c = map.getCenter();
       compiled = compileTour(input, {
-        viewport: { width: canvas.clientWidth, height: canvas.clientHeight },
+        viewport: { width: canvas.clientWidth, height: canvas.clientHeight, fov_deg: fov },
         world: { ...options.world, ground: ground ? (lng, lat) => ground(lng, lat) ?? null : () => 0 },
-        start: cameraOfMapView({ lng: c.lng, lat: c.lat, zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }, canvas.clientHeight)
+        start: cameraOfMapView({ lng: c.lng, lat: c.lat, zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }, canvas.clientHeight, fov === void 0 ? void 0 : map.getVerticalFieldOfView())
       });
       script = compiled.script;
       warnings.push(...compiled.diagnostics.map((d) => `${d.layer}${d.beat === null ? "" : `, beat ${d.beat + 1}`}: ${d.message}`));
@@ -326,7 +327,7 @@ async function attachTour(map, options) {
   const layer = new TrackLayer();
   let pathShown = options.path !== void 0 && options.path !== false;
   const lay = () => {
-    const { timeline, restore } = timelineOnMap(map, script, options.groundAt);
+    const { timeline, restore } = timelineOnMap(map, script, options.groundAt, fov);
     restore();
     layer.setTrack(tourTrack(timeline), typeof options.path === "object" ? options.path : void 0);
   };
@@ -342,11 +343,11 @@ async function attachTour(map, options) {
     control?.setPath(shown);
   };
   const warnZoom = (timeline) => {
-    const message = zoomWarning(timeline, map.getCanvas().clientHeight, map.getMaxZoom?.());
+    const message = zoomWarning(timeline, map.getCanvas().clientHeight, map.getMaxZoom?.(), void 0, fov);
     if (message && !warnings.includes(message)) warnings.push(message);
   };
   const timelineNow = () => {
-    const laid = timelineOnMap(map, script, options.groundAt);
+    const laid = timelineOnMap(map, script, options.groundAt, fov);
     laid.restore();
     return laid.timeline;
   };
