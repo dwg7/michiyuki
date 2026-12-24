@@ -30,6 +30,7 @@
 import { DEFAULT_MAX_BEARING_RATE_DPS, EYE_LIMITS, FOLLOW_MAX_GRADIENT, FOLLOW_VERTICAL_ACCEL, TRACK_LIMITS } from "./limits.js";
 export { DEFAULT_MAX_BEARING_RATE_DPS, EYE_LIMITS, FOLLOW_MAX_GRADIENT, FOLLOW_VERTICAL_ACCEL };
 import { cameraModel, distanceForZoom, mercator, zoomForDistance, type View } from "./camera.js";
+import { MAX_FLOW, timedFollow, type TimedStop } from "./timed-follow.js";
 import { cameraAtEye, type EyePose, type LngLat, type Shot } from "./shot-player.js";
 
 export type PlanFrom = "sea" | { bearing_deg: number };
@@ -49,6 +50,14 @@ export type FillBy = "frame" | "width";
  * foot, 1: its top; default 0.5) when it stands (`structure`), else on the ground.
  */
 export interface PlanLandmark { subject: string; near_m?: number; far_m?: number; height_share?: number }
+
+/**
+ * A sight on a timed follow (`stops`): held for `hold_s` seconds, the camera `height_m` above the ground there and still moving. `pass`
+ * is the side of the subject it goes round on: `sea` (a cape, seen from off its tip), `land` (a town, with the sea behind it), or `left`
+ * or `right` as flown; left out, it stays on the line. `radius_m`: how far off (default 2.8 times the height). When the seconds do not
+ * hold all the stops, those with the lowest `priority` (default 0) are dropped, among equals the last on the line, and named in a warning.
+ */
+export interface PlanStop { subject: string; hold_s: number; height_m: number; pass?: "sea" | "land" | "left" | "right"; radius_m?: number; priority?: number }
 
 export interface PlanSubject {
   name: string;
@@ -104,8 +113,10 @@ export type PlanMotion =
    * in metres of the smoothing the compiler lays on the line (and on the framing's leads and heights along it); a mapped centre line
    * has a kink at every vertex, and a wider smoothing cuts its corners further and turns the camera more gently (default
    * `FOLLOW_SMOOTH_M`, 200: what every follow has had).
+   * With `stops` it is a timed follow: it takes the beat's `timing.duration_s`, low and slow at the stops and high and fast between them
+   * (timed-follow.ts); `framing.height_m` is its height between them, raised when the time asks for it. It becomes a `poses` shot.
    */
-  | { type: "follow"; line: string; speed_mps?: number; framing_at?: PlanFramingAt[]; landmarks?: PlanLandmark[]; swing_s?: number; smooth_m?: number }
+  | { type: "follow"; line: string; speed_mps?: number; framing_at?: PlanFramingAt[]; landmarks?: PlanLandmark[]; swing_s?: number; smooth_m?: number; stops?: PlanStop[] }
   /**
    * E059 (proposed): the camera standing at `at`, looking toward `bearing_deg` at the framing's `pitch_deg`, `height_m` above the ground
    * there (the framing's) or at `alt_m` above sea level (a roof, which the ground does not hold). After another `eye` beat the camera
@@ -187,6 +198,9 @@ export interface BeatReport {
   framed?: Array<{ point: number; height_m: number; pitch_deg: number; lead_m: number }>;
   /** E053: the standing subjects a travel gazes at or passes by, with the heights used (metres above sea level). */
   structures?: Array<{ name: string; foot_m: number; top_m: number }>;
+  /** A follow with `stops`: the seconds of the beat each stop kept is held, and the greatest height above the ground, metres. */
+  stops?: Array<{ name: string; from_s: number; to_s: number }>;
+  top_m?: number;
   /** E046: the sweep an orbit flies (the plan's, adjusted to end facing the way out when a travel follows). */
   sweep_deg?: number;
 }
@@ -719,6 +733,40 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
       if (!(pitch > 0 && pitch < 85)) { err("framing", i, "a follow needs framing.pitch_deg between 0 and 85"); return; }
       if (m.speed_mps !== undefined && !(m.speed_mps > 0)) { err("motion", i, "speed_mps must be positive"); return; }
       if (m.smooth_m !== undefined && !(m.smooth_m > 0)) { err("motion", i, "smooth_m must be positive"); return; }
+      if (m.stops) {
+        const seconds = beat.timing?.duration_s;
+        if (!(seconds !== undefined && seconds > 3)) { err("timing", i, "a follow with stops needs timing.duration_s, more than 3 seconds"); return; }
+        if (line.path.some((p) => p.length === 3)) { err("motion", i, `line "${m.line}": a follow with stops takes its heights from the ground, not from the line`); return; }
+        const unused = (["speed_mps", "framing_at", "landmarks", "swing_s", "smooth_m"] as const).filter((k) => m[k] !== undefined);
+        if (unused.length) warn("motion", i, `not used by a follow with stops: ${unused.join(", ")}`);
+        if (beat.timing?.pace !== undefined) warn("timing", i, "a follow with stops takes its duration_s; pace is not used");
+        const stops: TimedStop[] = [];
+        for (const q of m.stops) {
+          const s = plan.subjects[q.subject];
+          if (!s) { err("subject", i, `stops: unknown subject "${q.subject}"`); return; }
+          if (!(q.hold_s > 0) || !(q.height_m > 0) || !((q.radius_m ?? 1) > 0)) { err("motion", i, `stops: ${q.subject} needs a positive hold_s and height_m (and radius_m, when given)`); return; }
+          if (q.pass !== undefined && !["sea", "land", "left", "right"].includes(q.pass)) { err("motion", i, `stops: ${q.subject}: pass is sea, land, left or right`); return; }
+          const at = lookOf(s), st = s.structure ? standing(q.subject, i) : undefined;
+          if (s.structure && !st) return;
+          stops.push({ name: q.subject, at: [at.lng, at.lat], height: q.height_m, hold: q.hold_s, priority: q.priority ?? 0, ...(q.pass ? { pass: q.pass } : {}), ...(q.radius_m !== undefined ? { radius: q.radius_m } : {}), ...(st ? { alt: (st.foot + st.top) / 2 } : {}) });
+        }
+        const f = timedFollow({ line: line.path, seconds, height: h, pitch, stops, ground: ctx.ground, isSea: ctx.isSea });
+        if (f.dropped.length) warn("timing", i, `${seconds} s do not hold every stop: dropped ${f.dropped.join(", ")}`);
+        if (f.flow > MAX_FLOW) warn("timing", i, `${Math.round(f.length / 1000)} km in ${seconds} s goes by at ${f.flow.toFixed(1)} heights per second (comfortable: ${MAX_FLOW} at most)`);
+        for (const name of f.wrongSide) warn("motion", i, `${name}: the camera is not over the ${m.stops.find((q) => q.subject === name)!.pass} all the while it is held`);
+        for (const name of f.hidden) warn("framing", i, `${name}: the ground hides it for part of the time it is held`);
+        if (f.unknownGround) warn("motion", i, `the ground is unknown under ${f.unknownGround} of ${f.eyes.length} poses; the height of the one before is used`);
+        shots.push({ type: "poses", subject: beat.subject, intent: beat.purpose, step_s: f.step_s, eyes: f.eyes } as unknown as Shot);
+        const e = f.eyes[f.eyes.length - 1]!, end: EyePose = { lng: e[0], lat: e[1], alt: e[2], bearing: e[3], pitch: e[4] };
+        const c = cameraAtEye(end, ctx.ground(e[0], e[1]) ?? 0);
+        reports.push({
+          beat: i, motion: "follow", look_at: [+c.lng.toFixed(6), +c.lat.toFixed(6)], bearing: Math.round(end.bearing), pitch: round1(end.pitch), range_m: Math.round(c.distance), height_m: h,
+          camera_at: [+e[0].toFixed(5), +e[1].toFixed(5)], camera_over_sea: ctx.isSea(e[0], e[1]), sea_share: 0, fill: null, duration_s: seconds,
+          length_m: Math.round(f.length), min_clearance_m: Math.round(f.minClearance), stops: f.stops, top_m: Math.round(f.top),
+        });
+        eye = end;
+        return;
+      }
       if (beat.timing?.duration_s !== undefined) warn("timing", i, "a follow's seconds come from its speed; duration_s is not used (pace, speed_mps)");
       // E058: the line's points as framing keys, in geodesic metres along it — the measure followPath samples in.
       const along = [0];

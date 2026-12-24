@@ -54,6 +54,20 @@ export interface PlanLandmark {
     far_m?: number;
     height_share?: number;
 }
+/**
+ * A sight on a timed follow (`stops`): held for `hold_s` seconds, the camera `height_m` above the ground there and still moving. `pass`
+ * is the side of the subject it goes round on: `sea` (a cape, seen from off its tip), `land` (a town, with the sea behind it), or `left`
+ * or `right` as flown; left out, it stays on the line. `radius_m`: how far off (default 2.8 times the height). When the seconds do not
+ * hold all the stops, those with the lowest `priority` (default 0) are dropped, among equals the last on the line, and named in a warning.
+ */
+export interface PlanStop {
+    subject: string;
+    hold_s: number;
+    height_m: number;
+    pass?: "sea" | "land" | "left" | "right";
+    radius_m?: number;
+    priority?: number;
+}
 export interface PlanSubject {
     name: string;
     /** The subject's outline on the ground, [lng, lat] (an open ring: the last point is joined to the first). */
@@ -139,6 +153,8 @@ export type PlanMotion = {
  * in metres of the smoothing the compiler lays on the line (and on the framing's leads and heights along it); a mapped centre line
  * has a kink at every vertex, and a wider smoothing cuts its corners further and turns the camera more gently (default
  * `FOLLOW_SMOOTH_M`, 200: what every follow has had).
+ * With `stops` it is a timed follow: it takes the beat's `timing.duration_s`, low and slow at the stops and high and fast between them
+ * (timed-follow.ts); `framing.height_m` is its height between them, raised when the time asks for it. It becomes a `poses` shot.
  */
  | {
     type: "follow";
@@ -148,6 +164,7 @@ export type PlanMotion = {
     landmarks?: PlanLandmark[];
     swing_s?: number;
     smooth_m?: number;
+    stops?: PlanStop[];
 }
 /**
  * E059 (proposed): the camera standing at `at`, looking toward `bearing_deg` at the framing's `pitch_deg`, `height_m` above the ground
@@ -262,6 +279,13 @@ export interface BeatReport {
         foot_m: number;
         top_m: number;
     }>;
+    /** A follow with `stops`: the seconds of the beat each stop kept is held, and the greatest height above the ground, metres. */
+    stops?: Array<{
+        name: string;
+        from_s: number;
+        to_s: number;
+    }>;
+    top_m?: number;
     /** E046: the sweep an orbit flies (the plan's, adjusted to end facing the way out when a travel follows). */
     sweep_deg?: number;
 }

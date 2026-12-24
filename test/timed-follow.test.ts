@@ -1,0 +1,121 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { cameraModel, compileTour, eyeOf, mapViewOf, mercator, type DirectorPlan, type EyePose, type Tour, type World } from "../src/index.js";
+
+// A coast made up for this test, in metres east and north of (143, 43.5): the coast runs east with a bay and a headland's kink, then up
+// one side of a peninsula 70 km long and 18 km wide at its root, round its tip and down the other side, then on east. Sea to the north.
+const DEG = Math.PI / 180, M = 40075016.68557849 / 360, KX = M * Math.cos(43.5 * DEG);
+const geo = ([x, y]: readonly [number, number]): [number, number] => [143 + x / KX, 43.5 + y / M];
+const plane = (lng: number, lat: number): [number, number] => [(lng - 143) * KX, (lat - 43.5) * M];
+const km = (list: Array<[number, number]>): Array<[number, number]> => list.map(([x, y]) => [x * 1000, y * 1000]);
+const COAST = km([[0, 0], [30, 3], [60, -4], [90, 5], [120, 2], [150, 8], [180, 0], [190, 18], [199, 45], [205, 68], [208, 70], [211, 67], [212, 45], [213, 20], [220, -5], [260, 4], [300, -3], [330, 6], [362, 0]]);
+const TIP = COAST[10]!, TOWN: [number, number] = [90_000, 3_000];
+const LAND = [...COAST, [362_000, -300_000], [0, -300_000]] as Array<[number, number]>;
+const onLand = (x: number, y: number): boolean => {
+  let inside = false;
+  for (let i = 0, j = LAND.length - 1; i < LAND.length; j = i++) {
+    const [ax, ay] = LAND[i]!, [bx, by] = LAND[j]!;
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+  }
+  return inside;
+};
+const fromCoast = (x: number, y: number): number => COAST.slice(1).reduce((m, b, i) => {
+  const a = COAST[i]!, d = [b[0] - a[0], b[1] - a[1]] as const, f = Math.min(1, Math.max(0, ((x - a[0]) * d[0] + (y - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2)));
+  return Math.min(m, Math.hypot(x - a[0] - f * d[0], y - a[1] - f * d[1]));
+}, Infinity);
+/** Mountains: 220 m up for every kilometre inland, to 1,600 m (the peninsula has a ridge along it). */
+const height = (x: number, y: number): number => (onLand(x, y) ? Math.min(1600, 0.22 * fromCoast(x, y)) : 0);
+const world: World = { ground: (lng, lat) => height(...plane(lng, lat)), isSea: (lng, lat) => !onLand(...plane(lng, lat)) };
+
+const spot = (name: string, p: readonly [number, number]) => ({ name, footprint: ([[-200, -200], [200, -200], [200, 200], [-200, 200]] as const).map(([x, y]) => geo([p[0] + x, p[1] + y])), look_at: geo(p) });
+const plan = (seconds = 40, more: object[] = []): DirectorPlan => ({
+  title: "a coast", subjects: { cape: spot("Cape", TIP), town: spot("Town", TOWN), far: spot("Far", [300_000, -3_000]), farther: spot("Farther", [330_000, 6_000]) },
+  lines: { coast: { name: "coast", path: COAST.map(geo) } },
+  beats: [{
+    purpose: "the coast", subject: "coast", framing: { height_m: 1800, pitch_deg: 72 }, timing: { duration_s: seconds },
+    motion: { type: "follow", line: "coast", stops: [
+      { subject: "town", hold_s: 4.8, height_m: 1300, pass: "land", priority: 1 }, { subject: "cape", hold_s: 5, height_m: 1700, pass: "sea", priority: 2 }, ...more,
+    ] as never },
+  }],
+});
+
+const SCREENS = [[1280, 720], [375, 812]] as const;
+const eyesOf = (tour: Tour): EyePose[] => Array.from({ length: Math.round(tour.duration / 0.05) + 1 }, (_, k) => eyeOf(tour.sample(k * 0.05).camera));
+/** Where a point is in the frame, -1 to 1, right and up. */
+function inFrame(tour: Tour, t: number, p: readonly [number, number], width: number, h: number): { x: number; y: number } | null {
+  const c = tour.sample(t).camera, v = mapViewOf(c, h);
+  const m = cameraModel({ lng: c.lng, lat: c.lat, zoom: v.zoom, bearing: c.bearing, pitch: c.pitch, width, height: h, centreZ: c.elevation ?? 0 });
+  const [X, Y] = mercator(...geo(p)), r = [(X - m.mx) * m.K - m.position[0], -(Y - m.my) * m.K - m.position[1], height(...p) - m.position[2]] as const;
+  const on = (a: readonly number[]): number => r[0] * a[0]! + r[1] * a[1]! + r[2] * a[2]!, z = on(m.f);
+  return z > 0 ? { x: ((on(m.right) / z) * m.pxPerUnit) / (width / 2), y: ((on(m.up) / z) * m.pxPerUnit) / (h / 2) } : null;
+}
+/** The longest run (first and last sample, 0.05 s apart) for which `ok` holds. */
+function longest(n: number, ok: (k: number) => boolean): [number, number] {
+  let best: [number, number] = [0, 0], from = -1;
+  for (let k = 0; k <= n; k++) if (k < n && ok(k)) { if (from < 0) from = k; } else if (from >= 0) { if (k - 1 - from > best[1] - best[0]) best = [from, k - 1]; from = -1; }
+  return best;
+}
+const turned = (a: number, b: number): number => Math.abs(((b - a + 540) % 360) - 180);
+
+test("a follow with stops takes the seconds asked for, 0.05 s at most off", () => {
+  for (const s of [25, 40, 61.37]) assert.ok(Math.abs(compileTour(plan(s), { viewport: { width: 1280, height: 720 }, world }).duration - s) <= 0.05);
+});
+
+test("the cape and the town are held: 4 s on end within 9 km, in the middle of the frame, on a wide and a tall screen", (t) => {
+  for (const [w, h] of SCREENS) {
+    const tour = compileTour(plan(), { viewport: { width: w, height: h }, world }), eyes = eyesOf(tour);
+    assert.deepEqual(tour.diagnostics, []);
+    for (const [name, p] of [["cape", TIP], ["town", TOWN]] as const) {
+      const run = longest(eyes.length, (k) => {
+        const f = inFrame(tour, k * 0.05, p, w, h), e = plane(eyes[k]!.lng, eyes[k]!.lat);
+        return !!f && Math.abs(f.x) <= 0.75 && f.y <= 0.6 && f.y >= -0.76 && Math.hypot(e[0] - p[0], e[1] - p[1]) < 9000;
+      });
+      const seconds = (run[1] - run[0]) * 0.05;
+      t.diagnostic(`${w}x${h} ${name}: ${seconds.toFixed(2)} s`);
+      assert.ok(seconds >= 4, `${w}x${h}: ${name} held ${seconds} s`);
+      if (name === "cape") for (let k = run[0]; k <= run[1]; k++) {
+        const e = eyes[k]!, [x, y] = plane(e.lng, e.lat);
+        assert.ok(!onLand(x, y), `the camera is over land at ${k * 0.05} s`);
+        for (let j = 1; j < 40; j++) { const f = j / 40; assert.ok(height(x + (p[0] - x) * f, y + (p[1] - y) * f) <= e.alt + (height(...p) - e.alt) * f + 1, `the tip is hidden at ${k * 0.05} s`); }
+      }
+    }
+  }
+});
+
+test("it turns 60 degrees at most in any second, keeps 300 m over the ground, and goes by at an even rate between the stops", (t) => {
+  const tour = compileTour(plan(), { viewport: { width: 1280, height: 720 }, world }), eyes = eyesOf(tour);
+  let most = 0, low = Infinity;
+  eyes.forEach((e, k) => { if (k >= 20) most = Math.max(most, turned(eyes[k - 20]!.bearing, e.bearing)); low = Math.min(low, e.alt - height(...plane(e.lng, e.lat))); });
+  const held = tour.reports[0]!.stops!, flow: number[] = [];
+  for (let k = 1; k < eyes.length; k++) {
+    const s = k * 0.05, a = plane(eyes[k - 1]!.lng, eyes[k - 1]!.lat), b = plane(eyes[k]!.lng, eyes[k]!.lat);
+    // Between the stops: the setting off, the coming to rest and the second and a half round a hold are the ramps.
+    if (s < 1.5 || s > tour.duration - 1.5 || held.some((q) => s > q.from_s - 1.5 && s < q.to_s + 1.5)) continue;
+    flow.push(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.05 / (eyes[k]!.alt - height(...b)));
+  }
+  const mean = flow.reduce((x, v) => x + v, 0) / flow.length, spread = Math.sqrt(flow.reduce((x, v) => x + (v - mean) ** 2, 0) / flow.length) / mean;
+  t.diagnostic(`most turn in 1 s ${most.toFixed(1)} degrees, lowest ${low.toFixed(0)} m, flow ${mean.toFixed(2)} heights/s, spread ${spread.toFixed(3)} over ${flow.length} samples, length ${tour.reports[0]!.length_m} m, top ${tour.reports[0]!.top_m} m, holds ${JSON.stringify(held)}`);
+  assert.ok(most <= 60, `${most} degrees in a second`);
+  assert.ok(low >= 300, `${low} m over the ground`);
+  assert.ok(flow.length > 200 && spread <= 0.25, `spread ${spread}`);
+});
+
+test("too little time: the least important stops are dropped and named", () => {
+  const tour = compileTour(plan(25, [{ subject: "far", hold_s: 5, height_m: 1300 }, { subject: "farther", hold_s: 5, height_m: 1300 }]), { viewport: { width: 1280, height: 720 }, world });
+  const said = tour.diagnostics.find((d) => /dropped/.test(d.message));
+  assert.ok(said && /dropped farther, far/.test(said.message), JSON.stringify(tour.diagnostics));
+  assert.ok(tour.reports[0]!.stops!.some((s) => s.name === "cape"));
+  assert.ok(Math.abs(tour.duration - 25) <= 0.05);
+});
+
+test("a follow with stops says what it needs, and one without keeps the seconds of its speed", () => {
+  const p = plan();
+  delete p.beats[0]!.timing;
+  assert.throws(() => compileTour(p, { viewport: { width: 1280, height: 720 }, world }), /duration_s/);
+  const plain = plan(), { stops: _stops, ...motion } = plain.beats[0]!.motion as { stops: unknown; type: "follow"; line: string };
+  plain.beats[0]!.motion = motion;
+  const tour = compileTour(plain, { viewport: { width: 1280, height: 720 }, world });
+  assert.equal(tour.script.shots[0]!.type, "track");
+  assert.ok(tour.diagnostics.some((d) => /duration_s is not used/.test(d.message)));
+});

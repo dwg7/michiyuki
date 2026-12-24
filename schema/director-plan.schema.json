@@ -394,6 +394,53 @@
         "^_": {}
       }
     },
+    "stop": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "description": "a key of subjects"
+        },
+        "hold_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "seconds it is held; the camera goes on moving"
+        },
+        "height_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "camera height above the ground there"
+        },
+        "pass": {
+          "type": "string",
+          "enum": [
+            "sea",
+            "land",
+            "left",
+            "right"
+          ],
+          "description": "the side of the subject the camera goes round on; else it stays on the line"
+        },
+        "radius_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "how far off it goes round (default 2.8 times height_m)"
+        },
+        "priority": {
+          "type": "number",
+          "description": "the lowest are dropped first when the seconds do not hold all (default 0)"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "subject",
+        "hold_s",
+        "height_m"
+      ],
+      "patternProperties": {
+        "^_": {}
+      }
+    },
     "follow": {
       "type": "object",
       "properties": {
@@ -431,6 +478,13 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "description": "the width in metres of the smoothing the compiler lays on the line (default 200)"
+        },
+        "stops": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stop"
+          },
+          "description": "sights held on the way of a timed follow, which takes timing.duration_s"
         }
       },
       "additionalProperties": false,
