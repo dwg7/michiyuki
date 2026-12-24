@@ -18,6 +18,8 @@ export interface View {
     height: number;
     /** Height in metres of the point the camera looks at. */
     centreZ: number;
+    /** Vertical field of view, degrees (default: MapLibre's, 36.87). */
+    fov_deg?: number | undefined;
     /**
      * E034: the ground height (metres) at a point, where it is known (the terrain); the tile selection then measures each tile at its own
      * ground instead of at `centreZ` (a ridge above the view's centre is nearer the camera). Undefined, or a point it returns no height
@@ -27,8 +29,10 @@ export interface View {
     /** E042: how high above `groundAt` the data reaches, for the near-ground march of `visibleBounds` (default `CANOPY_M`). */
     canopy?: number;
 }
-/** MapLibre's vertical field of view, radians. */
+/** MapLibre's default vertical field of view, radians. */
 export declare const FOV = 0.6435011087932844;
+/** The vertical fields of view taken (degrees): what MapLibre itself draws. */
+export declare const FOV_RANGE_DEG: readonly [number, number];
 export type V3 = [number, number, number];
 export declare const dot: (a: V3, b: V3) => number;
 export declare const mercator: (lng: number, lat: number) => [number, number];
@@ -52,9 +56,9 @@ export interface CameraModel {
  * tall, at latitude `lat`: the centre is drawn at 512 * 2^zoom pixels per Mercator unit, and the camera sits where the
  * vertical field of view spans the canvas height. The same relation cameraModel uses; `zoomForDistance` inverts it.
  */
-export declare function distanceForZoom(zoom: number, heightPx: number, lat: number): number;
+export declare function distanceForZoom(zoom: number, heightPx: number, lat: number, fovDeg?: number): number;
 /** The MapLibre zoom that puts the camera `distance` metres from the point it looks at (the inverse of `distanceForZoom`). */
-export declare function zoomForDistance(distance: number, heightPx: number, lat: number): number;
+export declare function zoomForDistance(distance: number, heightPx: number, lat: number, fovDeg?: number): number;
 export declare function cameraModel(view: View): CameraModel;
 /**
  * The map zoom at which a point (in the metric frame) would be drawn at the same scale as it is now: the view centre

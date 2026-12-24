@@ -249,7 +249,7 @@ export declare function sampleTimeline(timeline: Timeline, time: number): {
     index: number;
 };
 /** The MapLibre view for a camera on a canvas `heightPx` tall; pitch is kept within [0, maxPitch]. */
-export declare function mapViewOf(camera: CameraState, heightPx: number, maxPitch?: number): MapView;
+export declare function mapViewOf(camera: CameraState, heightPx: number, maxPitch?: number, fovDeg?: number): MapView;
 /** The options `jumpTo` gets; `elevation` (the look-at point's height) only when the player sets it. */
 export interface MapView {
     center: [number, number];
@@ -266,7 +266,7 @@ export declare function cameraOfMapView(view: {
     pitch: number;
     bearing: number;
     elevation?: number;
-}, heightPx: number): CameraState;
+}, heightPx: number, fovDeg?: number): CameraState;
 /** What the driver needs of a MapLibre map. */
 export interface PlayerMap {
     jumpTo(options: MapView): unknown;
@@ -283,6 +283,9 @@ export interface PlayerMap {
     getCanvas(): {
         clientHeight: number;
     };
+    /** The map's vertical field of view, degrees; needed only to play with `fov_deg`. */
+    getVerticalFieldOfView?(): number;
+    setVerticalFieldOfView?(fov: number): unknown;
     /** With terrain (MapLibre): the look-at point's height, the ground at a point, and the switch that keeps the look-at point on the ground. */
     getCenterElevation?(): number;
     queryTerrainElevation?(lngLat: {
@@ -330,6 +333,12 @@ export interface PlayOptions {
      * look-at point's height with or without terrain, as it does with terrain. With terrain it replaces the terrain's own query.
      */
     groundAt?: GroundAt;
+    /**
+     * The vertical field of view to play with, degrees (default: MapLibre's own, 36.87, and the map is not touched). The player sets it on
+     * the map with the first frame and leaves it there, so the view stays as the tour left it. The camera stands where it would without
+     * it, only the frame is wider or narrower: a script's `zoom` and a track's `frame_place` are read at the default field of view.
+     */
+    fov_deg?: number | undefined;
     /** The frame clock (default: the browser's requestAnimationFrame); tests pass their own. */
     frames?: FrameClock;
     /**
@@ -371,7 +380,7 @@ export declare const MAX_FRAME_S = 0.25;
  * The script's timeline from the map's present view, as the player builds it: with terrain, or with `groundAt`, the player sets the
  * look-at point's height itself (see the file comment) and switches the map's clamping off; `restore` switches it back.
  */
-export declare function timelineOnMap(map: PlayerMap, script: ShotScript, groundAtOption?: GroundAt): {
+export declare function timelineOnMap(map: PlayerMap, script: ShotScript, groundAtOption?: GroundAt, fovDeg?: number): {
     timeline: Timeline;
     restore: () => void;
 };
@@ -379,7 +388,7 @@ export declare function timelineOnMap(map: PlayerMap, script: ShotScript, ground
  * A map cannot be zoomed past its `maxZoom`: it does so silently, and the camera then stands farther from what it looks at than
  * planned (a street-level track needs about zoom 23). The warning to give for a timeline on such a map, sampled every `dt` seconds.
  */
-export declare function zoomWarning(timeline: Timeline, heightPx: number, maxZoom: number | undefined, dt?: number): string | undefined;
+export declare function zoomWarning(timeline: Timeline, heightPx: number, maxZoom: number | undefined, dt?: number, fovDeg?: number): string | undefined;
 export declare function playShots(map: PlayerMap, script: ShotScript, options?: PlayOptions): TourHandle;
 /** The rates the demo offers (shot-control.ts): backward, slower, and faster. */
 export declare const PLAYBACK_RATES: readonly number[];

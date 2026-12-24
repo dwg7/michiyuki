@@ -32,7 +32,7 @@ export interface AttachOptions {
   world?: Omit<World, "ground">;
   /** The path to be traveled and traveled, as rails in the map: true shows it from the start (the control's button toggles it). */
   path?: boolean | RailOptions;
-  /** Passed to the player (`onShot`, `onEnd`, `onAhead`, `rate`, ...). */
+  /** Passed to the player (`onShot`, `onEnd`, `onAhead`, `rate`, `fov_deg`, ...). */
   play?: Omit<PlayOptions, "groundAt" | "onFrame"> & Pick<PlayOptions, "onFrame">;
 }
 
@@ -86,6 +86,7 @@ export async function attachTour(map: MapLibreMap, options: AttachOptions): Prom
     map.addControl(control as IControl, options.control || "top-right");
     control.show({ kind: "loading" });
   }
+  const fov = options.play?.fov_deg; // a plan is framed for it too
   let input: unknown;
   let script!: ShotScript, compiled: Tour | null = null, terrain: TerrainReport | null = null;
   let warnings: string[] = [];
@@ -103,9 +104,9 @@ export async function attachTour(map: MapLibreMap, options: AttachOptions): Prom
       if (!ground && hasTerrain) ground = countedGround(map, (terrain = { samples: 0, unverified: 0 }));
       const c = map.getCenter();
       compiled = compileTour(input as DirectorPlan, {
-        viewport: { width: canvas.clientWidth, height: canvas.clientHeight },
+        viewport: { width: canvas.clientWidth, height: canvas.clientHeight, fov_deg: fov },
         world: { ...options.world, ground: ground ? (lng, lat) => ground!(lng, lat) ?? null : () => 0 },
-        start: cameraOfMapView({ lng: c.lng, lat: c.lat, zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }, canvas.clientHeight),
+        start: cameraOfMapView({ lng: c.lng, lat: c.lat, zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }, canvas.clientHeight, fov === undefined ? undefined : map.getVerticalFieldOfView()),
       });
       script = compiled.script;
       warnings.push(...compiled.diagnostics.map((d) => `${d.layer}${d.beat === null ? "" : `, beat ${d.beat + 1}`}: ${d.message}`));
@@ -121,7 +122,7 @@ export async function attachTour(map: MapLibreMap, options: AttachOptions): Prom
   let pathShown = options.path !== undefined && options.path !== false;
   /** Lays the rails of the tour as it would play from the current view. */
   const lay = (): void => {
-    const { timeline, restore } = timelineOnMap(map, script, options.groundAt);
+    const { timeline, restore } = timelineOnMap(map, script, options.groundAt, fov);
     restore();
     layer.setTrack(tourTrack(timeline), typeof options.path === "object" ? options.path : undefined);
   };
@@ -134,10 +135,10 @@ export async function attachTour(map: MapLibreMap, options: AttachOptions): Prom
     control?.setPath(shown);
   };
   const warnZoom = (timeline: Timeline): void => {
-    const message = zoomWarning(timeline, map.getCanvas().clientHeight, map.getMaxZoom?.());
+    const message = zoomWarning(timeline, map.getCanvas().clientHeight, map.getMaxZoom?.(), undefined, fov);
     if (message && !warnings.includes(message)) warnings.push(message);
   };
-  const timelineNow = (): Timeline => { const laid = timelineOnMap(map, script, options.groundAt); laid.restore(); return laid.timeline; };
+  const timelineNow = (): Timeline => { const laid = timelineOnMap(map, script, options.groundAt, fov); laid.restore(); return laid.timeline; };
   const length = (): number => script.shots.reduce((sum, shot) => sum + shot.duration_s, 0);
   const ready = (): void => control?.show({ kind: "ready", count: script.shots.length, duration: length() });
   const stop = (): void => { handle?.(); };

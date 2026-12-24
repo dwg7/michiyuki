@@ -20,9 +20,11 @@ export interface World {
     /** Whether there is data to show at a point. Without it the data edge is not checked. */
     hasData?: (lng: number, lat: number) => boolean;
 }
+/** The frame, in CSS pixels; `fov_deg` is its vertical field of view (default: MapLibre's, 36.87): play with the same one. */
 export interface Viewport {
     width: number;
     height: number;
+    fov_deg?: number | undefined;
 }
 export { DEFAULT_LIMITS, type Limits } from "./limits.js";
 export interface Tour {
