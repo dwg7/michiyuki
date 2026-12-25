@@ -36,15 +36,13 @@ export function starts(tour: Tour): number[] {
  * What every recipe promises: the checks that can be made were made and found nothing, no cut and no turning past the limit, and the
  * camera is at the same place on both sides of every joint (a joint is a stop, never a jump).
  */
-export function assertClean(tour: Tour, known: { pitchSnaps?: number[] } = {}): void {
+export function assertClean(tour: Tour): void {
   const check = tour.check();
   assert.deepEqual(tour.diagnostics, []);
   assert.deepEqual(check.notChecked, [], "every check that this recipe needs was made");
-  // Joints where the compiled script is known to snap in pitch (shot numbers from 0).
-  const snaps = known.pitchSnaps ?? [];
-  assert.deepEqual(check.diagnostics.map((d) => [d.check, d.shot]), snaps.map((k) => ["cut", k]));
+  assert.deepEqual(check.diagnostics, []);
   assert.deepEqual(check.turning, []);
-  assert.deepEqual(check.flight.cuts.map((c) => c.shot), snaps);
+  assert.deepEqual(check.flight.cuts, []);
   const t = starts(tour);
   // A jump is a move the eye would see: more than 0.2% of the camera's distance (the compiler rounds a radius to the metre).
   for (const s of t.slice(1, -1)) assert.ok(moved(tour, s - 1e-3, s + 1e-3) < 0.002 * tour.sample(s).camera.distance, `no jump at ${s} s`);

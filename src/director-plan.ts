@@ -31,7 +31,8 @@ import { DEFAULT_MAX_BEARING_RATE_DPS, EYE_LIMITS, FOLLOW_MAX_GRADIENT, FOLLOW_V
 export { DEFAULT_MAX_BEARING_RATE_DPS, EYE_LIMITS, FOLLOW_MAX_GRADIENT, FOLLOW_VERTICAL_ACCEL };
 import { cameraModel, distanceForZoom, mercator, zoomForDistance, type View } from "./camera.js";
 import { MAX_FLOW, timedFollow, type TimedStop } from "./timed-follow.js";
-import { cameraAtEye, type EyePose, type LngLat, type Shot } from "./shot-player.js";
+import { CUT_JUMP_M, CUT_TURN_DEG } from "./flight-log.js";
+import { buildTimeline, cameraAtEye, cameraOfMapView, parseShotScript, type EyePose, type LngLat, type Shot } from "./shot-player.js";
 
 export type PlanFrom = "sea" | { bearing_deg: number };
 /**
@@ -467,6 +468,9 @@ function framingAlong(keys: readonly FollowKey[], a: number): { h: number; p: nu
   const h = k0.h + (k1.h - k0.h) * e, p = k0.p + (k1.p - k0.p) * e;
   return { h, p, lead: h * Math.tan(p * DEG), after: i };
 }
+
+/** A join written by the compiler: its fewest seconds, and how fast it may turn the pitch, degrees a second. */
+const MIN_JOIN_S = 2, JOIN_PITCH_DPS = 1;
 
 /**
  * E057: a line made ready to fly. Run back before its start by the first lead (so the gaze starts there), sampled every
@@ -1045,6 +1049,21 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
     if (!(j > 0)) { err("timing", r.beat, "join_s must be positive"); return; }
     if (r.beat === 0) warn("timing", r.beat, "join_s joins a beat to the one before; the first beat has none");
     (shots[k] as { join_s?: number }).join_s = j;
+  });
+  // A travel starts where the orbit before it ended, but the player rounds the corner at that orbit's subject, the point looked at, so the
+  // gaze can start off it (by degrees of pitch when the route climbs steeply). Where it does, and the plan gives no join, one is written.
+  if (!diagnostics.some((d) => d.severity === "error")) reports.forEach((r, k) => {
+    if (r.motion !== "travel" || k === 0 || !shots[k] || plan.beats[r.beat]?.timing?.join_s !== undefined) return;
+    const pair = parseShotScript(JSON.parse(JSON.stringify({ shots: [shots[k - 1], shots[k]] }))).shots;
+    const { segments } = buildTimeline(pair, cameraOfMapView({ lng: 0, lat: 0, zoom: 14, bearing: 0, pitch: 60 }, ctx.height), ctx.height, ctx.ground);
+    const a = segments[0]!.at(1), b = segments[1]!.at(0), [p, q] = [a, b].map((c) => {
+      const out = c.distance * Math.sin(c.pitch * DEG);
+      return { at: toward([c.lng, c.lat], c.bearing + 180, out), up: (c.elevation ?? 0) + c.distance * Math.cos(c.pitch * DEG) };
+    }) as [{ at: [number, number]; up: number }, { at: [number, number]; up: number }];
+    const pitch = Math.abs(b.pitch - a.pitch), bearing = Math.abs(((((b.bearing - a.bearing) % 360) + 540) % 360) - 180);
+    if (Math.max(pitch, bearing) <= CUT_TURN_DEG && Math.hypot(distanceTo(p.at, q.at), q.up - p.up) <= CUT_JUMP_M) return;
+    // The join turns at most 1.5 times as fast as evenly: seconds enough for JOIN_PITCH_DPS and for the plan's bearing rate.
+    (shots[k] as { join_s?: number }).join_s = Math.ceil(10 * Math.max(MIN_JOIN_S, (1.5 * pitch) / JOIN_PITCH_DPS, (1.5 * bearing) / bearingRate)) / 10;
   });
   // A beat's caption goes on each shot the beat made.
   plan.beats.forEach((beat, i) => {

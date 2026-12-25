@@ -132,8 +132,7 @@ carry heights from the elevation model used in Dorayaki; the example plays them 
 ## Known weaknesses
 
 - A planned track still shows acceleration peaks above what was planned (about 7 to 15 m/s² in the example follows against 2.5).
-- Three examples snap at a joint, as `check()` now says: New Chitose to Haneda at 4 s (49 m), the fly-over recipe at 13.8 s (2.5 degrees)
-  and Unzen compiled again at 233 s (3.7 degrees).
+- New Chitose to Haneda jumps 49 m at 4 s, as `check()` says: its plan stands the first eye beside the place where the follow starts.
 - A timed follow (`stops`) has been scored on a made-up coast with mountains and tried on a real coastline over flat ground, not over
   real terrain.
 - Terrain not yet loaded counts as 0 m when a plan is compiled in a page (the adapter reports it).
