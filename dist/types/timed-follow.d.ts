@@ -3,12 +3,14 @@
  * stops, high and fast between them, going round a stop on the side asked for and never standing still.
  *
  * - **Time.** The stops' `hold_s` are set aside first; what is left is shared among the ways between them. There the speed is one
- *   multiple of the height all along (the flow: heights per second), so the ground goes by at an even rate however high the camera is.
+ *   multiple of the height all along (the flow: heights per second), so the ground goes by at an even rate however high the camera is;
+ *   only the way round a stop is slower, since going round turns the camera.
  * - **Height.** From a stop the camera climbs at `CLIMB` toward a top height and comes down the same way to the next. The top is the
  *   lowest, from the framing's height up, that keeps the flow within `FLOW`. When even the highest top cannot keep it under `MAX_FLOW`,
  *   the stop with the lowest priority is dropped and named.
  * - **Line.** Smoothed over a width that grows with the height. Smoothing draws an arc inward, so an arc round a stop is laid wider first.
- * - **Gaze.** Ahead along the line, and at the stop while it is held. Its turning is capped by averaging a chase run forward and one run
+ * - **Gaze.** Ahead along the line, and at the stop while it is held, unless the stop asks for the gaze to stay ahead. A stop on the line
+ *   or close beside it is held from before it and let go of as the camera comes over it: it is not followed down and out behind. Its turning is capped by averaging a chase run forward and one run
  *   backward: it starts to turn early and ends late, instead of lagging behind.
  *
  * Plain geometry in a local plane in metres; what comes out is the rows of a `poses` shot.
@@ -31,6 +33,8 @@ export interface TimedStop {
     priority: number;
     /** Metres above sea level the gaze goes to; default the ground there. */
     alt?: number;
+    /** The gaze stays along the line: the camera only comes down and slows. */
+    ahead?: boolean;
 }
 export interface TimedFollowInput {
     line: ReadonlyArray<readonly number[]>;

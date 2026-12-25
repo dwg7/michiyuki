@@ -1,5 +1,19 @@
 # Changes
 
+## Unreleased
+
+- A stop of a timed follow can keep the gaze along the line: `gaze: "ahead"`. The camera comes down and slows there for its `hold_s`
+  and does not turn to it (issue #73).
+- **Compiled again, a follow with `stops` turns less.** A stop on the line, or close beside it, is held on the way to it and let go of as the
+  camera comes over it; it was followed down under the camera and out behind. The way round a stop (`pass`) is flown at half the speed
+  where the seconds allow. The gaze turns 44 degrees a second at most (it was 56).
+- Largest turn in a second, and seconds turning faster than 45 degrees a second, over flat ground (the cases of issue #73, `gaze` left
+  out): a stop on a straight line 55 degrees and 1.4 s, now 0 and 0; 200 m beside it 56 and 3.1, now 4 and 0; a railway with three stations
+  56 and 7.9, now 12 and 0; a cape and a town gone round 55 and 5.5, now 44 and 0. On the coast from Nemuro to Wakkanai the three sights
+  stay in the frame 4.1 s or more in portrait (4.0 before), and the flow between stops is less even there: a spread of 0.24
+  (0.09 before), 3.4 heights a second at its fastest (2.6 before).
+- Scripts already compiled play as before.
+
 ## 0.8.0
 
 Long, timed flights built in the page, and a check that says what it leaves out.

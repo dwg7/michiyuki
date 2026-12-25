@@ -429,6 +429,14 @@
         "priority": {
           "type": "number",
           "description": "the lowest are dropped first when the seconds do not hold all (default 0)"
+        },
+        "gaze": {
+          "type": "string",
+          "enum": [
+            "stop",
+            "ahead"
+          ],
+          "description": "stop (default): the camera looks at it; ahead: it only comes down and slows there, the gaze along the line"
         }
       },
       "additionalProperties": false,
