@@ -1,5 +1,20 @@
 # Changes
 
+## 0.9.1
+
+A timed follow that ends on a stop is on its goal there.
+
+**What changes for existing users.** Scripts already compiled play as before. A plan compiled again moves differently if it has a follow
+with `stops` and a stop is held to the end of the flight, or if a looked-at stop was passed near before its hold. Nothing is taken away.
+
+- A goal that the line went by while the camera was still high was let go of before it was held, and the flight ended looking elsewhere.
+  The gaze now leaves a stop only from its hold on (issue #73).
+- For a stop held to the end of the flight the gaze comes a second sooner, so that it is on the goal for the whole arrival. An arrival
+  off to the side is looked at earlier: up to 8 degrees of heading different, over the last 10 s, for a goal 3 km beside the end of a
+  straight 82 km line. A goal on the line or close beside it is flown as before.
+- The check's case `arrival` (`test/motion/arrival.plan.json`, new) differs from 0.9.0 by 53 degrees between 19.6 s and the end: it is the
+  lost goal, seen again.
+
 ## 0.9.0
 
 Calmer flights: past the stops of a timed follow, and where a travel takes over from an orbit.

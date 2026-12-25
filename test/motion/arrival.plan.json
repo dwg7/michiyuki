@@ -1,0 +1,85 @@
+{
+  "title": "Motion check: a timed follow that goes by its goal while high and ends on it (#73)",
+  "subjects": {
+    "g": {
+      "name": "goal",
+      "footprint": [
+        [
+          140.7988938,
+          35.6991002
+        ],
+        [
+          140.8011062,
+          35.6991002
+        ],
+        [
+          140.8,
+          35.7008998
+        ]
+      ],
+      "look_at": [
+        140.8,
+        35.7
+      ]
+    }
+  },
+  "lines": {
+    "l": {
+      "name": "l",
+      "path": [
+        [
+          138.5876385,
+          35.2950688
+        ],
+        [
+          140.7004437,
+          35.6613066
+        ],
+        [
+          140.7712393,
+          35.6685054
+        ],
+        [
+          140.8165927,
+          35.6604067
+        ],
+        [
+          140.8353978,
+          35.6604067
+        ],
+        [
+          140.836504,
+          35.6640061
+        ],
+        [
+          140.8203537,
+          35.7042293
+        ]
+      ]
+    }
+  },
+  "beats": [
+    {
+      "purpose": "arrive",
+      "subject": "g",
+      "framing": {
+        "height_m": 1300,
+        "pitch_deg": 68
+      },
+      "timing": {
+        "duration_s": 30
+      },
+      "motion": {
+        "type": "follow",
+        "line": "l",
+        "stops": [
+          {
+            "subject": "g",
+            "hold_s": 5,
+            "height_m": 720
+          }
+        ]
+      }
+    }
+  ]
+}

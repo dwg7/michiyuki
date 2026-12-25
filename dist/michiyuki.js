@@ -107,6 +107,7 @@ var ROUND_DPS = 20;
 var GAZE_DPS = 44;
 var SWING_IN_S = 3.4;
 var SWING_OUT_S = 3.4;
+var ARRIVE_LEAD_S = 1;
 var ROUND_SLOWER = [2, 1.5, 1];
 var ROUND_REACH = 1.5;
 var HOLD_FROM = 2.4;
@@ -319,9 +320,9 @@ function timedFollow(o) {
       const ahead = headingOf(q, lineAt(at2[k] + Math.max(2 * step, h * Math.tan(o.pitch * DEG)), h));
       let b = ahead, v = o.pitch;
       for (const a of held) {
-        const w = (a.t0 <= 0 ? 1 : smooth((t - a.t0 + SWING_IN_S) / SWING_IN_S)) * (a.t1 >= o.seconds ? 1 : smooth((a.t1 + SWING_OUT_S - t) / SWING_OUT_S));
+        const w = (a.t0 <= 0 ? 1 : smooth((t - a.t0 + SWING_IN_S + (a.t1 >= o.seconds ? ARRIVE_LEAD_S : 0)) / SWING_IN_S)) * (a.t1 >= o.seconds ? 1 : smooth((a.t1 + SWING_OUT_S - t) / SWING_OUT_S));
         if (!w || a.stop.ahead) continue;
-        if (!a.stop.pass) a.kept = Math.min(a.kept, smooth((gap(q, a.c) / h - LET_GO[1]) / (LET_GO[0] - LET_GO[1])));
+        if (!a.stop.pass && t >= a.t0) a.kept = Math.min(a.kept, smooth((gap(q, a.c) / h - LET_GO[1]) / (LET_GO[0] - LET_GO[1])));
         const aside = turn(headingOf(q, a.c) - ahead);
         a.off = a.off === void 0 ? aside : a.off + turn(aside - a.off);
         b += (a.off - (b - ahead)) * w * a.kept;
