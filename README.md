@@ -13,7 +13,7 @@ No npm publication yet; install from GitHub. The plain line tracks `main`, which
 
 ```sh
 npm install github:dwg7/michiyuki          # latest on main
-npm install github:dwg7/michiyuki#v0.8.0   # pinned tag
+npm install github:dwg7/michiyuki#v0.9.0   # pinned tag
 ```
 
 ```js
@@ -133,8 +133,8 @@ carry heights from the elevation model used in Dorayaki; the example plays them 
 
 - A planned track still shows acceleration peaks above what was planned (about 7 to 15 m/s² in the example follows against 2.5).
 - New Chitose to Haneda jumps 49 m at 4 s, as `check()` says: its plan stands the first eye beside the place where the follow starts.
-- A timed follow (`stops`) has been scored on a made-up coast with mountains and tried on a real coastline over flat ground, not over
-  real terrain.
+- A timed follow (`stops`) has been scored on a made-up coast with mountains and flown over real terrain on two lines only (the coast from
+  Nemuro to Wakkanai, and the Tokachi plain). Round the stops of a long line in a short time its speed is uneven: up to 3.4 heights a second.
 - Terrain not yet loaded counts as 0 m when a plan is compiled in a page (the adapter reports it).
 - A shot script compiled before 0.7.0 has no `gaze_dps`: its follows turn their gaze as fast as before until the plan is compiled
   again.
