@@ -3,12 +3,14 @@
  * stops, high and fast between them, going round a stop on the side asked for and never standing still.
  *
  * - **Time.** The stops' `hold_s` are set aside first; what is left is shared among the ways between them. There the speed is one
- *   multiple of the height all along (the flow: heights per second), so the ground goes by at an even rate however high the camera is.
+ *   multiple of the height all along (the flow: heights per second), so the ground goes by at an even rate however high the camera is;
+ *   only the way round a stop is slower, since going round turns the camera.
  * - **Height.** From a stop the camera climbs at `CLIMB` toward a top height and comes down the same way to the next. The top is the
  *   lowest, from the framing's height up, that keeps the flow within `FLOW`. When even the highest top cannot keep it under `MAX_FLOW`,
  *   the stop with the lowest priority is dropped and named.
  * - **Line.** Smoothed over a width that grows with the height. Smoothing draws an arc inward, so an arc round a stop is laid wider first.
- * - **Gaze.** Ahead along the line, and at the stop while it is held. Its turning is capped by averaging a chase run forward and one run
+ * - **Gaze.** Ahead along the line, and at the stop while it is held, unless the stop asks for the gaze to stay ahead. A stop on the line
+ *   or close beside it is held from before it and let go of as the camera comes over it: it is not followed down and out behind. Its turning is capped by averaging a chase run forward and one run
  *   backward: it starts to turn early and ends late, instead of lagging behind.
  *
  * Plain geometry in a local plane in metres; what comes out is the rows of a `poses` shot.
@@ -31,9 +33,13 @@ const SMOOTH_HEIGHTS = 1.5, SMOOTH_MAX_M = 4000;
 /** The radius round a stop, in heights, when the stop gives none. */
 const ROUND_HEIGHTS = 2.8;
 /** The fastest a held stop is gone round, and the gaze turned, degrees per second (chosen on a 610 km coast at 1280x720 and 375x812). */
-const ROUND_DPS = 16, GAZE_DPS = 56;
+const ROUND_DPS = 20, GAZE_DPS = 44;
 /** Seconds the gaze takes to come to a stop before it is held, and to go back after. */
 const SWING_IN_S = 3.4, SWING_OUT_S = 3.4;
+/** How many times slower the way round a stop is flown outside its hold: the first of these the seconds allow. It reaches this many radii out. */
+const ROUND_SLOWER = [2, 1.5, 1] as const, ROUND_REACH = 1.5;
+/** A looked-at stop near the line is held from this far before it, in heights of the camera; nearer than `LET_GO` the gaze leaves it. */
+const HOLD_FROM = 2.4, LET_GO = [1.7, 0.8] as const;
 
 export interface TimedStop {
   name: string;
@@ -47,6 +53,8 @@ export interface TimedStop {
   priority: number;
   /** Metres above sea level the gaze goes to; default the ground there. */
   alt?: number;
+  /** The gaze stays along the line: the camera only comes down and slows. */
+  ahead?: boolean;
 }
 export interface TimedFollowInput {
   line: ReadonlyArray<readonly number[]>;
@@ -142,15 +150,17 @@ export function timedFollow(o: TimedFollowInput): TimedFollow {
   const step = Math.max(rawLength / 6000, Math.min(rawLength / 400, lowest / 3));
   const kept = [...o.stops], dropped: string[] = [];
   for (;;) {
-    const laid = layOut(kept);
-    if (laid.flow <= MAX_FLOW || !kept.length) return fly(laid);
+    for (const slower of ROUND_SLOWER) {
+      const laid = layOut(kept, slower);
+      if (laid.flow <= MAX_FLOW || (!kept.length && slower === 1)) return fly(laid);
+    }
     // The least important goes; among equals the last on the line.
     const least = Math.min(...kept.map((s) => s.priority));
     for (let i = kept.length - 1; i >= 0; i--) if (kept[i]!.priority === least) { dropped.push(kept[i]!.name); kept.splice(i, 1); break; }
   }
 
   /** The line with its arcs, where each stop is held, the heights and the seconds. */
-  function layOut(stops: readonly TimedStop[]) {
+  function layOut(stops: readonly TimedStop[], roundSlower: number) {
     let p = resample(raw, step);
     const arcs = stops.map((s) => {
       if (!s.pass) return null;
@@ -171,13 +181,16 @@ export function timedFollow(o: TimedFollowInput): TimedFollow {
       const round = Array.from({ length: n + 1 }, (_, k) => onCircle(c, R, arc.from + (arc.dir * arc.sweep * k) / n));
       p = resample([...p.slice(0, arc.a + 1), ...round, ...p.slice(arc.b)], step);
       const held = Math.min(arc.sweep, ROUND_DPS * s.hold);
-      return { mid: onCircle(c, R, arc.from + (arc.dir * arc.sweep) / 2), half: (held * DEG * R) / 2 };
+      return { c, R, mid: onCircle(c, R, arc.from + (arc.dir * arc.sweep) / 2), half: (held * DEG * R) / 2 };
     });
     let length = 0;
     const s = [0];
     for (let i = 1; i < p.length; i++) s.push((length += gap(p[i - 1]!, p[i]!)));
     const holds = stops.map((q, i) => {
-      const arc = arcs[i], c = s[nearest(p, arc ? arc.mid : into(q.at))]!, half = arc ? arc.half : 0.3 * q.height * q.hold;
+      const arc = arcs[i], k = nearest(p, arc ? arc.mid : into(q.at)), half = arc ? arc.half : 0.3 * q.height * q.hold;
+      // A stop on the line, or close beside it, is seen from before it, not from over it.
+      const before = arc || q.ahead ? 0 : Math.sqrt(Math.max(0, (HOLD_FROM * q.height) ** 2 - gap(p[k]!, into(q.at)) ** 2));
+      const c = Math.max(Math.min(s[k]!, half), s[k]! - before);
       return { stop: q, u0: Math.max(0, c - half), u1: Math.min(length, c + half) };
     }).sort((x, y) => x.u0 - y.u0);
     for (let i = 1; i < holds.length; i++) if (holds[i]!.u0 < holds[i - 1]!.u1) { // two stops share a stretch: each gets its half
@@ -185,12 +198,14 @@ export function timedFollow(o: TimedFollowInput): TimedFollow {
       holds[i - 1]!.u1 = Math.max(holds[i - 1]!.u0, m); holds[i]!.u0 = Math.min(holds[i]!.u1, m);
     }
     const near = p.map((_, i) => holds.reduce((h, q) => Math.min(h, q.stop.height + CLIMB * Math.max(0, q.u0 - s[i]!, s[i]! - q.u1)), Infinity));
+    // Going round a stop turns the camera, so the way there is flown slower: how many times slower, sample by sample.
+    const slower = p.map((q) => arcs.reduce((m, a) => (a ? Math.max(m, 1 + (roundSlower - 1) * smooth((ROUND_REACH * a.R - gap(q, a.c)) / (0.6 * a.R))) : m), 1));
     // The heights a way costs: metres over height, summed outside the holds. The flow is that over the seconds left for it.
     const costs = (top: number): number[] => {
       const c = [0];
       for (let i = 1; i < p.length; i++) {
         const d = s[i]! - s[i - 1]!, held = holds.reduce((x, q) => x + Math.max(0, Math.min(s[i]!, q.u1) - Math.max(s[i - 1]!, q.u0)), 0);
-        c.push(c[i - 1]! + Math.max(0, d - held) / Math.min(top, (near[i]! + near[i - 1]!) / 2));
+        c.push(c[i - 1]! + (Math.max(0, d - held) * (slower[i]! + slower[i - 1]!)) / 2 / Math.min(top, (near[i]! + near[i - 1]!) / 2));
       }
       return c;
     };
@@ -243,7 +258,7 @@ export function timedFollow(o: TimedFollowInput): TimedFollow {
     const timeOf = (u: number): number => { let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (at[m]! < u) a = m; else b = m; } return T[b]!; };
     const held = holds.map((q) => {
       const c = into(q.stop.at), g = q.stop.alt ?? o.ground(q.stop.at[0], q.stop.at[1]) ?? 0;
-      return { ...q, c, g, off: undefined as number | undefined, t0: q.u0 <= 0 ? 0 : timeOf(q.u0), t1: q.u1 >= length ? o.seconds : timeOf(q.u1) };
+      return { ...q, c, g, off: undefined as number | undefined, kept: 1, t0: q.u0 <= 0 ? 0 : timeOf(q.u0), t1: q.u1 >= length ? o.seconds : timeOf(q.u1) };
     });
     const bearing: number[] = [], pitch: number[] = [];
     for (let k = 0; k <= n; k++) {
@@ -252,13 +267,15 @@ export function timedFollow(o: TimedFollowInput): TimedFollow {
       let b = ahead, v = o.pitch;
       for (const a of held) {
         const w = (a.t0 <= 0 ? 1 : smooth((t - a.t0 + SWING_IN_S) / SWING_IN_S)) * (a.t1 >= o.seconds ? 1 : smooth((a.t1 + SWING_OUT_S - t) / SWING_OUT_S));
-        if (!w) continue;
+        if (!w || a.stop.ahead) continue;
+        // Once the camera is nearly over it the gaze leaves it, and does not come back to it behind.
+        if (!a.stop.pass) a.kept = Math.min(a.kept, smooth((gap(q, a.c) / h - LET_GO[1]) / (LET_GO[0] - LET_GO[1])));
         // How far aside the stop is, followed through time: one that falls behind the camera is let go of the way it was taken up, and
         // the gaze does not go on round.
         const aside = turn(headingOf(q, a.c) - ahead);
         a.off = a.off === undefined ? aside : a.off + turn(aside - a.off);
-        b += (a.off - (b - ahead)) * w;
-        v += (clamp(Math.atan2(gap(q, a.c), Math.max(1, alt[k]! - a.g)) / DEG, 0, 84) - v) * w;
+        b += (a.off - (b - ahead)) * w * a.kept;
+        v += (clamp(Math.atan2(gap(q, a.c), Math.max(1, alt[k]! - a.g)) / DEG, 0, 84) - v) * w * a.kept;
       }
       bearing.push(k ? bearing[k - 1]! + turn(b - bearing[k - 1]!) : b);
       pitch.push(v);
@@ -268,7 +285,7 @@ export function timedFollow(o: TimedFollowInput): TimedFollow {
 
     const during = (a: typeof held[number], bad: (k: number) => boolean): boolean => { for (let k = 0; k <= n; k++) if (T[k]! >= a.t0 && T[k]! <= a.t1 && bad(k)) return true; return false; };
     const wrongSide = held.filter((a) => (a.stop.pass === "sea" || a.stop.pass === "land") && during(a, (k) => o.isSea(eyes[k]![0], eyes[k]![1]) !== (a.stop.pass === "sea")));
-    const hidden = held.filter((a) => during(a, (k) => {
+    const hidden = held.filter((a) => !a.stop.ahead && during(a, (k) => {
       for (let j = 1; j < 16; j++) {
         const f = j / 16, x: P = [eye[k]![0] + (a.c[0] - eye[k]![0]) * f, eye[k]![1] + (a.c[1] - eye[k]![1]) * f];
         const g = o.ground(...out(x));

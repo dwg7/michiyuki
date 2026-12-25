@@ -57,7 +57,9 @@ export interface PlanLandmark {
 /**
  * A sight on a timed follow (`stops`): held for `hold_s` seconds, the camera `height_m` above the ground there and still moving. `pass`
  * is the side of the subject it goes round on: `sea` (a cape, seen from off its tip), `land` (a town, with the sea behind it), or `left`
- * or `right` as flown; left out, it stays on the line. `radius_m`: how far off (default 2.8 times the height). When the seconds do not
+ * or `right` as flown; left out, it stays on the line, and a stop on the line or close beside it is held on the way to it, then let go of.
+ * `radius_m`: how far off (default 2.8 times the height). `gaze`: `stop` (default) looks at it; `ahead` only comes down and slows there, the
+ * gaze staying along the line (a station on a railway, the town a flight starts from). When the seconds do not
  * hold all the stops, those with the lowest `priority` (default 0) are dropped, among equals the last on the line, and named in a warning.
  */
 export interface PlanStop {
@@ -67,6 +69,7 @@ export interface PlanStop {
     pass?: "sea" | "land" | "left" | "right";
     radius_m?: number;
     priority?: number;
+    gaze?: "stop" | "ahead";
 }
 export interface PlanSubject {
     name: string;

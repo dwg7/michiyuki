@@ -103,10 +103,14 @@ var RAMP_S = 1.5;
 var SMOOTH_HEIGHTS = 1.5;
 var SMOOTH_MAX_M = 4e3;
 var ROUND_HEIGHTS = 2.8;
-var ROUND_DPS = 16;
-var GAZE_DPS = 56;
+var ROUND_DPS = 20;
+var GAZE_DPS = 44;
 var SWING_IN_S = 3.4;
 var SWING_OUT_S = 3.4;
+var ROUND_SLOWER = [2, 1.5, 1];
+var ROUND_REACH = 1.5;
+var HOLD_FROM = 2.4;
+var LET_GO = [1.7, 0.8];
 var clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 var smooth = (x) => {
   const c = clamp(x, 0, 1);
@@ -179,8 +183,10 @@ function timedFollow(o) {
   const step = Math.max(rawLength / 6e3, Math.min(rawLength / 400, lowest / 3));
   const kept = [...o.stops], dropped = [];
   for (; ; ) {
-    const laid = layOut(kept);
-    if (laid.flow <= MAX_FLOW || !kept.length) return fly(laid);
+    for (const slower of ROUND_SLOWER) {
+      const laid = layOut(kept, slower);
+      if (laid.flow <= MAX_FLOW || !kept.length && slower === 1) return fly(laid);
+    }
     const least = Math.min(...kept.map((s) => s.priority));
     for (let i = kept.length - 1; i >= 0; i--) if (kept[i].priority === least) {
       dropped.push(kept[i].name);
@@ -188,7 +194,7 @@ function timedFollow(o) {
       break;
     }
   }
-  function layOut(stops) {
+  function layOut(stops, roundSlower) {
     let p = resample(raw, step);
     const arcs = stops.map((s2) => {
       if (!s2.pass) return null;
@@ -211,13 +217,15 @@ function timedFollow(o) {
       const round = Array.from({ length: n + 1 }, (_, k) => onCircle(c, R2, arc.from + arc.dir * arc.sweep * k / n));
       p = resample([...p.slice(0, arc.a + 1), ...round, ...p.slice(arc.b)], step);
       const held = Math.min(arc.sweep, ROUND_DPS * s2.hold);
-      return { mid: onCircle(c, R2, arc.from + arc.dir * arc.sweep / 2), half: held * DEG * R2 / 2 };
+      return { c, R: R2, mid: onCircle(c, R2, arc.from + arc.dir * arc.sweep / 2), half: held * DEG * R2 / 2 };
     });
     let length = 0;
     const s = [0];
     for (let i = 1; i < p.length; i++) s.push(length += gap(p[i - 1], p[i]));
     const holds = stops.map((q, i) => {
-      const arc = arcs[i], c = s[nearest(p, arc ? arc.mid : into(q.at))], half = arc ? arc.half : 0.3 * q.height * q.hold;
+      const arc = arcs[i], k = nearest(p, arc ? arc.mid : into(q.at)), half = arc ? arc.half : 0.3 * q.height * q.hold;
+      const before = arc || q.ahead ? 0 : Math.sqrt(Math.max(0, (HOLD_FROM * q.height) ** 2 - gap(p[k], into(q.at)) ** 2));
+      const c = Math.max(Math.min(s[k], half), s[k] - before);
       return { stop: q, u0: Math.max(0, c - half), u1: Math.min(length, c + half) };
     }).sort((x, y) => x.u0 - y.u0);
     for (let i = 1; i < holds.length; i++) if (holds[i].u0 < holds[i - 1].u1) {
@@ -226,11 +234,12 @@ function timedFollow(o) {
       holds[i].u0 = Math.min(holds[i].u1, m);
     }
     const near2 = p.map((_, i) => holds.reduce((h, q) => Math.min(h, q.stop.height + CLIMB * Math.max(0, q.u0 - s[i], s[i] - q.u1)), Infinity));
+    const slower = p.map((q) => arcs.reduce((m, a) => a ? Math.max(m, 1 + (roundSlower - 1) * smooth((ROUND_REACH * a.R - gap(q, a.c)) / (0.6 * a.R))) : m, 1));
     const costs = (top2) => {
       const c = [0];
       for (let i = 1; i < p.length; i++) {
         const d = s[i] - s[i - 1], held = holds.reduce((x, q) => x + Math.max(0, Math.min(s[i], q.u1) - Math.max(s[i - 1], q.u0)), 0);
-        c.push(c[i - 1] + Math.max(0, d - held) / Math.min(top2, (near2[i] + near2[i - 1]) / 2));
+        c.push(c[i - 1] + Math.max(0, d - held) * (slower[i] + slower[i - 1]) / 2 / Math.min(top2, (near2[i] + near2[i - 1]) / 2));
       }
       return c;
     };
@@ -302,7 +311,7 @@ function timedFollow(o) {
     };
     const held = holds.map((q) => {
       const c = into(q.stop.at), g = q.stop.alt ?? o.ground(q.stop.at[0], q.stop.at[1]) ?? 0;
-      return { ...q, c, g, off: void 0, t0: q.u0 <= 0 ? 0 : timeOf(q.u0), t1: q.u1 >= length ? o.seconds : timeOf(q.u1) };
+      return { ...q, c, g, off: void 0, kept: 1, t0: q.u0 <= 0 ? 0 : timeOf(q.u0), t1: q.u1 >= length ? o.seconds : timeOf(q.u1) };
     });
     const bearing = [], pitch = [];
     for (let k = 0; k <= n; k++) {
@@ -311,11 +320,12 @@ function timedFollow(o) {
       let b = ahead, v = o.pitch;
       for (const a of held) {
         const w = (a.t0 <= 0 ? 1 : smooth((t - a.t0 + SWING_IN_S) / SWING_IN_S)) * (a.t1 >= o.seconds ? 1 : smooth((a.t1 + SWING_OUT_S - t) / SWING_OUT_S));
-        if (!w) continue;
+        if (!w || a.stop.ahead) continue;
+        if (!a.stop.pass) a.kept = Math.min(a.kept, smooth((gap(q, a.c) / h - LET_GO[1]) / (LET_GO[0] - LET_GO[1])));
         const aside = turn(headingOf(q, a.c) - ahead);
         a.off = a.off === void 0 ? aside : a.off + turn(aside - a.off);
-        b += (a.off - (b - ahead)) * w;
-        v += (clamp(Math.atan2(gap(q, a.c), Math.max(1, alt[k] - a.g)) / DEG, 0, 84) - v) * w;
+        b += (a.off - (b - ahead)) * w * a.kept;
+        v += (clamp(Math.atan2(gap(q, a.c), Math.max(1, alt[k] - a.g)) / DEG, 0, 84) - v) * w * a.kept;
       }
       bearing.push(k ? bearing[k - 1] + turn(b - bearing[k - 1]) : b);
       pitch.push(v);
@@ -330,7 +340,7 @@ function timedFollow(o) {
       return false;
     };
     const wrongSide = held.filter((a) => (a.stop.pass === "sea" || a.stop.pass === "land") && during(a, (k) => o.isSea(eyes[k][0], eyes[k][1]) !== (a.stop.pass === "sea")));
-    const hidden = held.filter((a) => during(a, (k) => {
+    const hidden = held.filter((a) => !a.stop.ahead && during(a, (k) => {
       for (let j = 1; j < 16; j++) {
         const f = j / 16, x = [eye[k][0] + (a.c[0] - eye[k][0]) * f, eye[k][1] + (a.c[1] - eye[k][1]) * f];
         const g = o.ground(...out(x));
@@ -1912,9 +1922,13 @@ function compilePlan(plan, ctx) {
             err("motion", i, `stops: ${q.subject}: pass is sea, land, left or right`);
             return;
           }
+          if (q.gaze !== void 0 && q.gaze !== "stop" && q.gaze !== "ahead") {
+            err("motion", i, `stops: ${q.subject}: gaze is stop or ahead`);
+            return;
+          }
           const at2 = lookOf(s), st = s.structure ? standing(q.subject, i) : void 0;
           if (s.structure && !st) return;
-          stops.push({ name: q.subject, at: [at2.lng, at2.lat], height: q.height_m, hold: q.hold_s, priority: q.priority ?? 0, ...q.pass ? { pass: q.pass } : {}, ...q.radius_m !== void 0 ? { radius: q.radius_m } : {}, ...st ? { alt: (st.foot + st.top) / 2 } : {} });
+          stops.push({ name: q.subject, at: [at2.lng, at2.lat], height: q.height_m, hold: q.hold_s, priority: q.priority ?? 0, ...q.pass ? { pass: q.pass } : {}, ...q.gaze === "ahead" ? { ahead: true } : {}, ...q.radius_m !== void 0 ? { radius: q.radius_m } : {}, ...st ? { alt: (st.foot + st.top) / 2 } : {} });
         }
         const f2 = timedFollow({ line: line.path, seconds: seconds2, height: h, pitch: pitch2, stops, ground: ctx.ground, isSea: ctx.isSea });
         if (f2.dropped.length) warn("timing", i, `${seconds2} s do not hold every stop: dropped ${f2.dropped.join(", ")}`);

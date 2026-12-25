@@ -55,10 +55,12 @@ export interface PlanLandmark { subject: string; near_m?: number; far_m?: number
 /**
  * A sight on a timed follow (`stops`): held for `hold_s` seconds, the camera `height_m` above the ground there and still moving. `pass`
  * is the side of the subject it goes round on: `sea` (a cape, seen from off its tip), `land` (a town, with the sea behind it), or `left`
- * or `right` as flown; left out, it stays on the line. `radius_m`: how far off (default 2.8 times the height). When the seconds do not
+ * or `right` as flown; left out, it stays on the line, and a stop on the line or close beside it is held on the way to it, then let go of.
+ * `radius_m`: how far off (default 2.8 times the height). `gaze`: `stop` (default) looks at it; `ahead` only comes down and slows there, the
+ * gaze staying along the line (a station on a railway, the town a flight starts from). When the seconds do not
  * hold all the stops, those with the lowest `priority` (default 0) are dropped, among equals the last on the line, and named in a warning.
  */
-export interface PlanStop { subject: string; hold_s: number; height_m: number; pass?: "sea" | "land" | "left" | "right"; radius_m?: number; priority?: number }
+export interface PlanStop { subject: string; hold_s: number; height_m: number; pass?: "sea" | "land" | "left" | "right"; radius_m?: number; priority?: number; gaze?: "stop" | "ahead" }
 
 export interface PlanSubject {
   name: string;
@@ -750,9 +752,10 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
           if (!s) { err("subject", i, `stops: unknown subject "${q.subject}"`); return; }
           if (!(q.hold_s > 0) || !(q.height_m > 0) || !((q.radius_m ?? 1) > 0)) { err("motion", i, `stops: ${q.subject} needs a positive hold_s and height_m (and radius_m, when given)`); return; }
           if (q.pass !== undefined && !["sea", "land", "left", "right"].includes(q.pass)) { err("motion", i, `stops: ${q.subject}: pass is sea, land, left or right`); return; }
+          if (q.gaze !== undefined && q.gaze !== "stop" && q.gaze !== "ahead") { err("motion", i, `stops: ${q.subject}: gaze is stop or ahead`); return; }
           const at = lookOf(s), st = s.structure ? standing(q.subject, i) : undefined;
           if (s.structure && !st) return;
-          stops.push({ name: q.subject, at: [at.lng, at.lat], height: q.height_m, hold: q.hold_s, priority: q.priority ?? 0, ...(q.pass ? { pass: q.pass } : {}), ...(q.radius_m !== undefined ? { radius: q.radius_m } : {}), ...(st ? { alt: (st.foot + st.top) / 2 } : {}) });
+          stops.push({ name: q.subject, at: [at.lng, at.lat], height: q.height_m, hold: q.hold_s, priority: q.priority ?? 0, ...(q.pass ? { pass: q.pass } : {}), ...(q.gaze === "ahead" ? { ahead: true } : {}), ...(q.radius_m !== undefined ? { radius: q.radius_m } : {}), ...(st ? { alt: (st.foot + st.top) / 2 } : {}) });
         }
         const f = timedFollow({ line: line.path, seconds, height: h, pitch, stops, ground: ctx.ground, isSea: ctx.isSea });
         if (f.dropped.length) warn("timing", i, `${seconds} s do not hold every stop: dropped ${f.dropped.join(", ")}`);

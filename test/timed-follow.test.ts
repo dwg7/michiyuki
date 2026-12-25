@@ -83,7 +83,7 @@ test("the cape and the town are held: 4 s on end within 9 km, in the middle of t
   }
 });
 
-test("it turns 60 degrees at most in any second, keeps 300 m over the ground, and goes by at an even rate between the stops", (t) => {
+test("it turns 50 degrees at most in any second, keeps 300 m over the ground, and goes by at an even rate between the stops", (t) => {
   const tour = compileTour(plan(), { viewport: { width: 1280, height: 720 }, world }), eyes = eyesOf(tour);
   let most = 0, low = Infinity;
   eyes.forEach((e, k) => { if (k >= 20) most = Math.max(most, turned(eyes[k - 20]!.bearing, e.bearing)); low = Math.min(low, e.alt - height(...plane(e.lng, e.lat))); });
@@ -96,7 +96,7 @@ test("it turns 60 degrees at most in any second, keeps 300 m over the ground, an
   }
   const mean = flow.reduce((x, v) => x + v, 0) / flow.length, spread = Math.sqrt(flow.reduce((x, v) => x + (v - mean) ** 2, 0) / flow.length) / mean;
   t.diagnostic(`most turn in 1 s ${most.toFixed(1)} degrees, lowest ${low.toFixed(0)} m, flow ${mean.toFixed(2)} heights/s, spread ${spread.toFixed(3)} over ${flow.length} samples, length ${tour.reports[0]!.length_m} m, top ${tour.reports[0]!.top_m} m, holds ${JSON.stringify(held)}`);
-  assert.ok(most <= 60, `${most} degrees in a second`);
+  assert.ok(most <= 50, `${most} degrees in a second`);
   assert.ok(low >= 300, `${low} m over the ground`);
   assert.ok(flow.length > 200 && spread <= 0.25, `spread ${spread}`);
 });
@@ -118,4 +118,62 @@ test("a follow with stops says what it needs, and one without keeps the seconds 
   const tour = compileTour(plain, { viewport: { width: 1280, height: 720 }, world });
   assert.equal(tour.script.shots[0]!.type, "track");
   assert.ok(tour.diagnostics.some((d) => /duration_s is not used/.test(d.message)));
+});
+
+// Issue #73: the turn of the bearing in each second, over flat ground.
+const flat: World = { ground: () => 0, isSea: () => false };
+type Stop73 = { at: readonly [number, number]; hold_s: number; height_m: number; pass?: string; gaze?: string };
+function flown(path: Array<[number, number]>, seconds: number, stops: Stop73[], view = [1280, 720]) {
+  const tour = compileTour({
+    title: "t", subjects: Object.fromEntries(stops.map((s, i) => [`s${i}`, spot(`s${i}`, s.at)])), lines: { l: { name: "l", path: path.map(geo) } },
+    beats: [{ purpose: "p", subject: "s0", framing: { height_m: 1300, pitch_deg: 75 }, timing: { duration_s: seconds }, motion: { type: "follow", line: "l", stops: stops.map(({ at: _at, ...s }, i) => ({ subject: `s${i}`, ...s })) as never } }],
+  }, { viewport: { width: view[0]!, height: view[1]! }, world: flat });
+  const eyes = eyesOf(tour), b = [0];
+  for (let k = 1; k < eyes.length; k++) b.push(b[k - 1]! + ((eyes[k]!.bearing - eyes[k - 1]!.bearing + 540) % 360) - 180);
+  const inOne = b.slice(20).map((v, k) => Math.abs(v - b[k]!));
+  return { tour, eyes, most: Math.max(...inOne), over45: inOne.filter((v) => v > 45).length * 0.05 };
+}
+const EAST: Array<[number, number]> = Array.from({ length: 41 }, (_, k) => [k * 2050, 0]);
+const RAIL: Array<[number, number]> = Array.from({ length: 121 }, (_, k) => [(k * 82_000) / 120, 6000 * Math.sin((k / 60) * Math.PI)]);
+
+test("stops passed with the gaze ahead: no turn on a straight line, and the camera still comes down for the hold", (t) => {
+  for (const off of [0, 200]) for (const at of [0, 41_000]) {
+    const { tour, eyes, most } = flown(EAST, 30, [{ at: [at, off], hold_s: 3, height_m: 700, gaze: "ahead" }]);
+    assert.ok(most <= 5, `${most} degrees in a second`);
+    const held = tour.reports[0]!.stops![0]!;
+    // Slowing down and speeding up again take about a quarter of a second off each end of the hold.
+    assert.ok(held.to_s - held.from_s >= 2.4, JSON.stringify(held));
+    for (let k = Math.ceil(held.from_s * 20); k <= held.to_s * 20; k++) assert.ok(Math.abs(eyes[k]!.alt - 700) <= 70, `${eyes[k]!.alt} m at ${k * 0.05} s`);
+    assert.ok(Math.abs(tour.duration - 30) <= 0.05);
+  }
+  const rail = flown(RAIL, 30, [30, 60, 90].map((k) => ({ at: [RAIL[k]![0], RAIL[k]![1] + 150] as const, hold_s: 3, height_m: 1300, gaze: "ahead" })));
+  t.diagnostic(`railway: ${rail.most.toFixed(1)} degrees in a second`);
+  assert.ok(rail.most <= 35 && rail.over45 === 0);
+});
+
+test("a stop looked at close beside the line is held on the way to it, and not followed out behind", (t) => {
+  let worst = 0;
+  for (const line of [EAST, RAIL]) for (const height of [700, 1300, 2600]) for (const share of [0, 0.3, 0.6, 1]) for (const k of [0, 0.25, 0.5, 1]) {
+    const on = line[Math.round(k * (line.length - 1))]!;
+    const { most, tour } = flown(line, 30, [{ at: [on[0], on[1] + share * height], hold_s: 3, height_m: height }]);
+    worst = Math.max(worst, most);
+    assert.ok(most <= 45, `${most} degrees in a second: ${height} m, ${share} heights aside, at ${k}`);
+    assert.ok(Math.abs(tour.duration - 30) <= 0.05);
+  }
+  t.diagnostic(`most turn in 1 s ${worst.toFixed(1)} degrees`);
+  for (const [w, h] of SCREENS) {
+    const p = [41_000, 200] as const, { tour, eyes } = flown(EAST, 30, [{ at: p, hold_s: 3, height_m: 1300 }], [w, h]);
+    const run = longest(eyes.length, (k) => { const s = tour.sample(k * 0.05).camera, v = mapViewOf(s, h), m = cameraModel({ lng: s.lng, lat: s.lat, zoom: v.zoom, bearing: s.bearing, pitch: s.pitch, width: w, height: h, centreZ: s.elevation ?? 0 });
+      const [X, Y] = mercator(...geo(p)), r = [(X - m.mx) * m.K - m.position[0], -(Y - m.my) * m.K - m.position[1], -m.position[2]] as const, on = (a: readonly number[]): number => r[0] * a[0]! + r[1] * a[1]! + r[2] * a[2]!, z = on(m.f);
+      return z > 0 && Math.abs(((on(m.right) / z) * m.pxPerUnit) / (w / 2)) <= 0.75 && Math.abs(((on(m.up) / z) * m.pxPerUnit) / (h / 2)) <= 0.76; });
+    assert.ok((run[1] - run[0]) * 0.05 >= 3, `${w}x${h}: in the frame ${(run[1] - run[0]) * 0.05} s`);
+  }
+});
+
+test("going round the cape and the town turns 50 degrees at most in a second, and hardly ever over 45", (t) => {
+  for (const [w, h] of SCREENS) {
+    const r = flown(COAST, 40, [{ at: COAST[3]!, hold_s: 4.8, height_m: 1300, pass: "left" }, { at: TIP, hold_s: 5, height_m: 1700, pass: "left" }], [w, h]);
+    t.diagnostic(`${w}x${h}: ${r.most.toFixed(1)} degrees, ${r.over45.toFixed(2)} s over 45`);
+    assert.ok(r.most <= 50 && r.over45 <= 1);
+  }
 });
