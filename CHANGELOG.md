@@ -1,5 +1,14 @@
 # Changes
 
+## Unreleased
+
+- A travel no longer snaps where it takes over from the orbit before it. The player rounds the corner at that orbit's subject, which could
+  start the gaze off it, by degrees of pitch when the route climbs or falls steeply. Where a compiled travel starts off, the compiler now
+  writes a `join_s` on it, long enough to turn the pitch gently (2 s or more); a `join_s` in the plan is kept.
+- This changes compiled output only at such joints. Of the example plans two change, for the seconds of the join alone and with the same
+  duration: the fly-over recipe (2.5 degrees at 13.8 s, a join of 3.8 s) and Unzen (3.7 degrees at 233 s, 5.7 s). Scripts already compiled
+  play as before.
+
 ## 0.8.0
 
 Long, timed flights built in the page, and a check that says what it leaves out.
