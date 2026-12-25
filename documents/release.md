@@ -20,7 +20,8 @@ tag also publishes `@dwg7/michiyuki` to npm.
 
 ## Each release
 
-1. A pull request changes the version in `package.json` (and the lock file), `CHANGELOG.md`, and `dist/` (`npm run build`).
+1. A pull request changes the version in `package.json` (and the lock file), `CHANGELOG.md`, and `dist/` (`npm run build`). It passes
+   `documents/acceptance.md`, and says how Dorayaki's tours compared.
 2. After the merge, the tag is pushed (the owner's decision). `publish.yml` checks that the tag is the version, runs the same checks as
    `ci.yml`, and publishes with provenance. While `package.json` says `"private": true` (before the first npm release) it runs
    the checks and publishes nothing.

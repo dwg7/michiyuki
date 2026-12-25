@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the releases before this one, for check:motion
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -23,6 +25,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run check:dist
+      - run: npm run check:motion
       # Until the first npm release the package is private: the checks above still run, and nothing is published.
       - run: |
           if test "$(node -p "require('./package.json').private === true")" = "true"; then

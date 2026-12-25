@@ -92,6 +92,7 @@ alone, or `dist/maplibre.js` beside it.
 | `dist/` | two ES modules (the core, the MapLibre adapter) and their types, committed at each tag |
 | `cli/` | `michiyuki compile` |
 | `examples/` | a page that plays tours of Muroran over a public basemap, with the adapter; `path.html` draws a tour's tracks |
+| `documents/acceptance.md` | what every release must pass, and how to check your own tours against a new version |
 | `documents/camera-api.md` | where the API comes from |
 
 ## Develop
