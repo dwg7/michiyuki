@@ -177,3 +177,28 @@ test("going round the cape and the town turns 50 degrees at most in a second, an
     assert.ok(r.most <= 50 && r.over45 <= 1);
   }
 });
+
+// Issue #73, tobe's case: the camera goes by the goal while still high, then turns north and ends beside it.
+test("an arrival ends on its goal, also when the line went by it on the way down", (t) => {
+  const kx = 111320 * Math.cos(35.7 * DEG), at = ([x, y]: readonly [number, number]): [number, number] => [140.8 + x / kx, 35.7 + y / 111130], goal = at([0, 0]);
+  const line = km([[-200, -45], [-9, -4.3], [-2.6, -3.5], [1.5, -4.4], [3.2, -4.4], [3.3, -4], [1.84, 0.47]]).map(at);
+  const width = 375, height = 812;
+  const tour = compileTour({
+    title: "x", subjects: { g: { name: "goal", footprint: ([[-100, -100], [100, -100], [0, 100]] as const).map(at), look_at: goal } }, lines: { l: { name: "l", path: line } },
+    beats: [{ purpose: "x", subject: "g", framing: { height_m: 1300, pitch_deg: 68 }, timing: { duration_s: 30 }, motion: { type: "follow", line: "l", stops: [{ subject: "g", hold_s: 5, height_m: 720 }] } }],
+  }, { viewport: { width, height, fov_deg: 45 }, world: flat });
+  const n = Math.round(tour.duration / 0.05), first = n - 97; // the last 4.9 s
+  const seen = Array.from({ length: n - first + 1 }, (_, i) => {
+    const s = tour.sample((first + i) * 0.05).camera, v = mapViewOf(s, height), m = cameraModel({ lng: s.lng, lat: s.lat, zoom: v.zoom, bearing: s.bearing, pitch: s.pitch, width, height, centreZ: s.elevation ?? 0 });
+    const [X, Y] = mercator(...goal), r = [(X - m.mx) * m.K - m.position[0], -(Y - m.my) * m.K - m.position[1], -m.position[2]] as const;
+    const on = (a: readonly number[]): number => r[0] * a[0]! + r[1] * a[1]! + r[2] * a[2]!, z = on(m.f), e = eyeOf(s);
+    assert.ok(z > 0, "the goal is behind the camera");
+    return { x: ((on(m.right) / z) * m.pxPerUnit) / (width / 2), y: ((on(m.up) / z) * m.pxPerUnit) / (height / 2), far: Math.hypot((e.lng - goal[0]) * kx, (e.lat - goal[1]) * 111130, e.alt), bearing: e.bearing };
+  });
+  const end = seen.at(-1)!, wide = Math.max(...seen.map((s) => Math.abs(s.x)));
+  const closes = 1 - end.far / seen.at(-21)!.far, turn = Math.max(...seen.slice(20).map((s, k) => turned(seen[k]!.bearing, s.bearing)));
+  t.diagnostic(`${(wide * 100).toFixed(0)}% across at most, ends ${end.x.toFixed(2)} ${end.y.toFixed(2)}, closes ${(closes * 100).toFixed(1)}%, turns ${turn.toFixed(1)} degrees a second`);
+  assert.ok(wide <= 0.4, `${wide} across`);
+  assert.ok(Math.abs(end.x) <= 0.1 && Math.abs(end.y) <= 0.2, `ends at ${end.x} ${end.y}`);
+  assert.ok(closes < 0.12 && turn <= 36);
+});

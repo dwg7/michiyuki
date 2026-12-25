@@ -36,6 +36,8 @@ const ROUND_HEIGHTS = 2.8;
 const ROUND_DPS = 20, GAZE_DPS = 44;
 /** Seconds the gaze takes to come to a stop before it is held, and to go back after. */
 const SWING_IN_S = 3.4, SWING_OUT_S = 3.4;
+/** For a stop held to the end of the flight the gaze comes this much sooner: an arrival is on its goal from the start of its hold. */
+const ARRIVE_LEAD_S = 1;
 /** How many times slower the way round a stop is flown outside its hold: the first of these the seconds allow. It reaches this many radii out. */
 const ROUND_SLOWER = [2, 1.5, 1] as const, ROUND_REACH = 1.5;
 /** A looked-at stop near the line is held from this far before it, in heights of the camera; nearer than `LET_GO` the gaze leaves it. */
@@ -266,10 +268,11 @@ export function timedFollow(o: TimedFollowInput): TimedFollow {
       const ahead = headingOf(q, lineAt(at[k]! + Math.max(2 * step, h * Math.tan(o.pitch * DEG)), h));
       let b = ahead, v = o.pitch;
       for (const a of held) {
-        const w = (a.t0 <= 0 ? 1 : smooth((t - a.t0 + SWING_IN_S) / SWING_IN_S)) * (a.t1 >= o.seconds ? 1 : smooth((a.t1 + SWING_OUT_S - t) / SWING_OUT_S));
+        const w = (a.t0 <= 0 ? 1 : smooth((t - a.t0 + SWING_IN_S + (a.t1 >= o.seconds ? ARRIVE_LEAD_S : 0)) / SWING_IN_S)) * (a.t1 >= o.seconds ? 1 : smooth((a.t1 + SWING_OUT_S - t) / SWING_OUT_S));
         if (!w || a.stop.ahead) continue;
-        // Once the camera is nearly over it the gaze leaves it, and does not come back to it behind.
-        if (!a.stop.pass) a.kept = Math.min(a.kept, smooth((gap(q, a.c) / h - LET_GO[1]) / (LET_GO[0] - LET_GO[1])));
+        // Once the camera is nearly over it the gaze leaves it, and does not come back to it behind. This counts from the hold on: a stop
+        // passed near while the camera was still high has not been looked at yet (#73).
+        if (!a.stop.pass && t >= a.t0) a.kept = Math.min(a.kept, smooth((gap(q, a.c) / h - LET_GO[1]) / (LET_GO[0] - LET_GO[1])));
         // How far aside the stop is, followed through time: one that falls behind the camera is let go of the way it was taken up, and
         // the gaze does not go on round.
         const aside = turn(headingOf(q, a.c) - ahead);
