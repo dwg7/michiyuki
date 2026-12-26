@@ -38,6 +38,9 @@ const ROUND_DPS = 20, GAZE_DPS = 44;
 const SWING_IN_S = 3.4, SWING_OUT_S = 3.4;
 /** For a stop held to the end of the flight the gaze comes this much sooner: an arrival is on its goal from the start of its hold. */
 const ARRIVE_LEAD_S = 1;
+/** A stop gone round whose hold would begin with the gaze more than `LATE_DEG` off is turned to sooner, by steps up to `LEAD_MAX_S`, if
+ * that is enough to be there in time; otherwise it is left as it is. */
+const LATE_DEG = 10, LEAD_STEP_S = 0.5, LEAD_MAX_S = 3;
 /** How many times slower the way round a stop is flown outside its hold: the first of these the seconds allow. It reaches this many radii out. */
 const ROUND_SLOWER = [2, 1.5, 1] as const, ROUND_REACH = 1.5;
 /** A looked-at stop near the line is held from this far before it, in heights of the camera; nearer than `LET_GO` the gaze leaves it. */
@@ -262,28 +265,45 @@ export function timedFollow(o: TimedFollowInput): TimedFollow {
       const c = into(q.stop.at), g = q.stop.alt ?? o.ground(q.stop.at[0], q.stop.at[1]) ?? 0;
       return { ...q, c, g, off: undefined as number | undefined, kept: 1, t0: q.u0 <= 0 ? 0 : timeOf(q.u0), t1: q.u1 >= length ? o.seconds : timeOf(q.u1) };
     });
-    const bearing: number[] = [], pitch: number[] = [];
-    for (let k = 0; k <= n; k++) {
-      const q = eye[k]!, h = heights[k]!, t = T[k]!;
-      const ahead = headingOf(q, lineAt(at[k]! + Math.max(2 * step, h * Math.tan(o.pitch * DEG)), h));
-      let b = ahead, v = o.pitch;
-      for (const a of held) {
-        const w = (a.t0 <= 0 ? 1 : smooth((t - a.t0 + SWING_IN_S + (a.t1 >= o.seconds ? ARRIVE_LEAD_S : 0)) / SWING_IN_S)) * (a.t1 >= o.seconds ? 1 : smooth((a.t1 + SWING_OUT_S - t) / SWING_OUT_S));
-        if (!w || a.stop.ahead) continue;
-        // Once the camera is nearly over it the gaze leaves it, and does not come back to it behind. This counts from the hold on: a stop
-        // passed near while the camera was still high has not been looked at yet (#73).
-        if (!a.stop.pass && t >= a.t0) a.kept = Math.min(a.kept, smooth((gap(q, a.c) / h - LET_GO[1]) / (LET_GO[0] - LET_GO[1])));
-        // How far aside the stop is, followed through time: one that falls behind the camera is let go of the way it was taken up, and
-        // the gaze does not go on round.
-        const aside = turn(headingOf(q, a.c) - ahead);
-        a.off = a.off === undefined ? aside : a.off + turn(aside - a.off);
-        b += (a.off - (b - ahead)) * w * a.kept;
-        v += (clamp(Math.atan2(gap(q, a.c), Math.max(1, alt[k]! - a.g)) / DEG, 0, 84) - v) * w * a.kept;
+    // The gaze, with each stop turned to `lead` seconds sooner than usual.
+    const gaze = (lead: readonly number[]) => {
+      const bearing: number[] = [], pitch: number[] = [];
+      for (const a of held) { a.off = undefined; a.kept = 1; }
+      for (let k = 0; k <= n; k++) {
+        const q = eye[k]!, h = heights[k]!, t = T[k]!;
+        const ahead = headingOf(q, lineAt(at[k]! + Math.max(2 * step, h * Math.tan(o.pitch * DEG)), h));
+        let b = ahead, v = o.pitch;
+        for (const [j, a] of held.entries()) {
+          const w = (a.t0 <= 0 ? 1 : smooth((t - a.t0 + SWING_IN_S + (a.t1 >= o.seconds ? ARRIVE_LEAD_S : 0) + lead[j]!) / SWING_IN_S)) * (a.t1 >= o.seconds ? 1 : smooth((a.t1 + SWING_OUT_S - t) / SWING_OUT_S));
+          if (!w || a.stop.ahead) continue;
+          // Once the camera is nearly over it the gaze leaves it, and does not come back to it behind. This counts from the hold on: a stop
+          // passed near while the camera was still high has not been looked at yet (#73).
+          if (!a.stop.pass && t >= a.t0) a.kept = Math.min(a.kept, smooth((gap(q, a.c) / h - LET_GO[1]) / (LET_GO[0] - LET_GO[1])));
+          // How far aside the stop is, followed through time: one that falls behind the camera is let go of the way it was taken up, and
+          // the gaze does not go on round.
+          const aside = turn(headingOf(q, a.c) - ahead);
+          a.off = a.off === undefined ? aside : a.off + turn(aside - a.off);
+          b += (a.off - (b - ahead)) * w * a.kept;
+          v += (clamp(Math.atan2(gap(q, a.c), Math.max(1, alt[k]! - a.g)) / DEG, 0, 84) - v) * w * a.kept;
+        }
+        bearing.push(k ? bearing[k - 1]! + turn(b - bearing[k - 1]!) : b);
+        pitch.push(v);
       }
-      bearing.push(k ? bearing[k - 1]! + turn(b - bearing[k - 1]!) : b);
-      pitch.push(v);
-    }
-    const look = gaussian(steady(bearing, GAZE_DPS * dt), 0.35 / dt), tilt = gaussian(pitch, 0.35 / dt);
+      return { bearing, pitch, look: gaussian(steady(bearing, GAZE_DPS * dt), 0.35 / dt) };
+    };
+    // A long swing the turning cap cannot make in time is started sooner, if that brings the gaze to the stop by the start of its hold.
+    const lead = held.map(() => 0);
+    let gazed = gaze(lead);
+    held.forEach((a, j) => {
+      if (!a.stop.pass || a.stop.ahead) return;
+      const k = Math.round(a.t0 / dt), late = (g: typeof gazed): boolean => Math.abs(turn(g.bearing[k]! - g.look[k]!)) > LATE_DEG;
+      if (!late(gazed)) return;
+      for (let s = LEAD_STEP_S; s <= LEAD_MAX_S; s += LEAD_STEP_S) {
+        const tried = gaze(lead.map((x, i) => (i === j ? s : x)));
+        if (!late(tried)) { lead[j] = s; gazed = tried; return; }
+      }
+    });
+    const { look, pitch } = gazed, tilt = gaussian(pitch, 0.35 / dt);
     const eyes = eye.map((q, k): PoseRow => { const [lng, lat] = out(q); return [+lng.toFixed(7), +lat.toFixed(7), +alt[k]!.toFixed(2), +((((look[k]! % 360) + 360) % 360).toFixed(3)), +clamp(tilt[k]!, 0, 84).toFixed(3)]; });
 
     const during = (a: typeof held[number], bad: (k: number) => boolean): boolean => { for (let k = 0; k <= n; k++) if (T[k]! >= a.t0 && T[k]! <= a.t1 && bad(k)) return true; return false; };

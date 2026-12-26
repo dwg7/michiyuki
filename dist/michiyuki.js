@@ -108,6 +108,9 @@ var GAZE_DPS = 44;
 var SWING_IN_S = 3.4;
 var SWING_OUT_S = 3.4;
 var ARRIVE_LEAD_S = 1;
+var LATE_DEG = 10;
+var LEAD_STEP_S = 0.5;
+var LEAD_MAX_S = 3;
 var ROUND_SLOWER = [2, 1.5, 1];
 var ROUND_REACH = 1.5;
 var HOLD_FROM = 2.4;
@@ -314,24 +317,46 @@ function timedFollow(o) {
       const c = into(q.stop.at), g = q.stop.alt ?? o.ground(q.stop.at[0], q.stop.at[1]) ?? 0;
       return { ...q, c, g, off: void 0, kept: 1, t0: q.u0 <= 0 ? 0 : timeOf(q.u0), t1: q.u1 >= length ? o.seconds : timeOf(q.u1) };
     });
-    const bearing = [], pitch = [];
-    for (let k = 0; k <= n; k++) {
-      const q = eye[k], h = heights[k], t = T[k];
-      const ahead = headingOf(q, lineAt(at2[k] + Math.max(2 * step, h * Math.tan(o.pitch * DEG)), h));
-      let b = ahead, v = o.pitch;
+    const gaze = (lead2) => {
+      const bearing = [], pitch2 = [];
       for (const a of held) {
-        const w = (a.t0 <= 0 ? 1 : smooth((t - a.t0 + SWING_IN_S + (a.t1 >= o.seconds ? ARRIVE_LEAD_S : 0)) / SWING_IN_S)) * (a.t1 >= o.seconds ? 1 : smooth((a.t1 + SWING_OUT_S - t) / SWING_OUT_S));
-        if (!w || a.stop.ahead) continue;
-        if (!a.stop.pass && t >= a.t0) a.kept = Math.min(a.kept, smooth((gap(q, a.c) / h - LET_GO[1]) / (LET_GO[0] - LET_GO[1])));
-        const aside = turn(headingOf(q, a.c) - ahead);
-        a.off = a.off === void 0 ? aside : a.off + turn(aside - a.off);
-        b += (a.off - (b - ahead)) * w * a.kept;
-        v += (clamp(Math.atan2(gap(q, a.c), Math.max(1, alt[k] - a.g)) / DEG, 0, 84) - v) * w * a.kept;
+        a.off = void 0;
+        a.kept = 1;
       }
-      bearing.push(k ? bearing[k - 1] + turn(b - bearing[k - 1]) : b);
-      pitch.push(v);
-    }
-    const look = gaussian(steady(bearing, GAZE_DPS * dt), 0.35 / dt), tilt = gaussian(pitch, 0.35 / dt);
+      for (let k = 0; k <= n; k++) {
+        const q = eye[k], h = heights[k], t = T[k];
+        const ahead = headingOf(q, lineAt(at2[k] + Math.max(2 * step, h * Math.tan(o.pitch * DEG)), h));
+        let b = ahead, v = o.pitch;
+        for (const [j, a] of held.entries()) {
+          const w = (a.t0 <= 0 ? 1 : smooth((t - a.t0 + SWING_IN_S + (a.t1 >= o.seconds ? ARRIVE_LEAD_S : 0) + lead2[j]) / SWING_IN_S)) * (a.t1 >= o.seconds ? 1 : smooth((a.t1 + SWING_OUT_S - t) / SWING_OUT_S));
+          if (!w || a.stop.ahead) continue;
+          if (!a.stop.pass && t >= a.t0) a.kept = Math.min(a.kept, smooth((gap(q, a.c) / h - LET_GO[1]) / (LET_GO[0] - LET_GO[1])));
+          const aside = turn(headingOf(q, a.c) - ahead);
+          a.off = a.off === void 0 ? aside : a.off + turn(aside - a.off);
+          b += (a.off - (b - ahead)) * w * a.kept;
+          v += (clamp(Math.atan2(gap(q, a.c), Math.max(1, alt[k] - a.g)) / DEG, 0, 84) - v) * w * a.kept;
+        }
+        bearing.push(k ? bearing[k - 1] + turn(b - bearing[k - 1]) : b);
+        pitch2.push(v);
+      }
+      return { bearing, pitch: pitch2, look: gaussian(steady(bearing, GAZE_DPS * dt), 0.35 / dt) };
+    };
+    const lead = held.map(() => 0);
+    let gazed = gaze(lead);
+    held.forEach((a, j) => {
+      if (!a.stop.pass || a.stop.ahead) return;
+      const k = Math.round(a.t0 / dt), late = (g) => Math.abs(turn(g.bearing[k] - g.look[k])) > LATE_DEG;
+      if (!late(gazed)) return;
+      for (let s2 = LEAD_STEP_S; s2 <= LEAD_MAX_S; s2 += LEAD_STEP_S) {
+        const tried = gaze(lead.map((x, i2) => i2 === j ? s2 : x));
+        if (!late(tried)) {
+          lead[j] = s2;
+          gazed = tried;
+          return;
+        }
+      }
+    });
+    const { look, pitch } = gazed, tilt = gaussian(pitch, 0.35 / dt);
     const eyes = eye.map((q, k) => {
       const [lng, lat] = out(q);
       return [+lng.toFixed(7), +lat.toFixed(7), +alt[k].toFixed(2), +((look[k] % 360 + 360) % 360).toFixed(3), +clamp(tilt[k], 0, 84).toFixed(3)];
