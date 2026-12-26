@@ -202,3 +202,30 @@ test("an arrival ends on its goal, also when the line went by it on the way down
   assert.ok(Math.abs(end.x) <= 0.1 && Math.abs(end.y) <= 0.2, `ends at ${end.x} ${end.y}`);
   assert.ok(closes < 0.12 && turn <= 36);
 });
+
+// Issue #73, point 2: the gaze has far to swing just before the second stop, and on a narrow frame it was late for most of its hold.
+// The line is tobe's from Nemuro to Wakkanai, coarsened to 29 points (coastline: Global Map Japan, GSI).
+test("a stop gone round is turned to sooner when the gaze would be late for it", (t) => {
+  const line: [number, number][] = [[145.66, 43.36], [145.43, 43.29], [145.27, 43.42], [145.35, 43.57], [145.14, 43.66], [145.09, 43.83], [145.18, 43.99], [145.29, 44.15], [145.36, 44.31], [145.22, 44.24], [145.04, 44.12], [144.87, 43.99], [144.65, 43.92], [144.4, 43.95], [144.26, 44.09], [144.04, 44.13], [143.8, 44.18], [143.56, 44.25], [143.36, 44.36], [143.17, 44.47], [142.97, 44.58], [142.81, 44.72], [142.66, 44.86], [142.54, 45.02], [142.38, 45.15], [142.22, 45.29], [142.05, 45.42], [141.89, 45.51], [141.7, 45.43]];
+  const stops = [{ at: [145.335, 44.342], hold_s: 4.08, height_m: 1700, pass: "right", radius_m: 4760 }, { at: [144.265, 44.02], hold_s: 4.93, height_m: 1300, pass: "left", radius_m: 3640 }, { at: [141.9365, 45.5225], hold_s: 4.08, height_m: 1700, pass: "right", radius_m: 4760 }, { at: [141.678, 45.418], hold_s: 3.9, height_m: 720 }] as const;
+  const names = ["shiretoko", "abashiri", "soya", "wakkanai"], width = 375, height = 812, fov_deg = 53.1215;
+  const tour = compileTour({
+    title: "x", lines: { l: { name: "l", path: line } },
+    subjects: Object.fromEntries(stops.map((s, i) => [names[i]!, { name: names[i]!, footprint: [[s.at[0] - 0.001, s.at[1] - 0.001], [s.at[0] + 0.001, s.at[1] - 0.001], [s.at[0], s.at[1] + 0.001]] as [number, number][], look_at: [s.at[0], s.at[1]] as [number, number] }])),
+    beats: [{ purpose: "x", subject: "shiretoko", framing: { height_m: 1300, pitch_deg: 75 }, timing: { duration_s: 40 }, motion: { type: "follow", line: "l", stops: stops.map(({ at: _, ...s }, i) => ({ ...s, subject: names[i]! })) } }],
+  }, { viewport: { width, height, fov_deg }, world: { ground: () => 0, isSea: () => true } });
+  const tanV = Math.tan((fov_deg * DEG) / 2);
+  const longest = stops.map((s) => {
+    let most = 0, run = 0;
+    for (let k = 0; k <= 800; k++) {
+      const e = eyeOf(tour.sample(k * 0.05).camera), dx = (s.at[0] - e.lng) * 111320 * Math.cos(e.lat * DEG), dy = (s.at[1] - e.lat) * 111320;
+      const b = e.bearing * DEG, q = e.pitch * DEG, fw = dx * Math.sin(b) + dy * Math.cos(b), z = fw * Math.sin(q) + e.alt * Math.cos(q);
+      const x = (dx * Math.cos(b) - dy * Math.sin(b)) / z / tanV / (width / height), y = (fw * Math.cos(q) - e.alt * Math.sin(q)) / z / tanV;
+      run = z > 0 && Math.abs(x) <= 0.75 && y <= 0.6 && y >= -0.76 ? run + 1 : 0;
+      most = Math.max(most, run);
+    }
+    return most * 0.05;
+  });
+  t.diagnostic(`in frame ${longest.map((v) => v.toFixed(1)).join(" ")} s`);
+  assert.ok(longest[0]! >= 3.9 && longest[1]! >= 5.5 && longest[2]! >= 3.9, longest.join(" "));
+});

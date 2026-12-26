@@ -1,5 +1,16 @@
 # Changes
 
+## Unreleased
+
+A stop gone round in a timed follow is turned to sooner when the gaze would be late for it.
+
+**What changes for existing users.** Scripts already compiled play as before. A plan compiled again moves differently only if it has a
+follow with `stops` and a stop passed on a side whose hold began with the gaze more than 10 degrees off.
+
+- Where the gaze has far to swing just before such a stop, the capped turn could not keep up and much of the hold was off a narrow frame
+  (issue #73: Abashiri from Nemuro, 3.0 s in a 375x812 frame, now 6.3 s). The swing starts up to 3 s sooner, only when that is enough to
+  be there in time. The turn is no faster than before. A neighbouring stop can lose a little of its tail (0.1 s there).
+
 ## 0.9.1
 
 A timed follow that ends on a stop is on its goal there.
