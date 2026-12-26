@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.9.2
 
 A stop gone round in a timed follow is turned to sooner when the gaze would be late for it.
 
