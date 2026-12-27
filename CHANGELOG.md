@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.9.3
 
 A timed follow says which stops it hardly shows.
 
