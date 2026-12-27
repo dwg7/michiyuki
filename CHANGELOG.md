@@ -1,5 +1,14 @@
 # Changes
 
+## Unreleased
+
+A timed follow says which stops it hardly shows.
+
+**What changes for existing users.** The camera moves as before. A plan with a follow with `stops` can now get a warning from
+`compileTour` that it did not get: a looked-at stop (not `gaze: "ahead"`, not dropped) that is in the frame of the given viewport for
+less than its `hold_s`, or 4 s if it is held longer, on end is named with the seconds it got (issue #73). "In the frame" is -0.75 to
+0.75 across and -0.76 to 0.60 up, as parts of half the frame.
+
 ## 0.9.2
 
 A stop gone round in a timed follow is turned to sooner when the gaze would be late for it.

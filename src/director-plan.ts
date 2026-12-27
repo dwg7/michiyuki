@@ -29,7 +29,7 @@
  */
 import { DEFAULT_MAX_BEARING_RATE_DPS, EYE_LIMITS, FOLLOW_MAX_GRADIENT, FOLLOW_VERTICAL_ACCEL, TRACK_LIMITS } from "./limits.js";
 export { DEFAULT_MAX_BEARING_RATE_DPS, EYE_LIMITS, FOLLOW_MAX_GRADIENT, FOLLOW_VERTICAL_ACCEL };
-import { cameraModel, distanceForZoom, mercator, zoomForDistance, type View } from "./camera.js";
+import { FOV, cameraModel, distanceForZoom, mercator, zoomForDistance, type View } from "./camera.js";
 import { MAX_FLOW, timedFollow, type TimedStop } from "./timed-follow.js";
 import { CUT_JUMP_M, CUT_TURN_DEG } from "./flight-log.js";
 import { buildTimeline, cameraAtEye, cameraOfMapView, parseShotScript, type EyePose, type LngLat, type Shot } from "./shot-player.js";
@@ -279,6 +279,25 @@ function densify(ring: ReadonlyArray<[number, number]>, step = 20): Array<[numbe
     for (let k = 0; k < n; k++) out.push(unlocal(o, ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n));
   }
   return out;
+}
+
+/** A looked-at stop of a timed follow is expected in the frame for its hold, or this long if it is held longer. */
+const SEEN_S = 4;
+/** In the frame: this far to each side, up and down, as parts of half the frame (the edges are -1 and 1). */
+const SEEN_ACROSS = 0.75, SEEN_DOWN = -0.76, SEEN_UP = 0.6;
+
+/** The most poses on end in which a point `alt` metres up is in the frame. `tanV`: the tangent of half the vertical field of view. */
+function posesInFrame(eyes: ReadonlyArray<readonly number[]>, at: readonly [number, number], alt: number, tanV: number, aspect: number): number {
+  const m = 40075016.68557849 / 360, rad = Math.PI / 180;
+  let most = 0, run = 0;
+  for (const e of eyes) {
+    const dx = (at[0] - e[0]!) * m * Math.cos(e[1]! * rad), dy = (at[1] - e[1]!) * m, b = e[3]! * rad, q = e[4]! * rad, up = alt - e[2]!;
+    const forward = dx * Math.sin(b) + dy * Math.cos(b), z = forward * Math.sin(q) - up * Math.cos(q);
+    const x = (dx * Math.cos(b) - dy * Math.sin(b)) / (z * tanV * aspect), y = (forward * Math.cos(q) + up * Math.sin(q)) / (z * tanV);
+    run = z > 0 && Math.abs(x) <= SEEN_ACROSS && y >= SEEN_DOWN && y <= SEEN_UP ? run + 1 : 0;
+    most = Math.max(most, run);
+  }
+  return most;
 }
 
 /** How much of the frame the footprint takes (the larger share of width and height) for a view; Infinity when a point is behind the camera. */
@@ -762,6 +781,14 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
         if (f.flow > MAX_FLOW) warn("timing", i, `${Math.round(f.length / 1000)} km in ${seconds} s goes by at ${f.flow.toFixed(1)} heights per second (comfortable: ${MAX_FLOW} at most)`);
         for (const name of f.wrongSide) warn("motion", i, `${name}: the camera is not over the ${m.stops.find((q) => q.subject === name)!.pass} all the while it is held`);
         for (const name of f.hidden) warn("framing", i, `${name}: the ground hides it for part of the time it is held`);
+        // A stop that is looked at and yet is not in the frame for long is named, with what it got (#73).
+        const tanV = Math.tan(ctx.fov_deg === undefined ? FOV / 2 : (ctx.fov_deg * Math.PI) / 360);
+        for (const q of stops) {
+          if (q.ahead || f.dropped.includes(q.name)) continue;
+          const got = posesInFrame(f.eyes, q.at, q.alt ?? ctx.ground(q.at[0], q.at[1]) ?? 0, tanV, ctx.width / ctx.height) * f.step_s;
+          const need = Math.min(q.hold, SEEN_S);
+          if (got < need - 1e-9) warn("framing", i, `${q.name}: in the frame for ${(Math.floor(got * 10 + 1e-6) / 10).toFixed(1)} s on end, less than ${+need.toFixed(2)} s`);
+        }
         if (f.unknownGround) warn("motion", i, `the ground is unknown under ${f.unknownGround} of ${f.eyes.length} poses; the height of the one before is used`);
         shots.push({ type: "poses", subject: beat.subject, intent: beat.purpose, step_s: f.step_s, eyes: f.eyes } as unknown as Shot);
         const e = f.eyes[f.eyes.length - 1]!, end: EyePose = { lng: e[0], lat: e[1], alt: e[2], bearing: e[3], pitch: e[4] };
