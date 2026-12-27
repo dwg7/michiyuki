@@ -203,12 +203,11 @@ test("an arrival ends on its goal, also when the line went by it on the way down
   assert.ok(closes < 0.12 && turn <= 36);
 });
 
-// Issue #73, point 2: the gaze has far to swing just before the second stop, and on a narrow frame it was late for most of its hold.
-// The line is tobe's from Nemuro to Wakkanai, coarsened to 29 points (coastline: Global Map Japan, GSI).
-test("a stop gone round is turned to sooner when the gaze would be late for it", (t) => {
+// Issue #73: tobe's flight from Nemuro to Wakkanai in 40 s, coarsened to a few points (coastline: Global Map Japan, GSI).
+function nemuro(width: number, height: number) {
   const line: [number, number][] = [[145.66, 43.36], [145.43, 43.29], [145.27, 43.42], [145.35, 43.57], [145.14, 43.66], [145.09, 43.83], [145.18, 43.99], [145.29, 44.15], [145.36, 44.31], [145.22, 44.24], [145.04, 44.12], [144.87, 43.99], [144.65, 43.92], [144.4, 43.95], [144.26, 44.09], [144.04, 44.13], [143.8, 44.18], [143.56, 44.25], [143.36, 44.36], [143.17, 44.47], [142.97, 44.58], [142.81, 44.72], [142.66, 44.86], [142.54, 45.02], [142.38, 45.15], [142.22, 45.29], [142.05, 45.42], [141.89, 45.51], [141.7, 45.43]];
   const stops = [{ at: [145.335, 44.342], hold_s: 4.08, height_m: 1700, pass: "right", radius_m: 4760 }, { at: [144.265, 44.02], hold_s: 4.93, height_m: 1300, pass: "left", radius_m: 3640 }, { at: [141.9365, 45.5225], hold_s: 4.08, height_m: 1700, pass: "right", radius_m: 4760 }, { at: [141.678, 45.418], hold_s: 3.9, height_m: 720 }] as const;
-  const names = ["shiretoko", "abashiri", "soya", "wakkanai"], width = 375, height = 812, fov_deg = 53.1215;
+  const names = ["shiretoko", "abashiri", "soya", "wakkanai"], fov_deg = 53.1215;
   const tour = compileTour({
     title: "x", lines: { l: { name: "l", path: line } },
     subjects: Object.fromEntries(stops.map((s, i) => [names[i]!, { name: names[i]!, footprint: [[s.at[0] - 0.001, s.at[1] - 0.001], [s.at[0] + 0.001, s.at[1] - 0.001], [s.at[0], s.at[1] + 0.001]] as [number, number][], look_at: [s.at[0], s.at[1]] as [number, number] }])),
@@ -226,6 +225,25 @@ test("a stop gone round is turned to sooner when the gaze would be late for it",
     }
     return most * 0.05;
   });
+  return { tour, names, stops, longest };
+}
+
+// Point 2 of the issue: the gaze has far to swing just before the second stop, and on a narrow frame it was late for most of its hold.
+test("a stop gone round is turned to sooner when the gaze would be late for it", (t) => {
+  const { longest } = nemuro(375, 812);
   t.diagnostic(`in frame ${longest.map((v) => v.toFixed(1)).join(" ")} s`);
   assert.ok(longest[0]! >= 3.9 && longest[1]! >= 5.5 && longest[2]! >= 3.9, longest.join(" "));
+});
+
+test("a looked-at stop that is not in the frame for long is named, with what it got", (t) => {
+  let named = 0;
+  for (const [width, height] of [[375, 812], [220, 812], [1280, 720]] as const) {
+    const { tour, names, stops, longest } = nemuro(width, height);
+    const short = names.flatMap((name, i) => (longest[i]! < Math.min(stops[i]!.hold_s, 4) - 1e-9 ? [`${name}: ${(Math.floor(longest[i]! * 10 + 1e-6) / 10).toFixed(1)}`] : []));
+    const said = tour.diagnostics.flatMap((d) => { const m = /^(\w+): in the frame for ([\d.]+) s on end/.exec(d.message); return m ? [`${m[1]}: ${Number(m[2]).toFixed(1)}`] : []; });
+    t.diagnostic(`${width}x${height}: ${said.join(", ") || "none"}`);
+    assert.deepEqual(said.sort(), short.sort());
+    named += said.length;
+  }
+  assert.ok(named > 0, "no case names a stop");
 });

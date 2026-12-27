@@ -1480,6 +1480,22 @@ function densify(ring, step = 20) {
   }
   return out;
 }
+var SEEN_S = 4;
+var SEEN_ACROSS = 0.75;
+var SEEN_DOWN = -0.76;
+var SEEN_UP = 0.6;
+function posesInFrame(eyes, at2, alt, tanV, aspect) {
+  const m = 4007501668557849e-8 / 360, rad = Math.PI / 180;
+  let most = 0, run = 0;
+  for (const e of eyes) {
+    const dx = (at2[0] - e[0]) * m * Math.cos(e[1] * rad), dy = (at2[1] - e[1]) * m, b = e[3] * rad, q = e[4] * rad, up = alt - e[2];
+    const forward = dx * Math.sin(b) + dy * Math.cos(b), z = forward * Math.sin(q) - up * Math.cos(q);
+    const x = (dx * Math.cos(b) - dy * Math.sin(b)) / (z * tanV * aspect), y = (forward * Math.cos(q) + up * Math.sin(q)) / (z * tanV);
+    run = z > 0 && Math.abs(x) <= SEEN_ACROSS && y >= SEEN_DOWN && y <= SEEN_UP ? run + 1 : 0;
+    most = Math.max(most, run);
+  }
+  return most;
+}
 function fillOf(view, ring, by = "frame") {
   const c = cameraModel(view);
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -1961,6 +1977,13 @@ function compilePlan(plan, ctx) {
         if (f2.flow > MAX_FLOW) warn("timing", i, `${Math.round(f2.length / 1e3)} km in ${seconds2} s goes by at ${f2.flow.toFixed(1)} heights per second (comfortable: ${MAX_FLOW} at most)`);
         for (const name of f2.wrongSide) warn("motion", i, `${name}: the camera is not over the ${m.stops.find((q) => q.subject === name).pass} all the while it is held`);
         for (const name of f2.hidden) warn("framing", i, `${name}: the ground hides it for part of the time it is held`);
+        const tanV = Math.tan(ctx.fov_deg === void 0 ? FOV / 2 : ctx.fov_deg * Math.PI / 360);
+        for (const q of stops) {
+          if (q.ahead || f2.dropped.includes(q.name)) continue;
+          const got = posesInFrame(f2.eyes, q.at, q.alt ?? ctx.ground(q.at[0], q.at[1]) ?? 0, tanV, ctx.width / ctx.height) * f2.step_s;
+          const need = Math.min(q.hold, SEEN_S);
+          if (got < need - 1e-9) warn("framing", i, `${q.name}: in the frame for ${(Math.floor(got * 10 + 1e-6) / 10).toFixed(1)} s on end, less than ${+need.toFixed(2)} s`);
+        }
         if (f2.unknownGround) warn("motion", i, `the ground is unknown under ${f2.unknownGround} of ${f2.eyes.length} poses; the height of the one before is used`);
         shots.push({ type: "poses", subject: beat.subject, intent: beat.purpose, step_s: f2.step_s, eyes: f2.eyes });
         const e = f2.eyes[f2.eyes.length - 1], end2 = { lng: e[0], lat: e[1], alt: e[2], bearing: e[3], pitch: e[4] };
