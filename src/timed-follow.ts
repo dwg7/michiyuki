@@ -13,7 +13,9 @@
  *   or close beside it is held from before it and let go of as the camera comes over it: it is not followed down and out behind. Its turning is capped by averaging a chase run forward and one run
  *   backward: it starts to turn early and ends late, instead of lagging behind.
  *
- * Plain geometry in a local plane in metres; what comes out is the rows of a `poses` shot.
+ * Plain geometry in a local plane in metres; what comes out is the rows of a `poses` shot. The plane has one scale to the east for the whole
+ * line, so away from that latitude it is stretched: the gaze is therefore measured at the latitude of each pose (`sight`). Lengths along the
+ * line, and with them the speeds, are still the plane's.
  */
 import type { PoseRow } from "./shot-player.js";
 
@@ -149,6 +151,11 @@ function steady(b: readonly number[], most: number): number[] {
 export function timedFollow(o: TimedFollowInput): TimedFollow {
   const lat0 = o.line[o.line.length >> 1]![1]!, kx = M_PER_DEG * Math.cos(lat0 * DEG);
   const into = (q: readonly number[]): P => [q[0]! * kx, q[1]! * M_PER_DEG], out = (q: P): P => [q[0] / kx, q[1] / M_PER_DEG];
+  /** The heading and the distance of `to` from `q`. The plane's metres to the east are true at `lat0` only; these are true where the camera is. */
+  const sight = (q: P, to: P): { heading: number; far: number } => {
+    const east = ((to[0] - q[0]) / kx) * M_PER_DEG * Math.cos(out(q)[1] * DEG), north = to[1] - q[1];
+    return { heading: Math.atan2(east, north) / DEG, far: Math.hypot(east, north) };
+  };
   const raw = o.line.map(into);
   const lowest = Math.min(o.height, ...o.stops.map((s) => s.height));
   let rawLength = 0;
@@ -272,7 +279,7 @@ export function timedFollow(o: TimedFollowInput): TimedFollow {
       for (const a of held) { a.off = undefined; a.kept = 1; }
       for (let k = 0; k <= n; k++) {
         const q = eye[k]!, h = heights[k]!, t = T[k]!;
-        const ahead = headingOf(q, lineAt(at[k]! + Math.max(2 * step, h * Math.tan(o.pitch * DEG)), h));
+        const ahead = sight(q, lineAt(at[k]! + Math.max(2 * step, h * Math.tan(o.pitch * DEG)), h)).heading;
         let b = ahead, v = o.pitch;
         for (const [j, a] of held.entries()) {
           const w = (a.t0 <= 0 ? 1 : smooth((t - a.t0 + SWING_IN_S + (a.t1 >= o.seconds ? ARRIVE_LEAD_S : 0) + lead[j]!) / SWING_IN_S)) * (a.t1 >= o.seconds ? 1 : smooth((a.t1 + SWING_OUT_S - t) / SWING_OUT_S));
@@ -282,10 +289,10 @@ export function timedFollow(o: TimedFollowInput): TimedFollow {
           if (!a.stop.pass && t >= a.t0) a.kept = Math.min(a.kept, smooth((gap(q, a.c) / h - LET_GO[1]) / (LET_GO[0] - LET_GO[1])));
           // How far aside the stop is, followed through time: one that falls behind the camera is let go of the way it was taken up, and
           // the gaze does not go on round.
-          const aside = turn(headingOf(q, a.c) - ahead);
+          const view = sight(q, a.c), aside = turn(view.heading - ahead);
           a.off = a.off === undefined ? aside : a.off + turn(aside - a.off);
           b += (a.off - (b - ahead)) * w * a.kept;
-          v += (clamp(Math.atan2(gap(q, a.c), Math.max(1, alt[k]! - a.g)) / DEG, 0, 84) - v) * w * a.kept;
+          v += (clamp(Math.atan2(view.far, Math.max(1, alt[k]! - a.g)) / DEG, 0, 84) - v) * w * a.kept;
         }
         bearing.push(k ? bearing[k - 1]! + turn(b - bearing[k - 1]!) : b);
         pitch.push(v);

@@ -2,10 +2,19 @@
 
 ## Unreleased
 
-Two stops at one subject are told apart in what a timed follow says.
+A timed follow looks at its stops on a long line too, and tells two stops at one subject apart.
 
-**What changes for existing users.** The camera moves as before. A plan with a follow with `stops` in which one subject is a stop twice can
-get other warnings from `compileTour`:
+**What changes for existing users.** Scripts already compiled play as before. A plan compiled again moves differently if it has a follow
+with `stops`: the bearing and the pitch change, the eye's path and the duration do not.
+
+- The gaze was measured on a plane with one scale to the east for the whole line, and was off its stops away from the latitude of the line's
+  middle point (issue #87). It is now measured at the latitude of the camera. On a straight line from 31.5 to 45.4 degrees north the
+  bearing was up to 2.6 degrees off a stop during its hold and the pitch 1.6 (4.9 and 3.0 with the line's points bunched in the south);
+  now 0.5 and 0.2.
+- The longer the line is from south to north, the larger the change: up to 0.65 degrees on tobe's flight from Nemuro to Wakkanai
+  (coarsened). The check's cases `timed-follow` and `arrival` differ from 0.9.3 by 0.26 and 0.06 degrees at most, all along.
+
+A plan with a follow with `stops` in which one subject is a stop twice can also get other warnings from `compileTour`:
 
 - When one of the two is dropped, the one that is kept is now checked for being in the frame. It was taken for dropped too.
 - A stop that is not passed on the side it asks for is named with its own side. It was named with that of the first stop at its subject.
