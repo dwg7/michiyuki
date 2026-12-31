@@ -1,5 +1,12 @@
 # Changes
 
+## Unreleased
+
+An example only; the library is as in 0.9.4.
+
+- `examples/plans/nemuro-wakkanai.json`: a timed follow along the coast from Nemuro to Wakkanai in 40 s, as dwg7/tobe flies it. The demo
+  site compiles it in the page.
+
 ## 0.9.4
 
 A timed follow looks at its stops on a long line too, and tells two stops at one subject apart.
