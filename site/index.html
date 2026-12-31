@@ -15,7 +15,9 @@
   }
   #panel h1 { font-size: 20px; margin: 0 0 2px; }
   #panel .sub { margin: 0 0 10px; color: #444; }
-  #panel select { width: 100%; font: inherit; padding: 5px; margin-bottom: 8px; }
+  #bar { display: flex; gap: 4px; margin-bottom: 8px; }
+  #pick { flex: 1; min-width: 0; font: inherit; padding: 5px; }
+  #more { display: none; }
   #look { margin: 0 0 4px; }
   #stats { margin: 0; color: #555; font-size: 12.5px; font-variant-numeric: tabular-nums; }
   #links { margin-top: 10px; font-size: 12.5px; color: #555; }
@@ -26,17 +28,71 @@
     text-align: center; pointer-events: none;
   }
   #note {
-    position: absolute; bottom: 24px; left: 10px; right: 10px; z-index: 1;
+    position: fixed; bottom: 24px; left: 10px; right: 10px;
     margin: 0; padding: 6px 8px; background: #fff6d6; font-size: 12px;
   }
+
+  /* A small screen: the map is the page. What is left over it is the tour picker, MapLibre's buttons and, along the
+     bottom, the tour's control as one strip. The panel's text is folded behind the button beside the picker.
+     main.js asks the same question (PHONE): change both together. */
+  @media (max-width: 640px), (max-height: 480px) {
+    #panel {
+      display: flex; flex-direction: column; box-sizing: border-box;
+      width: calc(100% - 59px); max-width: 420px; /* clear of MapLibre's buttons: 10 + 29 + 10 + 10 */
+      max-height: calc(100% - 150px); overflow-y: auto; padding: 4px;
+    }
+    #panel > * { flex: none; }
+    #panel > :not(#bar, #note) { margin-left: 8px; margin-right: 8px; }
+    #panel > #bar { order: -2; margin: 0; position: sticky; top: 0; background: #fff; border-radius: 4px; }
+    #panel > #note { order: -1; position: static; margin: 4px 0 0; }
+    #panel h1 { margin-top: 8px; }
+    #links { margin-bottom: 8px; }
+    #pick { height: 40px; font-size: 16px; border: 0; background: transparent; color: inherit; } /* 16px: iOS zooms in on less */
+    #more {
+      display: grid; place-items: center; flex: none; position: relative; width: 40px; height: 40px; padding: 0;
+      border: 0; border-radius: 4px; background: transparent; color: #444; cursor: pointer;
+    }
+    #more svg { fill: none; stroke: currentColor; stroke-width: 2; transition: transform .2s; }
+    #more[aria-expanded="true"] svg { transform: rotate(180deg); }
+    /* Folded: the picker, and what cannot wait: that a tour is loading, or that it could not be loaded. */
+    #panel.folded > :not(#bar, #note.error) { display: none; }
+    #panel.folded.busy > #stats { display: block; margin-bottom: 4px; }
+    #panel.warned #more::after { /* the tour's warnings are among the folded text */
+      content: ""; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: #f5a524;
+    }
+
+    #caption {
+      left: 16px; right: 16px; bottom: 110px; transform: none; width: fit-content; max-width: none; margin: 0 auto;
+      font-size: 16px;
+    }
+    /* The credits, above the strip. */
+    #map .maplibregl-ctrl-bottom-right { bottom: 56px; }
+  }
+
+  /* The tour's control in the bottom left corner, where main.js puts it on a small screen: one strip, large enough to press.
+     Its own styles are inline, hence !important. */
+  #map .maplibregl-ctrl-bottom-left > [data-shot-control] {
+    display: flex; align-items: center; gap: 10px; box-sizing: border-box;
+    width: calc(100vw - 20px) !important; max-width: 480px; margin: 0 0 10px 10px;
+  }
+  #map .maplibregl-ctrl-bottom-left > [data-shot-control] > :first-child { flex: 1; min-width: 0; }
+  #map .maplibregl-ctrl-bottom-left > [data-shot-control] > :last-child { flex: none; }
+  #map .maplibregl-ctrl-bottom-left > [data-shot-control] button { min-width: 36px; min-height: 36px; border-top: 0; }
+  #map .maplibregl-ctrl-bottom-left > [data-shot-control] button svg { margin: 0 auto; }
+  #map .maplibregl-ctrl-bottom-left > [data-shot-control] select { max-width: 76px; font-size: 16px !important; }
 </style>
 </head>
 <body>
 <div id="map"></div>
-<div id="panel">
+<div id="panel" class="folded">
   <h1>michiyuki</h1>
   <p class="sub">A camera over a map. A tour is written as JSON, checked before it plays, and played here on a MapLibre map.</p>
-  <select id="pick" aria-label="Tour"></select>
+  <div id="bar">
+    <select id="pick" aria-label="Tour"></select>
+    <button id="more" type="button" aria-controls="panel" aria-expanded="false" aria-label="About this tour" title="About this tour">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>
+    </button>
+  </div>
   <p id="look"></p>
   <p id="stats"></p>
   <div id="links">
@@ -46,8 +102,8 @@
     Install: <code>npm install github:dwg7/michiyuki</code><br>
     Basemap: bvmap-koicha-nightsky (GSI vector tiles). Terrain: Mapterhorn Japan Bridge.
   </div>
+  <p id="note" hidden></p>
 </div>
-<p id="note" hidden></p>
 <div id="caption" hidden></div>
 <script type="module" src="/src/main.js"></script>
 </body>

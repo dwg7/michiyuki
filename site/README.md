@@ -27,6 +27,22 @@ place. A shot's `caption` (a plan beat's) is shown as one line over the map; the
 player only hands it over, the page shows it. The 1st Avenue, New York tour is
 not on the page: its basemap and terrain are Japan's.
 
+## Small screens
+
+On a screen up to 640 px wide or 480 px high the map is the page. The tour
+picker stays at the top, MapLibre's buttons beside it, and the tour's control is
+one strip along the bottom. The rest of the panel (what to look for, the
+figures, the links and the sources) is folded behind the button beside the
+picker; an amber dot on it says that a warning is among the text. Why a tour
+could not be loaded is never folded. The map's credits are open for six seconds
+after a tour is chosen, then fold into MapLibre's own button. The media query
+in `index.html` and `PHONE` in `src/main.js` ask the same question.
+
+The dial under MapLibre's buttons is
+[maplibre-gl-tile-tachometer-control](https://github.com/hfu/maplibre-gl-tile-tachometer-control),
+pinned to a commit; `npm install` builds it. It is the site's dependency, not
+the library's: `TileControl` stays in michiyuki as it is.
+
 ## Build
 
 ```sh
