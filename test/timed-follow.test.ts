@@ -247,3 +247,28 @@ test("a looked-at stop that is not in the frame for long is named, with what it 
   }
   assert.ok(named > 0, "no case names a stop");
 });
+
+// Two stops at one subject have one name between them; what is said of a stop must be said of that stop.
+function twice(second: string, stops: ReadonlyArray<{ subject: string; at: readonly [number, number] } & Record<string, unknown>>, seconds: number, width: number, sea: boolean): string[] {
+  const line = Array.from({ length: 41 }, (_, k): [number, number] => [k * 4000, 0]);
+  const named = stops.map((s, i) => (i ? s : { ...s, subject: second }));
+  return compileTour({
+    title: "t", subjects: Object.fromEntries(named.map((s) => [s.subject, spot(s.subject, s.at)])), lines: { l: { name: "l", path: line.map(geo) } },
+    beats: [{ purpose: "p", subject: "goal", framing: { height_m: 1300, pitch_deg: 75 }, timing: { duration_s: seconds }, motion: { type: "follow", line: "l", stops: named.map(({ at: _at, ...s }) => ({ hold_s: 4, height_m: 1300, ...s })) as never } }],
+  }, { viewport: { width, height: 812 }, world: { ground: () => 0, isSea: () => sea } }).diagnostics.map((d) => d.message);
+}
+
+test("a stop that is kept is checked for the frame also when another stop at its subject is dropped", () => {
+  const stops = [{ subject: "x", at: [128_000, 2200], pass: "left", priority: 1 }, { subject: "town", at: [80_000, 0], pass: "left", priority: 3 }, { subject: "goal", at: [128_000, 2200], pass: "left", priority: 2 }] as const;
+  const apart = twice("other", stops, 18, 220, false), same = twice("goal", stops, 18, 220, false);
+  assert.ok(apart.some((m) => /dropped other$/.test(m)) && apart.some((m) => /^goal: in the frame for/.test(m)), `the case shows nothing: ${apart.join("; ")}`);
+  assert.deepEqual(same, apart.map((m) => m.replace("dropped other", "dropped goal")));
+});
+
+test("a stop passed on the wrong side is named with its own side, not with that of another stop at its subject", () => {
+  const at = [80_000, 0] as const;
+  for (const [first, sea, side] of [["sea", true, "land"], ["left", false, "sea"]] as const) {
+    const said = twice("goal", [{ subject: "x", at, pass: first }, { subject: "goal", at, pass: side }], 60, 1280, sea);
+    assert.deepEqual(said, [`goal: the camera is not over the ${side} all the while it is held`]);
+  }
+});

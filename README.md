@@ -9,7 +9,7 @@ Version 0.x: an experiment, not a standard. Names and files may change; changes 
 
 ## Use on a MapLibre map
 
-No npm publication yet; install from GitHub. The plain line tracks `main`, which moves fast in 0.x; pin a tag when you need a fixed version. (The lines below are on `main`; they come with the next tag.)
+No npm publication yet; install from GitHub. The plain line tracks `main`, which moves fast in 0.x; pin a tag when you need a fixed version.
 
 ```sh
 npm install github:dwg7/michiyuki          # latest on main

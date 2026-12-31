@@ -1,5 +1,15 @@
 # Changes
 
+## Unreleased
+
+Two stops at one subject are told apart in what a timed follow says.
+
+**What changes for existing users.** The camera moves as before. A plan with a follow with `stops` in which one subject is a stop twice can
+get other warnings from `compileTour`:
+
+- When one of the two is dropped, the one that is kept is now checked for being in the frame. It was taken for dropped too.
+- A stop that is not passed on the side it asks for is named with its own side. It was named with that of the first stop at its subject.
+
 ## 0.9.3
 
 A timed follow says which stops it hardly shows.
