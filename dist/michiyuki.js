@@ -193,8 +193,7 @@ function timedFollow(o) {
     }
     const least = Math.min(...kept.map((s) => s.priority));
     for (let i = kept.length - 1; i >= 0; i--) if (kept[i].priority === least) {
-      dropped.push(kept[i].name);
-      kept.splice(i, 1);
+      dropped.push(...kept.splice(i, 1));
       break;
     }
   }
@@ -388,8 +387,8 @@ function timedFollow(o) {
       minClearance,
       unknownGround: unknown,
       stops: held.map((a) => ({ name: a.stop.name, from_s: +a.t0.toFixed(2), to_s: +a.t1.toFixed(2) })),
-      wrongSide: wrongSide.map((a) => a.stop.name),
-      hidden: hidden.map((a) => a.stop.name)
+      wrongSide: wrongSide.map((a) => a.stop),
+      hidden: hidden.map((a) => a.stop)
     };
   }
 }
@@ -1973,13 +1972,13 @@ function compilePlan(plan, ctx) {
           stops.push({ name: q.subject, at: [at2.lng, at2.lat], height: q.height_m, hold: q.hold_s, priority: q.priority ?? 0, ...q.pass ? { pass: q.pass } : {}, ...q.gaze === "ahead" ? { ahead: true } : {}, ...q.radius_m !== void 0 ? { radius: q.radius_m } : {}, ...st ? { alt: (st.foot + st.top) / 2 } : {} });
         }
         const f2 = timedFollow({ line: line.path, seconds: seconds2, height: h, pitch: pitch2, stops, ground: ctx.ground, isSea: ctx.isSea });
-        if (f2.dropped.length) warn("timing", i, `${seconds2} s do not hold every stop: dropped ${f2.dropped.join(", ")}`);
+        if (f2.dropped.length) warn("timing", i, `${seconds2} s do not hold every stop: dropped ${f2.dropped.map((q) => q.name).join(", ")}`);
         if (f2.flow > MAX_FLOW) warn("timing", i, `${Math.round(f2.length / 1e3)} km in ${seconds2} s goes by at ${f2.flow.toFixed(1)} heights per second (comfortable: ${MAX_FLOW} at most)`);
-        for (const name of f2.wrongSide) warn("motion", i, `${name}: the camera is not over the ${m.stops.find((q) => q.subject === name).pass} all the while it is held`);
-        for (const name of f2.hidden) warn("framing", i, `${name}: the ground hides it for part of the time it is held`);
+        for (const q of f2.wrongSide) warn("motion", i, `${q.name}: the camera is not over the ${q.pass} all the while it is held`);
+        for (const q of f2.hidden) warn("framing", i, `${q.name}: the ground hides it for part of the time it is held`);
         const tanV = Math.tan(ctx.fov_deg === void 0 ? FOV / 2 : ctx.fov_deg * Math.PI / 360);
         for (const q of stops) {
-          if (q.ahead || f2.dropped.includes(q.name)) continue;
+          if (q.ahead || f2.dropped.includes(q)) continue;
           const got = posesInFrame(f2.eyes, q.at, q.alt ?? ctx.ground(q.at[0], q.at[1]) ?? 0, tanV, ctx.width / ctx.height) * f2.step_s;
           const need = Math.min(q.hold, SEEN_S);
           if (got < need - 1e-9) warn("framing", i, `${q.name}: in the frame for ${(Math.floor(got * 10 + 1e-6) / 10).toFixed(1)} s on end, less than ${+need.toFixed(2)} s`);

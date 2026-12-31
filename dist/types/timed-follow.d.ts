@@ -59,12 +59,13 @@ export interface TimedFollow {
         from_s: number;
         to_s: number;
     }>;
-    dropped: string[];
+    /** Here and below the stops themselves, as given: a name does not tell two stops at one subject apart. */
+    dropped: TimedStop[];
     minClearance: number;
     /** Poses whose ground is unknown. */
     unknownGround: number;
     /** Stops asked to be passed over the sea (or land) whose hold is not all over it, and stops hidden by the ground while held. */
-    wrongSide: string[];
-    hidden: string[];
+    wrongSide: TimedStop[];
+    hidden: TimedStop[];
 }
 export declare function timedFollow(o: TimedFollowInput): TimedFollow;

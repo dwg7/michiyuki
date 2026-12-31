@@ -80,13 +80,14 @@ export interface TimedFollow {
   flow: number;
   /** The stops kept, with the seconds each is held. */
   stops: Array<{ name: string; from_s: number; to_s: number }>;
-  dropped: string[];
+  /** Here and below the stops themselves, as given: a name does not tell two stops at one subject apart. */
+  dropped: TimedStop[];
   minClearance: number;
   /** Poses whose ground is unknown. */
   unknownGround: number;
   /** Stops asked to be passed over the sea (or land) whose hold is not all over it, and stops hidden by the ground while held. */
-  wrongSide: string[];
-  hidden: string[];
+  wrongSide: TimedStop[];
+  hidden: TimedStop[];
 }
 
 const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
@@ -153,7 +154,7 @@ export function timedFollow(o: TimedFollowInput): TimedFollow {
   let rawLength = 0;
   for (let i = 1; i < raw.length; i++) rawLength += gap(raw[i - 1]!, raw[i]!);
   const step = Math.max(rawLength / 6000, Math.min(rawLength / 400, lowest / 3));
-  const kept = [...o.stops], dropped: string[] = [];
+  const kept = [...o.stops], dropped: TimedStop[] = [];
   for (;;) {
     for (const slower of ROUND_SLOWER) {
       const laid = layOut(kept, slower);
@@ -161,7 +162,7 @@ export function timedFollow(o: TimedFollowInput): TimedFollow {
     }
     // The least important goes; among equals the last on the line.
     const least = Math.min(...kept.map((s) => s.priority));
-    for (let i = kept.length - 1; i >= 0; i--) if (kept[i]!.priority === least) { dropped.push(kept[i]!.name); kept.splice(i, 1); break; }
+    for (let i = kept.length - 1; i >= 0; i--) if (kept[i]!.priority === least) { dropped.push(...kept.splice(i, 1)); break; }
   }
 
   /** The line with its arcs, where each stop is held, the heights and the seconds. */
@@ -321,7 +322,7 @@ export function timedFollow(o: TimedFollowInput): TimedFollow {
     return {
       step_s: dt, eyes, length, top: Math.max(...heights), flow, dropped, minClearance, unknownGround: unknown,
       stops: held.map((a) => ({ name: a.stop.name, from_s: +a.t0.toFixed(2), to_s: +a.t1.toFixed(2) })),
-      wrongSide: wrongSide.map((a) => a.stop.name), hidden: hidden.map((a) => a.stop.name),
+      wrongSide: wrongSide.map((a) => a.stop), hidden: hidden.map((a) => a.stop),
     };
   }
 }
