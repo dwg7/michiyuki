@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.9.4
 
 A timed follow looks at its stops on a long line too, and tells two stops at one subject apart.
 
