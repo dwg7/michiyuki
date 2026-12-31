@@ -7,6 +7,13 @@ Muroran tours, the Nagasaki tours (the shipyards, Unzen, the whole prefecture) a
 site always runs the latest development version on `main`; the tour data
 comes from `../examples/`, which stays the single source of truth.
 
+One tour, Nemuro to Wakkanai, is a plan (`../examples/plans/nemuro-wakkanai.json`)
+and is compiled in the page when it is chosen, over a few coarse elevation
+tiles fetched first; the others are shot scripts, compiled ahead of time, and
+play as they were compiled. So it is the one that shows what the latest
+compiler does. Its line is processed from Global Map Japan © Geospatial
+Information Authority of Japan, and the page credits it.
+
 A tour too heavy to embed in the page is not embedded: its catalog entry in
 `src/main.js` gives a `url` instead of tour data, and the page fetches the
 shot script when the tour is chosen. The New Chitose to Haneda flight's shot

@@ -4,7 +4,8 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { AttributionControl, Map, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import workerCode from "maplibre-gl/dist/maplibre-gl-worker.mjs?raw";
-import { attachTour, TileControl } from "../../src/maplibre.ts";
+import { attachTour, coarseGround, TileControl } from "../../src/maplibre.ts";
+import nemuroWakkanai from "../../examples/plans/nemuro-wakkanai.json";
 
 // The whole site is one file, so MapLibre's worker comes from a blob of its
 // own code, embedded by the build, not from a second file on the server.
@@ -19,14 +20,18 @@ const CHITOSE = { center: [141.69, 42.78], zoom: 12, pitch: 55 };
 const NAGASAKI = { center: [129.834, 32.693], zoom: 13, pitch: 55 }; // Fukahori, where the shipyards tour opens
 const ARIAKE = { center: [130.2, 32.8], zoom: 11, pitch: 55 }; // the Ariake Sea, where the Unzen tour opens
 const NAGASAKI_ALL = { center: [129.55, 33.0], zoom: 8.3, pitch: 60 }; // the whole prefecture from far above
+const NEMURO = { center: [145.6, 43.35], zoom: 11, pitch: 60 }; // off the town, where the coast flight opens
 
 const OSM_CREDIT = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>';
+const COAST_CREDIT = 'Flight line processed from Global Map Japan © <a href="https://www.gsi.go.jp/kankyochiri/gm_jpn.html">Geospatial Information Authority of Japan</a>';
 const OPEN_NAGASAKI_CREDIT = "Shipyard positions measured on the dorayaki-nagasaki tileset (point cloud: Nagasaki Prefecture, Open Nagasaki, CC BY 4.0)";
 
 // A tour: a name, one line on what to look for, where the map stands while it
 // loads, and the tour itself (a shot script embedded in the page). A tour
 // kept in michiyuki-tours instead gives the address of its shot script
-// (url), and the page fetches it when the tour is chosen.
+// (url), and the page fetches it when the tour is chosen. A tour that is a
+// plan is compiled in the page: `line` names the plan's line whose ground is
+// fetched first, in a few coarse elevation tiles.
 const TOURS = [
   {
     id: "radio-department", group: "Radio department", name: "Radio department",
@@ -42,6 +47,11 @@ const TOURS = [
     id: "new-chitose-haneda", group: "Flights", name: "New Chitose to Haneda",
     look: "A flight from New Chitose to Haneda at an airliner's pace: off the runway, south along the Pacific side of Honshu, and down Tokyo Bay to land. About seventeen minutes. The flight's shot file is heavy, so the page loads it only when you pick this tour.",
     view: CHITOSE, url: "https://dwg7.unopengis.org/michiyuki-tours/tours/new-chitose-haneda/2026-12-11.1/shots.json",
+  },
+  {
+    id: "nemuro-wakkanai", group: "Flights", name: "Nemuro to Wakkanai: the coast in forty seconds",
+    look: "About 560 km along the Sea of Okhotsk in 40 seconds: low and slow round Cape Shiretoko, Abashiri and Cape Soya, high and fast between them, and to rest before Wakkanai. The other tours are compiled ahead of time; this one is a plan, compiled here when it is chosen.",
+    view: NEMURO, tour: nemuroWakkanai, line: "coast", attribution: COAST_CREDIT,
   },
   {
     id: "nagasaki-shipyards", group: "Nagasaki shipyards", name: "Nagasaki shipyards: Fukahori to Sasebo",
@@ -133,6 +143,8 @@ const TOURS = [
 const q = new URLSearchParams(location.search);
 const style = q.get("basemap") ?? "https://stars.optgeo.org/style/bvmap-koicha-nightsky";
 
+const terrain = q.get("terrain") ?? "https://stars.optgeo.org/mapterhorn-japan-bridge/{z}/{x}/{y}";
+
 const map = new Map({
   container: "map",
   style,
@@ -198,6 +210,30 @@ function showCaption(text) {
   caption.hidden = !text;
 }
 
+// Where the server has no elevation tile there is only sea: one pixel at 0 m.
+async function loadElevation(url) {
+  const response = await fetch(url);
+  if (response.status !== 404 && response.status !== 204) {
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.arrayBuffer();
+  }
+  const sea = new OffscreenCanvas(1, 1), g = sea.getContext("2d");
+  g.fillStyle = "rgb(128, 0, 0)"; // 0 m in Terrarium
+  g.fillRect(0, 0, 1, 1);
+  return (await sea.convertToBlob({ type: "image/png" })).arrayBuffer();
+}
+
+// A plan compiled here needs the ground under its whole line before the map
+// has loaded it, and on a tall screen a wider view: at least 26 degrees across.
+async function forPlan(def) {
+  if (!def.line) return {};
+  const { ground, missing } = await coarseGround(def.tour.lines[def.line].path, { tiles: terrain, load: loadElevation, minzoom: 8, maxzoom: 8, margin_m: 12000 });
+  if (missing.length) throw new Error(`${missing.length} elevation tile(s) along the way could not be read`);
+  const { clientWidth, clientHeight } = map.getCanvas();
+  const fov = (Math.atan(Math.tan((13 * Math.PI) / 180) * (clientHeight / clientWidth)) * 360) / Math.PI;
+  return { groundAt: ground, ...(fov > 36.87 ? { fov_deg: Math.min(56, fov) } : {}) };
+}
+
 let loadSeq = 0;
 
 async function load(def, play) {
@@ -210,15 +246,17 @@ async function load(def, play) {
   // A tour kept in its own file is fetched now, which can take a while: say
   // so in the panel while it comes down, and say plainly if it never arrives.
   look.textContent = def.look ?? "";
-  stats.textContent = def.url ? "Loading the tour file…" : "";
+  stats.textContent = def.url ? "Loading the tour file…" : def.line ? "Loading the ground along the way…" : "";
   note.hidden = true;
   let attached;
   try {
-    attached = await attachTour(map, { ...(def.url ? { url: def.url } : { tour: def.tour }), path: true, play: { onShot: (_i, shot) => showCaption(shot.caption), onEnd: () => showCaption(undefined) } });
+    const { groundAt, fov_deg } = await forPlan(def);
+    if (seq !== loadSeq) return;
+    attached = await attachTour(map, { ...(def.url ? { url: def.url } : { tour: def.tour }), ...(groundAt ? { groundAt } : {}), path: true, play: { ...(fov_deg ? { fov_deg } : {}), onShot: (_i, shot) => showCaption(shot.caption), onEnd: () => showCaption(undefined) } });
   } catch (error) {
     if (seq !== loadSeq) return;
     stats.textContent = "";
-    note.textContent = `The tour file could not be loaded: ${error instanceof Error ? error.message : String(error)}`;
+    note.textContent = `The tour could not be loaded: ${error instanceof Error ? error.message : String(error)}`;
     note.hidden = false;
     return;
   }
@@ -250,7 +288,7 @@ map.on("load", () => {
   // the map's terrain.
   map.addSource("mapterhorn", {
     type: "raster-dem",
-    tiles: [q.get("terrain") ?? "https://stars.optgeo.org/mapterhorn-japan-bridge/{z}/{x}/{y}"],
+    tiles: [terrain],
     encoding: "terrarium",
     tileSize: 256,
     maxzoom: 16,
