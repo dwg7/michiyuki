@@ -180,6 +180,10 @@ function steady(b, most) {
 function timedFollow(o) {
   const lat0 = o.line[o.line.length >> 1][1], kx = M_PER_DEG * Math.cos(lat0 * DEG);
   const into = (q) => [q[0] * kx, q[1] * M_PER_DEG], out = (q) => [q[0] / kx, q[1] / M_PER_DEG];
+  const sight = (q, to) => {
+    const east = (to[0] - q[0]) / kx * M_PER_DEG * Math.cos(out(q)[1] * DEG), north = to[1] - q[1];
+    return { heading: Math.atan2(east, north) / DEG, far: Math.hypot(east, north) };
+  };
   const raw = o.line.map(into);
   const lowest = Math.min(o.height, ...o.stops.map((s) => s.height));
   let rawLength = 0;
@@ -324,16 +328,16 @@ function timedFollow(o) {
       }
       for (let k = 0; k <= n; k++) {
         const q = eye[k], h = heights[k], t = T[k];
-        const ahead = headingOf(q, lineAt(at2[k] + Math.max(2 * step, h * Math.tan(o.pitch * DEG)), h));
+        const ahead = sight(q, lineAt(at2[k] + Math.max(2 * step, h * Math.tan(o.pitch * DEG)), h)).heading;
         let b = ahead, v = o.pitch;
         for (const [j, a] of held.entries()) {
           const w = (a.t0 <= 0 ? 1 : smooth((t - a.t0 + SWING_IN_S + (a.t1 >= o.seconds ? ARRIVE_LEAD_S : 0) + lead2[j]) / SWING_IN_S)) * (a.t1 >= o.seconds ? 1 : smooth((a.t1 + SWING_OUT_S - t) / SWING_OUT_S));
           if (!w || a.stop.ahead) continue;
           if (!a.stop.pass && t >= a.t0) a.kept = Math.min(a.kept, smooth((gap(q, a.c) / h - LET_GO[1]) / (LET_GO[0] - LET_GO[1])));
-          const aside = turn(headingOf(q, a.c) - ahead);
+          const view = sight(q, a.c), aside = turn(view.heading - ahead);
           a.off = a.off === void 0 ? aside : a.off + turn(aside - a.off);
           b += (a.off - (b - ahead)) * w * a.kept;
-          v += (clamp(Math.atan2(gap(q, a.c), Math.max(1, alt[k] - a.g)) / DEG, 0, 84) - v) * w * a.kept;
+          v += (clamp(Math.atan2(view.far, Math.max(1, alt[k] - a.g)) / DEG, 0, 84) - v) * w * a.kept;
         }
         bearing.push(k ? bearing[k - 1] + turn(b - bearing[k - 1]) : b);
         pitch2.push(v);

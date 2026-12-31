@@ -272,3 +272,31 @@ test("a stop passed on the wrong side is named with its own side, not with that 
     assert.deepEqual(said, [`goal: the camera is not over the ${side} all the while it is held`]);
   }
 });
+
+// The plane a timed follow is laid out in has one scale to the east for the whole line; the gaze has to be true at every latitude of it.
+test("on a long line the gaze is on each stop while it is held, however far north or south", (t) => {
+  const from = [130.5, 31.5] as const, to = [141.7, 45.4] as const, along = (f: number): [number, number] => [from[0] + (to[0] - from[0]) * f, from[1] + (to[1] - from[1]) * f];
+  const even = Array.from({ length: 41 }, (_, k) => along(k / 40)), bunched = [...Array.from({ length: 61 }, (_, k) => along((k / 60) * 0.09)), along(0.4), along(0.7), along(1)];
+  const at = { south: along(0.075), middle: along(0.5), north: along(0.925) };
+  for (const [name, path] of [["even", even], ["bunched", bunched]] as const) for (const pass of ["left", "right"] as const) {
+    const tour = compileTour({
+      title: "t", lines: { l: { name: "l", path } },
+      subjects: Object.fromEntries(Object.entries(at).map(([k, p]) => [k, { name: k, look_at: p, footprint: [[p[0] - 0.001, p[1] - 0.001], [p[0] + 0.001, p[1] - 0.001], [p[0], p[1] + 0.001]] as [number, number][] }])),
+      beats: [{ purpose: "p", subject: "south", framing: { height_m: 1300, pitch_deg: 75 }, timing: { duration_s: 120 }, motion: { type: "follow", line: "l", stops: Object.keys(at).map((subject) => ({ subject, hold_s: 5, height_m: 1300, pass })) } }],
+    }, { viewport: { width: 375, height: 812 }, world: flat });
+    const eyes = eyesOf(tour), held = tour.reports[0]!.stops!;
+    assert.deepEqual(held.map((q) => q.name), Object.keys(at));
+    let bearing = 0, pitch = 0;
+    for (const q of held) for (let k = Math.ceil((q.from_s + 0.5) * 20); k <= (q.to_s - 0.5) * 20; k++) {
+      const e = eyes[k]!, p = at[q.name as keyof typeof at], east = (p[0] - e.lng) * M * Math.cos(e.lat * DEG), north = (p[1] - e.lat) * M;
+      bearing = Math.max(bearing, turned(e.bearing, Math.atan2(east, north) / DEG));
+      pitch = Math.max(pitch, Math.abs(e.pitch - Math.atan2(Math.hypot(east, north), e.alt) / DEG));
+    }
+    const b = [0];
+    for (let k = 1; k < eyes.length; k++) b.push(b[k - 1]! + ((eyes[k]!.bearing - eyes[k - 1]!.bearing + 540) % 360) - 180);
+    const most = Math.max(...b.slice(20).map((v, k) => Math.abs(v - b[k]!)));
+    t.diagnostic(`${name}, ${pass}: bearing ${bearing.toFixed(2)}, pitch ${pitch.toFixed(2)} degrees off at most, ${most.toFixed(1)} degrees in a second`);
+    assert.ok(bearing <= 1 && pitch <= 1, `${name}, ${pass}: ${bearing} and ${pitch} degrees off`);
+    assert.ok(most <= 50, `${name}, ${pass}: ${most} degrees in a second`);
+  }
+});

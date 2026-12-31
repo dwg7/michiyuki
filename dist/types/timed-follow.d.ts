@@ -13,7 +13,9 @@
  *   or close beside it is held from before it and let go of as the camera comes over it: it is not followed down and out behind. Its turning is capped by averaging a chase run forward and one run
  *   backward: it starts to turn early and ends late, instead of lagging behind.
  *
- * Plain geometry in a local plane in metres; what comes out is the rows of a `poses` shot.
+ * Plain geometry in a local plane in metres; what comes out is the rows of a `poses` shot. The plane has one scale to the east for the whole
+ * line, so away from that latitude it is stretched: the gaze is therefore measured at the latitude of each pose (`sight`). Lengths along the
+ * line, and with them the speeds, are still the plane's.
  */
 import type { PoseRow } from "./shot-player.js";
 /** Heights flown per second between stops: the most when the top height can still go up, and the most at all. */
