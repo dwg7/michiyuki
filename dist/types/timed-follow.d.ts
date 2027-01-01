@@ -11,7 +11,10 @@
  * - **Line.** Smoothed over a width that grows with the height. Smoothing draws an arc inward, so an arc round a stop is laid wider first.
  * - **Gaze.** Ahead along the line, and at the stop while it is held, unless the stop asks for the gaze to stay ahead. A stop on the line
  *   or close beside it is held from before it and let go of as the camera comes over it: it is not followed down and out behind. Its turning is capped by averaging a chase run forward and one run
- *   backward: it starts to turn early and ends late, instead of lagging behind.
+ *   backward: it starts to turn early and ends late, instead of lagging behind. That early start is not allowed to leave a stop gone
+ *   round before its hold ends (#90): while it is held, half a second at each end aside, the gaze stays within `HOLD_DEG` of it, and
+ *   the turn away begins half a second before the hold ends at the earliest, at up to `LEAVE_DPS`. A hold that cannot be kept that
+ *   well is named, with the seconds lost.
  *
  * Plain geometry in a local plane in metres; what comes out is the rows of a `poses` shot. The plane has one scale to the east for the whole
  * line, so away from that latitude it is stretched: the gaze is therefore measured at the latitude of each pose (`sight`). Lengths along the
@@ -69,5 +72,10 @@ export interface TimedFollow {
     /** Stops asked to be passed over the sea (or land) whose hold is not all over it, and stops hidden by the ground while held. */
     wrongSide: TimedStop[];
     hidden: TimedStop[];
+    /** Stops gone round whose gaze was more than `HOLD_DEG` off them for `lost` seconds of the hold, its ends aside (#90). */
+    unheld: Array<{
+        stop: TimedStop;
+        lost: number;
+    }>;
 }
 export declare function timedFollow(o: TimedFollowInput): TimedFollow;

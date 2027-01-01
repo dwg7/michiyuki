@@ -178,6 +178,27 @@ test("going round the cape and the town turns 50 degrees at most in a second, an
   }
 });
 
+// Issue #90: a big turn just after a stop must not turn the gaze away before the hold ends. North 60 km, then 150 degrees right
+// for 60 km; a stop passed on the right 10 km before the corner, held 6 s. The gaze used to be 21 degrees off it half a second
+// before the hold ended, with no warning.
+test("a stop gone round is held to the end of its hold, however big the turn after it", (t) => {
+  const dir = [Math.sin(150 * DEG), Math.cos(150 * DEG)] as const;
+  const path: Array<[number, number]> = [[0, -60_000], [0, 0], [dir[0] * 60_000, dir[1] * 60_000]];
+  const at = [0, -10_000] as const;
+  const { tour, eyes, most } = flown(path, 60, [{ at, hold_s: 6, height_m: 1300, pass: "right" }], [375, 812]);
+  const held = tour.reports[0]!.stops![0]!;
+  let off = 0;
+  for (let k = Math.ceil((held.from_s + 0.5) * 20); k <= Math.floor((held.to_s - 0.5) * 20); k++) {
+    const e = eyes[k]!, [x, y] = plane(e.lng, e.lat);
+    off = Math.max(off, turned(e.bearing, Math.atan2(at[0] - x, at[1] - y) / DEG));
+  }
+  t.diagnostic(`held ${held.from_s} to ${held.to_s} s, ${off.toFixed(2)} degrees off at most, ${most.toFixed(1)} degrees in a second`);
+  assert.ok(held.to_s - held.from_s >= 5.5, JSON.stringify(held));
+  assert.ok(off <= 5.1, `${off} degrees off during the hold`);
+  assert.ok(most <= 50, `${most} degrees in a second`);
+  assert.deepEqual(tour.diagnostics, []);
+});
+
 // Issue #73, tobe's case: the camera goes by the goal while still high, then turns north and ends beside it.
 test("an arrival ends on its goal, also when the line went by it on the way down", (t) => {
   const kx = 111320 * Math.cos(35.7 * DEG), at = ([x, y]: readonly [number, number]): [number, number] => [140.8 + x / kx, 35.7 + y / 111130], goal = at([0, 0]);

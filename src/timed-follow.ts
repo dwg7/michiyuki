@@ -11,7 +11,10 @@
  * - **Line.** Smoothed over a width that grows with the height. Smoothing draws an arc inward, so an arc round a stop is laid wider first.
  * - **Gaze.** Ahead along the line, and at the stop while it is held, unless the stop asks for the gaze to stay ahead. A stop on the line
  *   or close beside it is held from before it and let go of as the camera comes over it: it is not followed down and out behind. Its turning is capped by averaging a chase run forward and one run
- *   backward: it starts to turn early and ends late, instead of lagging behind.
+ *   backward: it starts to turn early and ends late, instead of lagging behind. That early start is not allowed to leave a stop gone
+ *   round before its hold ends (#90): while it is held, half a second at each end aside, the gaze stays within `HOLD_DEG` of it, and
+ *   the turn away begins half a second before the hold ends at the earliest, at up to `LEAVE_DPS`. A hold that cannot be kept that
+ *   well is named, with the seconds lost.
  *
  * Plain geometry in a local plane in metres; what comes out is the rows of a `poses` shot. The plane has one scale to the east for the whole
  * line, so away from that latitude it is stretched: the gaze is therefore measured at the latitude of each pose (`sight`). Lengths along the
@@ -43,6 +46,9 @@ const ARRIVE_LEAD_S = 1;
 /** A stop gone round whose hold would begin with the gaze more than `LATE_DEG` off is turned to sooner, by steps up to `LEAD_MAX_S`, if
  * that is enough to be there in time; otherwise it is left as it is. */
 const LATE_DEG = 10, LEAD_STEP_S = 0.5, LEAD_MAX_S = 3;
+/** A stop gone round is held within this many degrees, half a second at each end of its hold aside (#90); the turn away from it
+ * begins that half second before the hold ends at the earliest, and turns at most this fast. */
+const HOLD_DEG = 5, HOLD_EDGE_S = 0.5, LEAVE_DPS = 49;
 /** How many times slower the way round a stop is flown outside its hold: the first of these the seconds allow. It reaches this many radii out. */
 const ROUND_SLOWER = [2, 1.5, 1] as const, ROUND_REACH = 1.5;
 /** A looked-at stop near the line is held from this far before it, in heights of the camera; nearer than `LET_GO` the gaze leaves it. */
@@ -90,6 +96,8 @@ export interface TimedFollow {
   /** Stops asked to be passed over the sea (or land) whose hold is not all over it, and stops hidden by the ground while held. */
   wrongSide: TimedStop[];
   hidden: TimedStop[];
+  /** Stops gone round whose gaze was more than `HOLD_DEG` off them for `lost` seconds of the hold, its ends aside (#90). */
+  unheld: Array<{ stop: TimedStop; lost: number }>;
 }
 
 const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
@@ -299,19 +307,60 @@ export function timedFollow(o: TimedFollowInput): TimedFollow {
       }
       return { bearing, pitch, look: gaussian(steady(bearing, GAZE_DPS * dt), 0.35 / dt) };
     };
-    // A long swing the turning cap cannot make in time is started sooner, if that brings the gaze to the stop by the start of its hold.
+    // A long swing the turning cap cannot make in time is started sooner, if that brings the gaze to the stop by the start of its hold,
+    // and likewise when it would still be more than HOLD_DEG off the stop half a second into the hold (#90).
     const lead = held.map(() => 0);
     let gazed = gaze(lead);
     held.forEach((a, j) => {
       if (!a.stop.pass || a.stop.ahead) return;
-      const k = Math.round(a.t0 / dt), late = (g: typeof gazed): boolean => Math.abs(turn(g.bearing[k]! - g.look[k]!)) > LATE_DEG;
+      const k = Math.round(a.t0 / dt);
+      const late = (g: typeof gazed): boolean => {
+        if (Math.abs(turn(g.bearing[k]! - g.look[k]!)) > LATE_DEG) return true;
+        for (let m = Math.ceil((a.t0 + HOLD_EDGE_S) / dt); m <= Math.floor((Math.min(a.t1 - HOLD_EDGE_S, a.t0 + 1.5)) / dt); m++)
+          if (Math.abs(turn(g.look[m]! - sight(eye[m]!, a.c).heading)) > HOLD_DEG) return true;
+        return false;
+      };
       if (!late(gazed)) return;
       for (let s = LEAD_STEP_S; s <= LEAD_MAX_S; s += LEAD_STEP_S) {
         const tried = gaze(lead.map((x, i) => (i === j ? s : x)));
         if (!late(tried)) { lead[j] = s; gazed = tried; return; }
       }
     });
-    const { look, pitch } = gazed, tilt = gaussian(pitch, 0.35 / dt);
+    const { pitch } = gazed, tilt = gaussian(pitch, 0.35 / dt);
+    // The capped turn starts early (the backward chase in `steady`), which can leave a stop gone round well before its hold ends
+    // when a big turn follows it (#90). Such a stop is kept within HOLD_DEG of the gaze until HOLD_EDGE_S before
+    // the hold ends; from there it turns toward where the gaze was going at up to LEAVE_DPS, easing up to that rate, and rejoins
+    // the gaze it would have had. The same bound hurries a late arrival from the start of the hold; the rate cap below spreads
+    // any jump. Seconds still off the stop are counted below and named.
+    const look = [...gazed.look];
+    for (const a of held) {
+      if (!a.stop.pass || a.stop.ahead) continue;
+      const k0 = Math.ceil(a.t0 / dt), k1 = Math.floor((Math.min(a.t1, o.seconds) - HOLD_EDGE_S) / dt);
+      if (k1 < k0) continue;
+      let left = false;
+      for (let k = k0; k <= k1; k++) {
+        const to = look[k]! + turn(sight(eye[k]!, a.c).heading - look[k]!), off = look[k]! - to;
+        if (Math.abs(off) > HOLD_DEG) { look[k] = to + Math.sign(off) * HOLD_DEG; if (k > k1 - Math.round(HOLD_EDGE_S / dt)) left = true; }
+      }
+      if (!left) continue;
+      const rate = Math.abs((look[k1]! - look[Math.max(0, k1 - 1)]!) / dt);
+      for (let k = k1 + 1; k <= n; k++) {
+        const want = gazed.look[k]!;
+        const cap = (rate + (LEAVE_DPS - rate) * smooth(((k - k1) * dt) / 0.7)) * dt;
+        const next = look[k - 1]! + clamp(want - look[k - 1]!, -cap, cap);
+        if (Math.abs(next - gazed.look[k]!) <= 0.05 || (next - gazed.look[k]!) * (look[k - 1]! - gazed.look[k]!) < 0) { look[k] = gazed.look[k]!; break; }
+        look[k] = next;
+      }
+    }
+    // Keeping a hold can ask for a faster turn than the gaze had; no sample may turn faster than the leaving rate.
+    for (let k = 1; k <= n; k++) look[k] = look[k - 1]! + clamp(look[k]! - look[k - 1]!, -LEAVE_DPS * dt, LEAVE_DPS * dt);
+    const unheld = held.flatMap((a) => {
+      if (!a.stop.pass || a.stop.ahead) return [];
+      const k0 = Math.ceil((a.t0 + HOLD_EDGE_S) / dt), k1 = Math.floor((Math.min(a.t1, o.seconds) - HOLD_EDGE_S) / dt);
+      let lost = 0;
+      for (let k = k0; k <= k1; k++) if (Math.abs(turn(look[k]! - sight(eye[k]!, a.c).heading)) > HOLD_DEG + 0.01) lost += dt;
+      return lost >= dt ? [{ stop: a.stop, lost }] : [];
+    });
     const eyes = eye.map((q, k): PoseRow => { const [lng, lat] = out(q); return [+lng.toFixed(7), +lat.toFixed(7), +alt[k]!.toFixed(2), +((((look[k]! % 360) + 360) % 360).toFixed(3)), +clamp(tilt[k]!, 0, 84).toFixed(3)]; });
 
     const during = (a: typeof held[number], bad: (k: number) => boolean): boolean => { for (let k = 0; k <= n; k++) if (T[k]! >= a.t0 && T[k]! <= a.t1 && bad(k)) return true; return false; };
@@ -329,7 +378,7 @@ export function timedFollow(o: TimedFollowInput): TimedFollow {
     return {
       step_s: dt, eyes, length, top: Math.max(...heights), flow, dropped, minClearance, unknownGround: unknown,
       stops: held.map((a) => ({ name: a.stop.name, from_s: +a.t0.toFixed(2), to_s: +a.t1.toFixed(2) })),
-      wrongSide: wrongSide.map((a) => a.stop), hidden: hidden.map((a) => a.stop),
+      wrongSide: wrongSide.map((a) => a.stop), hidden: hidden.map((a) => a.stop), unheld,
     };
   }
 }
