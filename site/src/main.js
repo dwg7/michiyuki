@@ -4,7 +4,9 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { AttributionControl, Map, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import workerCode from "maplibre-gl/dist/maplibre-gl-worker.mjs?raw";
-import { attachTour, coarseGround, TileControl } from "../../src/maplibre.ts";
+import "maplibre-gl-tile-tachometer-control/style.css";
+import { TileTachometerControl } from "maplibre-gl-tile-tachometer-control";
+import { attachTour, coarseGround } from "../../src/maplibre.ts";
 import nemuroWakkanai from "../../examples/plans/nemuro-wakkanai.json";
 
 // The whole site is one file, so MapLibre's worker comes from a blob of its
@@ -145,6 +147,10 @@ const style = q.get("basemap") ?? "https://stars.optgeo.org/style/bvmap-koicha-n
 
 const terrain = q.get("terrain") ?? "https://stars.optgeo.org/mapterhorn-japan-bridge/{z}/{x}/{y}";
 
+// A small screen, where the text is folded and the tour's control is a strip
+// along the bottom: the same question as index.html's media query.
+const PHONE = matchMedia("(max-width: 640px), (max-height: 480px)");
+
 const map = new Map({
   container: "map",
   style,
@@ -155,7 +161,19 @@ const map = new Map({
 map.addControl(new NavigationControl({ visualizePitch: true }));
 // The tiles' tachometer: the map's own control, not a tour's — it stays
 // while tours come and go, and says whether waiting will improve the picture.
-map.addControl(new TileControl(), "top-right");
+// Light, as MapLibre's buttons above it are whatever the system's theme.
+map.addControl(new TileTachometerControl({ theme: "light" }), "top-right");
+
+// A press on the tachometer or on the credits is reading, not taking the
+// camera: the tour plays on.
+const isReading = (event) => event.target instanceof Element && event.target.closest(".tile-tachometer, .maplibregl-ctrl-attrib") !== null;
+
+const panel = document.getElementById("panel");
+const more = document.getElementById("more");
+more.addEventListener("click", () => {
+  const folded = panel.classList.toggle("folded");
+  more.setAttribute("aria-expanded", String(!folded));
+});
 
 const pick = document.getElementById("pick");
 const look = document.getElementById("look");
@@ -170,14 +188,37 @@ for (const group of [...new Set(TOURS.map((t) => t.group))]) {
 }
 
 let tour = null;
+let chosen = null;
 let credit = null;
+let creditTimer;
 
 // The basemap's own credit stays; a tour drawn from open data adds the data's
 // credit (the tracking recipe: OpenStreetMap), and only while it is chosen.
+// On a small screen it is open for six seconds, then folds into its button, as
+// MapLibre folds it when the map is dragged; a tour drags nothing.
 function setCredit(def) {
+  clearTimeout(creditTimer);
   if (credit) map.removeControl(credit);
-  credit = new AttributionControl(def.attribution ? { customAttribution: def.attribution } : {});
+  credit = new AttributionControl({ ...(def.attribution ? { customAttribution: def.attribution } : {}), ...(PHONE.matches ? { compact: true } : {}) });
   map.addControl(credit, "bottom-right");
+  if (PHONE.matches) creditTimer = setTimeout(() => document.querySelector(".maplibregl-ctrl-attrib.maplibregl-compact")?.classList.remove("maplibregl-compact-show"), 6000);
+}
+
+const corner = () => (PHONE.matches ? "bottom-left" : "top-right");
+PHONE.addEventListener("change", () => {
+  if (chosen) setCredit(chosen);
+  if (!tour) return; // one still loading is put right when it arrives
+  map.removeControl(tour.control);
+  map.addControl(tour.control, corner());
+});
+
+function showNote(text, isError) {
+  note.textContent = text;
+  note.hidden = !text;
+  note.classList.toggle("error", isError);
+  panel.classList.toggle("warned", !!text && !isError);
+  more.title = panel.classList.contains("warned") ? "About this tour, with a warning" : "About this tour";
+  more.setAttribute("aria-label", more.title);
 }
 
 function showStats(def) {
@@ -197,8 +238,7 @@ function showStats(def) {
     parts.push(`${tour.script.shots.length} shot${tour.script.shots.length === 1 ? "" : "s"}, checked when compiled`);
   }
   stats.textContent = parts.join(" · ");
-  note.textContent = tour.warnings.join(" / ");
-  note.hidden = tour.warnings.length === 0;
+  showNote(tour.warnings.join(" / "), false);
   look.textContent = def.look ?? def.tour?.intent ?? "";
 }
 
@@ -240,6 +280,9 @@ async function load(def, play) {
   const seq = ++loadSeq;
   tour?.remove();
   tour = null;
+  // The control of a tour that failed, or of one still loading: two strips would not fit.
+  for (const left of document.querySelectorAll("#map .maplibregl-ctrl[data-shot-control]")) left.remove();
+  chosen = def;
   showCaption(undefined);
   setCredit(def);
   map.jumpTo({ center: def.view.center, zoom: def.view.zoom, pitch: def.view.pitch, bearing: 0 });
@@ -247,21 +290,25 @@ async function load(def, play) {
   // so in the panel while it comes down, and say plainly if it never arrives.
   look.textContent = def.look ?? "";
   stats.textContent = def.url ? "Loading the tour file…" : def.line ? "Loading the ground along the way…" : "";
-  note.hidden = true;
+  showNote("", false);
+  panel.classList.add("busy");
+  const placed = corner();
   let attached;
   try {
     const { groundAt, fov_deg } = await forPlan(def);
     if (seq !== loadSeq) return;
-    attached = await attachTour(map, { ...(def.url ? { url: def.url } : { tour: def.tour }), ...(groundAt ? { groundAt } : {}), path: true, play: { ...(fov_deg ? { fov_deg } : {}), onShot: (_i, shot) => showCaption(shot.caption), onEnd: () => showCaption(undefined) } });
+    attached = await attachTour(map, { ...(def.url ? { url: def.url } : { tour: def.tour }), ...(groundAt ? { groundAt } : {}), path: true, control: placed, play: { ignoreInput: isReading, ...(fov_deg ? { fov_deg } : {}), onShot: (_i, shot) => showCaption(shot.caption), onEnd: () => showCaption(undefined) } });
   } catch (error) {
     if (seq !== loadSeq) return;
     stats.textContent = "";
-    note.textContent = `The tour could not be loaded: ${error instanceof Error ? error.message : String(error)}`;
-    note.hidden = false;
+    panel.classList.remove("busy");
+    showNote(`The tour could not be loaded: ${error instanceof Error ? error.message : String(error)}`, true);
     return;
   }
   if (seq !== loadSeq) { attached.remove(); return; }
   tour = attached;
+  if (placed !== corner()) { map.removeControl(tour.control); map.addControl(tour.control, corner()); }
+  panel.classList.remove("busy");
   showStats(def);
   if (play) tour.play();
   // A plan compiled before its terrain arrived is compiled again once the
