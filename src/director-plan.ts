@@ -781,6 +781,8 @@ export function compilePlan(plan: DirectorPlan, ctx: CompileContext): CompileRes
         if (f.flow > MAX_FLOW) warn("timing", i, `${Math.round(f.length / 1000)} km in ${seconds} s goes by at ${f.flow.toFixed(1)} heights per second (comfortable: ${MAX_FLOW} at most)`);
         for (const q of f.wrongSide) warn("motion", i, `${q.name}: the camera is not over the ${q.pass} all the while it is held`);
         for (const q of f.hidden) warn("framing", i, `${q.name}: the ground hides it for part of the time it is held`);
+        // A hold the gaze could not keep is named, with the seconds lost (#90).
+        for (const q of f.unheld) warn("framing", i, `${q.stop.name}: the gaze is more than 5 degrees off it for ${q.lost.toFixed(1)} s of its hold`);
         // A stop that is looked at and yet is not in the frame for long is named, with what it got (#73).
         const tanV = Math.tan(ctx.fov_deg === undefined ? FOV / 2 : (ctx.fov_deg * Math.PI) / 360);
         for (const q of stops) {

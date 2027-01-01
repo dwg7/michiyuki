@@ -2,8 +2,19 @@
 
 ## Unreleased
 
-An example only; the library is as in 0.9.4.
+A timed follow holds a stop to the end of its hold, and names a hold it cannot keep.
 
+**What changes for existing users.** Scripts already compiled play as before. A plan compiled again moves differently if it has a follow
+with `stops` passed on a side: the bearing changes, the eye's path and the duration do not. Such a plan can also get a warning from
+`compileTour` that it did not get.
+
+- The capped turn of the gaze started early, so before a big turn the gaze could leave a stop well before its `hold_s` ended, with no
+  warning (issue #90). While a stop gone round is held, half a second at each end aside, the gaze now stays within 5 degrees of it; the
+  turn away begins half a second before the hold ends at the earliest. In the issue's case (north 60 km, 150 degrees right, a stop held
+  6 s before the corner) the gaze was 22.4 degrees off the stop in that window; now 5.0. Of the motion check's cases, `timed-follow`
+  and `nemuro-wakkanai` move differently from 0.9.4 (3.989 degrees at most, the eye's path unchanged); `hold` is new, for this case.
+- A hold that still cannot be kept that well is named, with the seconds the gaze was more than 5 degrees off the stop. A late arrival
+  is hurried from the start of the hold, and a long swing is started sooner for it too.
 - `examples/plans/nemuro-wakkanai.json`: a timed follow along the coast from Nemuro to Wakkanai in 40 s, as dwg7/tobe flies it. The demo
   site compiles it in the page.
 

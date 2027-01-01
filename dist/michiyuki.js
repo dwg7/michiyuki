@@ -111,6 +111,9 @@ var ARRIVE_LEAD_S = 1;
 var LATE_DEG = 10;
 var LEAD_STEP_S = 0.5;
 var LEAD_MAX_S = 3;
+var HOLD_DEG = 5;
+var HOLD_EDGE_S = 0.5;
+var LEAVE_DPS = 49;
 var ROUND_SLOWER = [2, 1.5, 1];
 var ROUND_REACH = 1.5;
 var HOLD_FROM = 2.4;
@@ -348,7 +351,13 @@ function timedFollow(o) {
     let gazed = gaze(lead);
     held.forEach((a, j) => {
       if (!a.stop.pass || a.stop.ahead) return;
-      const k = Math.round(a.t0 / dt), late = (g) => Math.abs(turn(g.bearing[k] - g.look[k])) > LATE_DEG;
+      const k = Math.round(a.t0 / dt);
+      const late = (g) => {
+        if (Math.abs(turn(g.bearing[k] - g.look[k])) > LATE_DEG) return true;
+        for (let m = Math.ceil((a.t0 + HOLD_EDGE_S) / dt); m <= Math.floor(Math.min(a.t1 - HOLD_EDGE_S, a.t0 + 1.5) / dt); m++)
+          if (Math.abs(turn(g.look[m] - sight(eye[m], a.c).heading)) > HOLD_DEG) return true;
+        return false;
+      };
       if (!late(gazed)) return;
       for (let s2 = LEAD_STEP_S; s2 <= LEAD_MAX_S; s2 += LEAD_STEP_S) {
         const tried = gaze(lead.map((x, i2) => i2 === j ? s2 : x));
@@ -359,7 +368,41 @@ function timedFollow(o) {
         }
       }
     });
-    const { look, pitch } = gazed, tilt = gaussian(pitch, 0.35 / dt);
+    const { pitch } = gazed, tilt = gaussian(pitch, 0.35 / dt);
+    const look = [...gazed.look];
+    for (const a of held) {
+      if (!a.stop.pass || a.stop.ahead) continue;
+      const k0 = Math.ceil(a.t0 / dt), k1 = Math.floor((Math.min(a.t1, o.seconds) - HOLD_EDGE_S) / dt);
+      if (k1 < k0) continue;
+      let left = false;
+      for (let k = k0; k <= k1; k++) {
+        const to = look[k] + turn(sight(eye[k], a.c).heading - look[k]), off = look[k] - to;
+        if (Math.abs(off) > HOLD_DEG) {
+          look[k] = to + Math.sign(off) * HOLD_DEG;
+          if (k > k1 - Math.round(HOLD_EDGE_S / dt)) left = true;
+        }
+      }
+      if (!left) continue;
+      const rate = Math.abs((look[k1] - look[Math.max(0, k1 - 1)]) / dt);
+      for (let k = k1 + 1; k <= n; k++) {
+        const want = gazed.look[k];
+        const cap = (rate + (LEAVE_DPS - rate) * smooth((k - k1) * dt / 0.7)) * dt;
+        const next = look[k - 1] + clamp(want - look[k - 1], -cap, cap);
+        if (Math.abs(next - gazed.look[k]) <= 0.05 || (next - gazed.look[k]) * (look[k - 1] - gazed.look[k]) < 0) {
+          look[k] = gazed.look[k];
+          break;
+        }
+        look[k] = next;
+      }
+    }
+    for (let k = 1; k <= n; k++) look[k] = look[k - 1] + clamp(look[k] - look[k - 1], -LEAVE_DPS * dt, LEAVE_DPS * dt);
+    const unheld = held.flatMap((a) => {
+      if (!a.stop.pass || a.stop.ahead) return [];
+      const k0 = Math.ceil((a.t0 + HOLD_EDGE_S) / dt), k1 = Math.floor((Math.min(a.t1, o.seconds) - HOLD_EDGE_S) / dt);
+      let lost = 0;
+      for (let k = k0; k <= k1; k++) if (Math.abs(turn(look[k] - sight(eye[k], a.c).heading)) > HOLD_DEG + 0.01) lost += dt;
+      return lost >= dt ? [{ stop: a.stop, lost }] : [];
+    });
     const eyes = eye.map((q, k) => {
       const [lng, lat] = out(q);
       return [+lng.toFixed(7), +lat.toFixed(7), +alt[k].toFixed(2), +((look[k] % 360 + 360) % 360).toFixed(3), +clamp(tilt[k], 0, 84).toFixed(3)];
@@ -392,7 +435,8 @@ function timedFollow(o) {
       unknownGround: unknown,
       stops: held.map((a) => ({ name: a.stop.name, from_s: +a.t0.toFixed(2), to_s: +a.t1.toFixed(2) })),
       wrongSide: wrongSide.map((a) => a.stop),
-      hidden: hidden.map((a) => a.stop)
+      hidden: hidden.map((a) => a.stop),
+      unheld
     };
   }
 }
@@ -1980,6 +2024,7 @@ function compilePlan(plan, ctx) {
         if (f2.flow > MAX_FLOW) warn("timing", i, `${Math.round(f2.length / 1e3)} km in ${seconds2} s goes by at ${f2.flow.toFixed(1)} heights per second (comfortable: ${MAX_FLOW} at most)`);
         for (const q of f2.wrongSide) warn("motion", i, `${q.name}: the camera is not over the ${q.pass} all the while it is held`);
         for (const q of f2.hidden) warn("framing", i, `${q.name}: the ground hides it for part of the time it is held`);
+        for (const q of f2.unheld) warn("framing", i, `${q.stop.name}: the gaze is more than 5 degrees off it for ${q.lost.toFixed(1)} s of its hold`);
         const tanV = Math.tan(ctx.fov_deg === void 0 ? FOV / 2 : ctx.fov_deg * Math.PI / 360);
         for (const q of stops) {
           if (q.ahead || f2.dropped.includes(q)) continue;
